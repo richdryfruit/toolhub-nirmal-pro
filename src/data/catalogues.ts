@@ -105,6 +105,45 @@ export const catalogues: Catalogue[] = [
     category: "Accessories",
     pdf: "/catalogues/navkaar.pdf",
   },
+  {
+    id: "navkaar-2",
+    brand: "Navkaar",
+    title: "Navkaar Catalogue — Vol. 2",
+    description:
+      "Extended range of industrial accessories, fasteners and workshop consumables.",
+    category: "Accessories",
+    pdf: "/catalogues/navkaar-2.pdf",
+  },
+  {
+    id: "jhalani-expert-25-v2",
+    brand: "Jhalani Expert",
+    title: "Jhalani Expert Price List — 2025 (Updated)",
+    description:
+      "Updated 2025 price list covering wrenches, pliers, screwdrivers and automotive hand tools.",
+    category: "Hand Tools",
+    pdf: "/catalogues/jhalani-expert-pricelist-25.pdf",
+    year: "2025",
+  },
+  {
+    id: "jainson-2024",
+    brand: "Jainson",
+    title: "Jainson Tools Price List",
+    description:
+      "Professional locks, hand tools and hardware — complete dealer price list.",
+    category: "Hand Tools",
+    pdf: "/catalogues/jainson-pricelist-june-2024.pdf",
+    year: "June 2024",
+  },
+  {
+    id: "kristeel-2025",
+    brand: "Kristeel",
+    title: "Kristeel Measuring Instruments",
+    description:
+      "Steel rules, measuring tapes, try squares and precision measuring instruments.",
+    category: "Measuring",
+    pdf: "/catalogues/kristeel-pricelist-2025.pdf",
+    year: "2025",
+  },
 ];
 
 export const featuredBrands = [
@@ -120,4 +159,7 @@ export const featuredBrands = [
   { name: "Rabro", tagline: "Punches & Chisels" },
   { name: "Apex", tagline: "Sockets & Impact" },
   { name: "Stihl", tagline: "Outdoor Power Equipment" },
+  { name: "Jainson", tagline: "Locks & Hardware" },
+  { name: "Kristeel", tagline: "Measuring Instruments" },
+  { name: "Navkaar", tagline: "Industrial Accessories" },
 ];
