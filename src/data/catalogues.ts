@@ -1,0 +1,123 @@
+export type Category = "Hand Tools" | "Power Tools" | "Accessories" | "Safety" | "Measuring";
+
+export interface Catalogue {
+  id: string;
+  brand: string;
+  title: string;
+  description: string;
+  category: Category;
+  pdf: string;
+  year?: string;
+}
+
+export const CATEGORIES: Array<"All" | Category> = [
+  "All",
+  "Hand Tools",
+  "Power Tools",
+  "Accessories",
+  "Safety",
+  "Measuring",
+];
+
+export const catalogues: Catalogue[] = [
+  {
+    id: "stanley-2023",
+    brand: "Stanley Black & Decker",
+    title: "Stanley Master Catalogue",
+    description:
+      "Complete range of Stanley professional hand tools, storage, and measuring instruments.",
+    category: "Hand Tools",
+    pdf: "/catalogues/stanley-april-2023.pdf",
+    year: "April 2023",
+  },
+  {
+    id: "jhalani-2025",
+    brand: "Jhalani Expert",
+    title: "Jhalani Expert Price List",
+    description:
+      "Wrenches, pliers, screwdrivers, automotive tools and industrial hand tools.",
+    category: "Hand Tools",
+    pdf: "/catalogues/jhalani-expert-price-list-2025.pdf",
+    year: "2025",
+  },
+  {
+    id: "multitec-screwdrivers",
+    brand: "Multitec",
+    title: "Multitec Screwdrivers",
+    description:
+      "Precision and engineer screwdrivers, insulated drivers, and bit sets.",
+    category: "Hand Tools",
+    pdf: "/catalogues/multitec-screwdrivers.pdf",
+  },
+  {
+    id: "multitec-cutters",
+    brand: "Multitec",
+    title: "Multitec Cutters & Pliers",
+    description:
+      "Side cutters, nose pliers, crimping tools and electrical pliers.",
+    category: "Hand Tools",
+    pdf: "/catalogues/multitec-cutters.pdf",
+  },
+  {
+    id: "rabro-tools",
+    brand: "Rabro",
+    title: "Rabro Tools Catalogue",
+    description:
+      "Industrial punches, chisels, hammers, and forging tools for workshops.",
+    category: "Hand Tools",
+    pdf: "/catalogues/rabro-tools.pdf",
+  },
+  {
+    id: "rabro-punches-2022",
+    brand: "Rabro",
+    title: "Rabro Punches Price List",
+    description:
+      "Letter, number, hollow and pin punches with detailed pricing.",
+    category: "Hand Tools",
+    pdf: "/catalogues/rabro-punches-price-list-2022.pdf",
+    year: "2022",
+  },
+  {
+    id: "meco-2025",
+    brand: "Meco",
+    title: "Meco T&M Instruments",
+    description:
+      "Multimeters, clamp meters, insulation testers and electrical measuring instruments.",
+    category: "Measuring",
+    pdf: "/catalogues/meco-dealer-price-list-2025.pdf",
+    year: "April 2025",
+  },
+  {
+    id: "apex-price-list",
+    brand: "Apex",
+    title: "Apex Tools Price List",
+    description:
+      "Sockets, impact tools and professional automotive tooling range.",
+    category: "Power Tools",
+    pdf: "/catalogues/apex-price-list.pdf",
+  },
+  {
+    id: "navkaar",
+    brand: "Navkaar",
+    title: "Navkaar Industrial Catalogue",
+    description:
+      "Industrial accessories, fasteners and workshop consumables.",
+    category: "Accessories",
+    pdf: "/catalogues/navkaar.pdf",
+  },
+];
+
+export const featuredBrands = [
+  { name: "Bosch", tagline: "Power Tools & Accessories" },
+  { name: "Stanley", tagline: "Hand Tools & Storage" },
+  { name: "Makita", tagline: "Cordless Power Systems" },
+  { name: "DeWalt", tagline: "Heavy-Duty Power Tools" },
+  { name: "HiKOKI", tagline: "Professional Power Tools" },
+  { name: "Taparia", tagline: "Indian Hand Tools" },
+  { name: "Jhalani", tagline: "Wrenches & Pliers" },
+  { name: "Multitec", tagline: "Precision Hand Tools" },
+  { name: "Meco", tagline: "Test & Measurement" },
+  { name: "Rabro", tagline: "Punches & Chisels" },
+  { name: "Apex", tagline: "Sockets & Impact" },
+  { name: "Stihl", tagline: "Outdoor Power Equipment" },
+];
