@@ -8,7 +8,7 @@ export const Route = createFileRoute("/about")({
       {
         name: "description",
         content:
-          "25+ years distributing professional hand tools, power tools and measuring instruments to retailers, contractors and procurement teams across India.",
+          "35+ years distributing professional hand tools, power tools and measuring instruments to retailers, contractors and procurement teams across India.",
       },
       { property: "og:title", content: "About Nirmal Enterprises" },
       { property: "og:description", content: "Trusted B2B distributor of professional tools across India for 25+ years." },
@@ -31,10 +31,10 @@ function AboutPage() {
             </h1>
             <div className="mt-8 space-y-5 text-muted-foreground leading-relaxed max-w-2xl">
               <p>
-                Nirmal Enterprises is one of India's most reputed B2B distributors of professional hand tools, power tools and measuring instruments. For over 25 years we've supplied retailers, fabricators, contractors, OEMs and procurement teams with genuine, warranty-backed products.
+                Nirmal Enterprises is one of India's most reputed B2B distributors of professional hand tools, power tools and measuring instruments. For over <span className="text-foreground font-semibold">35 years</span> we've supplied retailers, fabricators, contractors, OEMs and procurement teams with genuine, warranty-backed products.
               </p>
               <p>
-                We operate as the authorised channel partner for marquee global brands — Bosch, Stanley Black &amp; Decker, Makita, DeWalt, HiKOKI — alongside India's most trusted manufacturers like Taparia, Jhalani, Multitec, Meco and Rabro.
+                Headquartered in Pune with a dedicated Bhosari branch (Techno Electrical Trading Engineers), we operate as the authorised channel partner for marquee global brands — Bosch, Stanley Black &amp; Decker, Makita, DeWalt, HiKOKI — alongside India's most trusted manufacturers like Taparia, Jhalani, Multitec, Meco, Jainson, Kristeel and Rabro.
               </p>
               <p>
                 Our discipline is simple: stock the right SKUs, price them fairly, ship them fast, and stand behind every product. That's why thousands of trade buyers across the country make us their first call.
@@ -48,8 +48,10 @@ function AboutPage() {
               </div>
               <dl className="space-y-5">
                 {[
-                  ["Founded", "2000"],
-                  ["Headquarters", "India"],
+                  ["Founded", "1990"],
+                  ["Experience", "35+ Years"],
+                  ["Headquarters", "Pune, MH"],
+                  ["Branch", "Bhosari, Pune"],
                   ["Brands Carried", "50+"],
                   ["Active SKUs", "10,000+"],
                   ["Service", "Pan-India B2B"],

@@ -134,11 +134,11 @@ function HomePage() {
         <SectionHeader
           eyebrow="03 · Why Nirmal Enterprises"
           title="Built On Trust. Delivered With Precision."
-          description="For over two decades, retailers, contractors and procurement teams across India have relied on us as their single-window source for professional tooling."
+          description="For over three decades, retailers, contractors and procurement teams across India have relied on us as their single-window source for professional tooling."
         />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-border-strong border hairline-strong">
           {[
-            { icon: Award, num: "25+", label: "Years Experience" },
+            { icon: Award, num: "35+", label: "Years Experience" },
             { icon: Layers, num: "50+", label: "Premium Brands" },
             { icon: Truck, num: "Pan-India", label: "Delivery Network" },
             { icon: Package, num: "10,000+", label: "SKUs in Stock" },

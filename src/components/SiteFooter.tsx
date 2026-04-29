@@ -14,20 +14,34 @@ export function SiteFooter() {
             tools, power tools and industrial measuring instruments. Authorised
             channel partner for 50+ premium brands.
           </p>
-          <div className="mt-6 space-y-2.5 text-sm text-muted-foreground">
+          <div className="mt-6 space-y-3 text-sm text-muted-foreground">
             <div className="flex items-start gap-3">
               <MapPin size={16} className="mt-0.5 text-primary shrink-0" />
-              <span>Industrial Area, Tools Market, India</span>
+              <div>
+                <div className="text-xs font-mono uppercase tracking-[0.2em] text-foreground/80 mb-1">HQ · Pune</div>
+                <span>30, Kalyan Chambers, Satranjiwala Chowk, 811/2, Kapad Ganj, Raviwar Peth, Pune, Maharashtra 411002</span>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <MapPin size={16} className="mt-0.5 text-primary shrink-0" />
+              <div>
+                <div className="text-xs font-mono uppercase tracking-[0.2em] text-foreground/80 mb-1">Bhosari Branch</div>
+                <span>Techno Electrical Trading Engineers, Plot No. 133, Shivraj Industrial Premises, F-11, Sector 7 Rd, PCNTDA, MIDC, Bhosari, Pune, Maharashtra 411026</span>
+              </div>
             </div>
             <div className="flex items-center gap-3">
               <Phone size={16} className="text-primary shrink-0" />
-              <a href="tel:+910000000000" className="hover:text-foreground">+91 00000 00000</a>
+              <a href="tel:+919373333331" className="hover:text-foreground">+91 93733 33331</a>
+              <span className="text-muted-foreground/60">·</span>
+              <a href="tel:+919096958917" className="hover:text-foreground">+91 90969 58917</a>
             </div>
             <div className="flex items-center gap-3">
               <Mail size={16} className="text-primary shrink-0" />
-              <a href="mailto:sales@nirmalenterprises.in" className="hover:text-foreground">
-                sales@nirmalenterprises.in
-              </a>
+              <a href="mailto:toshbros@gmail.com" className="hover:text-foreground">toshbros@gmail.com</a>
+            </div>
+            <div className="flex items-center gap-3">
+              <Mail size={16} className="text-primary shrink-0" />
+              <a href="mailto:tete.pimpri@gmail.com" className="hover:text-foreground">tete.pimpri@gmail.com</a>
             </div>
           </div>
         </div>
