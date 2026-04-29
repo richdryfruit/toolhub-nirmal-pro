@@ -30,17 +30,22 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Nirmal Enterprises — India's Trusted Distributor of Professional Tools" },
+      { title: "Nirmal Enterprises" },
       {
         name: "description",
         content:
           "Authorised distributor & wholesaler of Bosch, Stanley, Makita, DeWalt, HiKOKI and 50+ premium tool brands. Hand tools, power tools and measuring instruments for retailers, contractors and procurement.",
       },
       { name: "author", content: "Nirmal Enterprises" },
-      { property: "og:title", content: "Nirmal Enterprises — India's Trusted Distributor of Professional Tools" },
-      { property: "og:description", content: "Authorised distributor of Bosch, Stanley, Makita, DeWalt and 50+ premium tool brands across India." },
+      { property: "og:title", content: "Nirmal Enterprises" },
+      { property: "og:description", content: "Tools for India" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Nirmal Enterprises" },
+      { name: "description", content: "Tools for India" },
+      { name: "twitter:description", content: "Tools for India" },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c7cca5ad-05c6-424e-bca2-913e2b31567f/id-preview-9931f22e--65adb06d-6359-4924-9b10-924c4547ba07.lovable.app-1777480312187.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c7cca5ad-05c6-424e-bca2-913e2b31567f/id-preview-9931f22e--65adb06d-6359-4924-9b10-924c4547ba07.lovable.app-1777480312187.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
