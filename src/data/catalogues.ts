@@ -6,8 +6,9 @@ export interface Catalogue {
   title: string;
   description: string;
   category: Category;
-  pdf: string;
-  year?: string;
+  pdf: string;       // public URL
+  pdfPath: string;   // storage path (filename in bucket)
+  year?: string | null;
 }
 
 export const CATEGORIES: Array<"All" | Category> = [
@@ -17,133 +18,6 @@ export const CATEGORIES: Array<"All" | Category> = [
   "Accessories",
   "Safety",
   "Measuring",
-];
-
-export const catalogues: Catalogue[] = [
-  {
-    id: "stanley-2023",
-    brand: "Stanley Black & Decker",
-    title: "Stanley Master Catalogue",
-    description:
-      "Complete range of Stanley professional hand tools, storage, and measuring instruments.",
-    category: "Hand Tools",
-    pdf: "/catalogues/stanley-april-2023.pdf",
-    year: "April 2023",
-  },
-  {
-    id: "jhalani-2025",
-    brand: "Jhalani Expert",
-    title: "Jhalani Expert Price List",
-    description:
-      "Wrenches, pliers, screwdrivers, automotive tools and industrial hand tools.",
-    category: "Hand Tools",
-    pdf: "/catalogues/jhalani-expert-price-list-2025.pdf",
-    year: "2025",
-  },
-  {
-    id: "multitec-screwdrivers",
-    brand: "Multitec",
-    title: "Multitec Screwdrivers",
-    description:
-      "Precision and engineer screwdrivers, insulated drivers, and bit sets.",
-    category: "Hand Tools",
-    pdf: "/catalogues/multitec-screwdrivers.pdf",
-  },
-  {
-    id: "multitec-cutters",
-    brand: "Multitec",
-    title: "Multitec Cutters & Pliers",
-    description:
-      "Side cutters, nose pliers, crimping tools and electrical pliers.",
-    category: "Hand Tools",
-    pdf: "/catalogues/multitec-cutters.pdf",
-  },
-  {
-    id: "rabro-tools",
-    brand: "Rabro",
-    title: "Rabro Tools Catalogue",
-    description:
-      "Industrial punches, chisels, hammers, and forging tools for workshops.",
-    category: "Hand Tools",
-    pdf: "/catalogues/rabro-tools.pdf",
-  },
-  {
-    id: "rabro-punches-2022",
-    brand: "Rabro",
-    title: "Rabro Punches Price List",
-    description:
-      "Letter, number, hollow and pin punches with detailed pricing.",
-    category: "Hand Tools",
-    pdf: "/catalogues/rabro-punches-price-list-2022.pdf",
-    year: "2022",
-  },
-  {
-    id: "meco-2025",
-    brand: "Meco",
-    title: "Meco T&M Instruments",
-    description:
-      "Multimeters, clamp meters, insulation testers and electrical measuring instruments.",
-    category: "Measuring",
-    pdf: "/catalogues/meco-dealer-price-list-2025.pdf",
-    year: "April 2025",
-  },
-  {
-    id: "apex-price-list",
-    brand: "Apex",
-    title: "Apex Tools Price List",
-    description:
-      "Sockets, impact tools and professional automotive tooling range.",
-    category: "Power Tools",
-    pdf: "/catalogues/apex-price-list.pdf",
-  },
-  {
-    id: "navkaar",
-    brand: "Navkaar",
-    title: "Navkaar Industrial Catalogue",
-    description:
-      "Industrial accessories, fasteners and workshop consumables.",
-    category: "Accessories",
-    pdf: "/catalogues/navkaar.pdf",
-  },
-  {
-    id: "navkaar-2",
-    brand: "Navkaar",
-    title: "Navkaar Catalogue — Vol. 2",
-    description:
-      "Extended range of industrial accessories, fasteners and workshop consumables.",
-    category: "Accessories",
-    pdf: "/catalogues/navkaar-2.pdf",
-  },
-  {
-    id: "jhalani-expert-25-v2",
-    brand: "Jhalani Expert",
-    title: "Jhalani Expert Price List — 2025 (Updated)",
-    description:
-      "Updated 2025 price list covering wrenches, pliers, screwdrivers and automotive hand tools.",
-    category: "Hand Tools",
-    pdf: "/catalogues/jhalani-expert-pricelist-25.pdf",
-    year: "2025",
-  },
-  {
-    id: "jainson-2024",
-    brand: "Jainson",
-    title: "Jainson Tools Price List",
-    description:
-      "Professional locks, hand tools and hardware — complete dealer price list.",
-    category: "Hand Tools",
-    pdf: "/catalogues/jainson-pricelist-june-2024.pdf",
-    year: "June 2024",
-  },
-  {
-    id: "kristeel-2025",
-    brand: "Kristeel",
-    title: "Kristeel Measuring Instruments",
-    description:
-      "Steel rules, measuring tapes, try squares and precision measuring instruments.",
-    category: "Measuring",
-    pdf: "/catalogues/kristeel-pricelist-2025.pdf",
-    year: "2025",
-  },
 ];
 
 export const featuredBrands = [
