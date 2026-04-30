@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { featuredBrands } from "@/data/catalogues";
-import { useCatalogues } from "@/hooks/useCatalogues";
+import { featuredBrands, catalogues } from "@/data/catalogues";
 import { ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/brands")({
@@ -20,8 +19,6 @@ export const Route = createFileRoute("/brands")({
 });
 
 function BrandsPage() {
-  const { catalogues } = useCatalogues();
-
   return (
     <section className="ne-container py-16 md:py-20">
       <div className="mb-12 max-w-3xl">
