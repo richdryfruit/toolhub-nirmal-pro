@@ -54,11 +54,11 @@ export function HomeSearchResults({ query }: Props) {
     setLoading(true);
     const escaped = debounced.replace(/[%_,]/g, (m) => `\\${m}`);
     const pattern = `%${escaped}%`;
-    supabase
+    (supabase
       .from("price_list")
       .select("id,brand,model_no,standard_qty,price")
       .or(`brand.ilike.${pattern},model_no.ilike.${pattern},company.ilike.${pattern}`)
-      .limit(50)
+      .limit(50) as unknown as Promise<{ data: PriceRow[] | null; error: unknown }>)
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error) {
