@@ -1,0 +1,8 @@
+{
+  "buildCommand": "vite build --config vite.config.vercel.ts",
+  "outputDirectory": "dist",
+  "framework": null,
+  "rewrites": [
+    { "source": "/((?!catalogues/.*|assets/.*|.*\\..*).*)", "destination": "/index.html" }
+  ]
+}
