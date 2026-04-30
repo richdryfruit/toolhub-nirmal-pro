@@ -21,14 +21,24 @@ export const CATEGORIES: Array<"All" | Category> = [
 
 export const catalogues: Catalogue[] = [
   {
-    id: "stanley-2023",
+    id: "stanley-2026",
     brand: "Stanley Black & Decker",
-    title: "Stanley Master Price List",
+    title: "Stanley Hand Tools & Storage Price List",
     description:
-      "Complete range of Stanley professional hand tools, storage, and measuring instruments.",
+      "Complete range of Stanley professional hand tools and storage solutions.",
     category: "Hand Tools",
-    pdf: "/catalogues/stanley-april-2023.pdf",
-    year: "April 2023",
+    pdf: "/catalogues/stanley-hand-tools-storage-2026.pdf",
+    year: "2026",
+  },
+  {
+    id: "taparia-2026",
+    brand: "Taparia",
+    title: "Taparia Price List",
+    description:
+      "Comprehensive range of Taparia hand tools — pliers, screwdrivers, spanners and more.",
+    category: "Hand Tools",
+    pdf: "/catalogues/taparia-price-list-april-2026.pdf",
+    year: "April 2026",
   },
   {
     id: "jhalani-2025",
