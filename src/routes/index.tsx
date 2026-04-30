@@ -3,6 +3,7 @@ import { Search, ArrowRight, Award, Truck, Layers, Package } from "lucide-react"
 import { useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
+import { HomeSearchResults } from "@/components/HomeSearchResults";
 import { featuredBrands } from "@/data/catalogues";
 
 export const Route = createFileRoute("/")({
