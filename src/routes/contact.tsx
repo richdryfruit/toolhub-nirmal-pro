@@ -124,7 +124,7 @@ function ContactPage() {
           {[
             { icon: MapPin, title: "HQ · Pune", lines: ["30, Kalyan Chambers, Satranjiwala Chowk", "811/2, Kapad Ganj, Raviwar Peth", "Pune, Maharashtra 411002"] },
             { icon: MapPin, title: "Bhosari Branch", lines: ["Techno Electrical Trading Engineers", "Plot No. 133, Shivraj Industrial Premises", "F-11, Sector 7 Rd, PCNTDA, MIDC", "Bhosari, Pune, Maharashtra 411026"] },
-            { icon: Phone, title: "Phone", lines: ["+91 93733 33331 (HQ)", "+91 90969 58917 (Bhosari)"] },
+            { icon: Phone, title: "Phone", lines: ["+91 93733 33331 (HQ)", "+91 9834775529 (Bhosari)"] },
             { icon: Mail, title: "Email", lines: ["toshbros@gmail.com", "tete.pimpri@gmail.com"] },
             { icon: Clock, title: "Hours", lines: ["Mon – Sat · 10:00 – 19:00", "Sunday closed"] },
           ].map((b) => (

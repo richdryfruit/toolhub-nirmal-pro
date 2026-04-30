@@ -33,7 +33,7 @@ export function SiteFooter() {
               <Phone size={16} className="text-primary shrink-0" />
               <a href="tel:+919373333331" className="hover:text-foreground">+91 93733 33331</a>
               <span className="text-muted-foreground/60">·</span>
-              <a href="tel:+919096958917" className="hover:text-foreground">+91 90969 58917</a>
+              <a href="tel:+919834775529" className="hover:text-foreground">+91 9834775529</a>
             </div>
             <div className="flex items-center gap-3">
               <Mail size={16} className="text-primary shrink-0" />
