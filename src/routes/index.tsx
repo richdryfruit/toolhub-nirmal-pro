@@ -91,6 +91,10 @@ function HomePage() {
               ))}
             </div>
           </form>
+
+          <div className="mt-2 max-w-3xl mx-auto md:mx-0 md:w-[70%]">
+            <HomeSearchResults query={q} />
+          </div>
         </div>
       </section>
 
