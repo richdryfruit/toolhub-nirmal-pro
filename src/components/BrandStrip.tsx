@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+
 const BRANDS = ["Bosch", "Stanley", "Makita", "DeWalt", "HiKOKI", "Taparia"];
 
 export function BrandStrip() {
@@ -9,12 +11,14 @@ export function BrandStrip() {
         </div>
         <div className="flex items-center gap-8 md:gap-12 flex-1 justify-around min-w-0">
           {BRANDS.map((b) => (
-            <div
+            <Link
               key={b}
-              className="font-display text-lg md:text-xl font-bold uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+              to="/catalogues"
+              search={{ q: b }}
+              className="font-display text-lg md:text-xl font-bold uppercase tracking-wide text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
             >
               {b}
-            </div>
+            </Link>
           ))}
         </div>
       </div>

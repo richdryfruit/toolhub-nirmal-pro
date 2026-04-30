@@ -36,7 +36,7 @@ export function CatalogueGrid({ initialQuery = "", showSearch = true }: Props) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter catalogues by brand, category, or keyword…"
+            placeholder="Filter price lists by brand, category, or keyword…"
             className="w-full bg-surface border hairline-strong pl-12 pr-4 py-3.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
           />
         </div>
@@ -68,7 +68,7 @@ export function CatalogueGrid({ initialQuery = "", showSearch = true }: Props) {
       {filtered.length === 0 ? (
         <div className="border hairline py-20 text-center text-muted-foreground">
           <FileText className="mx-auto mb-3 opacity-40" />
-          <div className="text-sm">No catalogues match your filters.</div>
+          <div className="text-sm">No price lists match your filters.</div>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -119,7 +119,7 @@ function CatalogueCard({ item }: { item: Catalogue }) {
           rel="noopener"
           className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-3 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-primary/90"
         >
-          View Catalogue
+          View Price List
           <ArrowUpRight size={14} />
         </a>
         <a

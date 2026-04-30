@@ -29,7 +29,7 @@ function BrandsPage() {
           Brands We Distribute
         </h1>
         <p className="mt-4 text-muted-foreground">
-          Genuine products. Authorised supply chain. Pan-India service. Below are some of the partners whose catalogues are stocked or available on order.
+          Genuine products. Authorised supply chain. Pan-India service. Below are some of the partners whose price lists are stocked or available on order.
         </p>
       </div>
 
@@ -54,7 +54,7 @@ function BrandsPage() {
               <div className="mt-1 text-xs text-muted-foreground">{b.tagline}</div>
               <div className="mt-4 flex items-center justify-between">
                 <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                  {count > 0 ? `${count} catalogue${count > 1 ? "s" : ""}` : "Available on order"}
+                  {count > 0 ? `${count} price list${count > 1 ? "s" : ""}` : "Available on order"}
                 </span>
                 <ArrowRight size={14} className="text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
               </div>

@@ -51,7 +51,7 @@ export function SiteFooter() {
             Navigate
           </div>
           <ul className="space-y-2.5 text-sm">
-            <li><Link to="/catalogues" className="hover:text-primary">Catalogues</Link></li>
+            <li><Link to="/catalogues" className="hover:text-primary">Price Lists</Link></li>
             <li><Link to="/brands" className="hover:text-primary">Brands</Link></li>
             <li><Link to="/about" className="hover:text-primary">About</Link></li>
             <li><Link to="/contact" className="hover:text-primary">Contact</Link></li>
