@@ -12,7 +12,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Authorised distributor of Bosch, Stanley, Makita, DeWalt, HiKOKI and 50+ premium tool brands. Browse catalogues for hand tools, power tools and measuring instruments.",
+          "Authorised distributor of Bosch, Stanley, Makita, DeWalt, HiKOKI and 50+ premium tool brands. Browse price lists for hand tools, power tools and measuring instruments.",
       },
     ],
   }),
@@ -49,6 +49,15 @@ function HomePage() {
             Official channel partner for Bosch, Stanley Black &amp; Decker, Makita, DeWalt, HiKOKI &amp; 50+ premium brands.
           </p>
 
+          <div className="mt-6 inline-flex items-center gap-3 border hairline-strong bg-surface/80 pl-3 pr-4 py-2">
+            <span className="bg-primary text-primary-foreground font-mono text-[10px] uppercase tracking-[0.2em] px-2 py-1">
+              Category Champion
+            </span>
+            <span className="text-sm font-display font-semibold uppercase tracking-wide">
+              Hand Tools — Stanley Black &amp; Decker
+            </span>
+          </div>
+
           <form onSubmit={submit} className="mt-12 max-w-3xl mx-auto md:mx-0 md:w-[70%]">
             <div className="group relative flex border hairline-strong bg-surface focus-within:border-primary focus-within:shadow-glow transition-all">
               <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -62,7 +71,7 @@ function HomePage() {
                 type="submit"
                 className="bg-primary text-primary-foreground px-6 md:px-8 text-xs md:text-sm font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors flex items-center gap-2 shrink-0"
               >
-                <span className="hidden sm:inline">Search Catalogue</span>
+                <span className="hidden sm:inline">Search Price Lists</span>
                 <span className="sm:hidden">Go</span>
                 <ArrowRight size={16} />
               </button>
@@ -89,9 +98,9 @@ function HomePage() {
       {/* CATALOGUES PREVIEW */}
       <section id="catalogues" className="ne-container py-20">
         <SectionHeader
-          eyebrow="01 · Catalogues"
-          title="Browse Our Catalogue Library"
-          description="Live price lists and product catalogues from our partner brands. Filter by category or search to find exactly what you need."
+          eyebrow="01 · Price Lists"
+          title="Browse Our Price List Library"
+          description="Live price lists from our partner brands. Filter by category or search to find exactly what you need."
         />
         <CatalogueGrid />
       </section>

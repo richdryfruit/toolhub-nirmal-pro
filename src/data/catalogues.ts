@@ -23,7 +23,7 @@ export const catalogues: Catalogue[] = [
   {
     id: "stanley-2023",
     brand: "Stanley Black & Decker",
-    title: "Stanley Master Catalogue",
+    title: "Stanley Master Price List",
     description:
       "Complete range of Stanley professional hand tools, storage, and measuring instruments.",
     category: "Hand Tools",
@@ -61,7 +61,7 @@ export const catalogues: Catalogue[] = [
   {
     id: "rabro-tools",
     brand: "Rabro",
-    title: "Rabro Tools Catalogue",
+    title: "Rabro Tools Price List",
     description:
       "Industrial punches, chisels, hammers, and forging tools for workshops.",
     category: "Hand Tools",
@@ -99,7 +99,7 @@ export const catalogues: Catalogue[] = [
   {
     id: "navkaar",
     brand: "Navkaar",
-    title: "Navkaar Industrial Catalogue",
+    title: "Navkaar Industrial Price List",
     description:
       "Industrial accessories, fasteners and workshop consumables.",
     category: "Accessories",
@@ -108,7 +108,7 @@ export const catalogues: Catalogue[] = [
   {
     id: "navkaar-2",
     brand: "Navkaar",
-    title: "Navkaar Catalogue — Vol. 2",
+    title: "Navkaar Price List — Vol. 2",
     description:
       "Extended range of industrial accessories, fasteners and workshop consumables.",
     category: "Accessories",
