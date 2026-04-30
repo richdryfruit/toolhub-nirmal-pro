@@ -3,6 +3,7 @@ import { Search, ArrowRight, Award, Truck, Layers, Package } from "lucide-react"
 import { useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
+import { HomeSearchResults } from "@/components/HomeSearchResults";
 import { featuredBrands } from "@/data/catalogues";
 
 export const Route = createFileRoute("/")({
@@ -90,6 +91,10 @@ function HomePage() {
               ))}
             </div>
           </form>
+
+          <div className="mt-2 max-w-3xl mx-auto md:mx-0 md:w-[70%]">
+            <HomeSearchResults query={q} />
+          </div>
         </div>
       </section>
 

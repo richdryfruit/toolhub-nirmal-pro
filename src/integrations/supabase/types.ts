@@ -53,6 +53,36 @@ export type Database = {
         }
         Relationships: []
       }
+      price_list: {
+        Row: {
+          brand: string
+          company: string
+          created_at: string
+          id: string
+          model_no: string
+          price: string | null
+          standard_qty: string | null
+        }
+        Insert: {
+          brand: string
+          company: string
+          created_at?: string
+          id?: string
+          model_no: string
+          price?: string | null
+          standard_qty?: string | null
+        }
+        Update: {
+          brand?: string
+          company?: string
+          created_at?: string
+          id?: string
+          model_no?: string
+          price?: string | null
+          standard_qty?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -86,6 +116,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
       app_role: "admin" | "user"
