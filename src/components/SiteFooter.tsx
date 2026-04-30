@@ -37,7 +37,7 @@ export function SiteFooter() {
             </div>
             <div className="flex items-center gap-3">
               <Mail size={16} className="text-primary shrink-0" />
-              <a href="mailto:toshbros@gmail.com" className="hover:text-foreground">toshbros@gmail.com</a>
+              <a href="mailto:nirmal.ent@gmail.com" className="hover:text-foreground">nirmal.ent@gmail.com</a>
             </div>
             <div className="flex items-center gap-3">
               <Mail size={16} className="text-primary shrink-0" />
