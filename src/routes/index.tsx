@@ -100,6 +100,11 @@ function HomePage() {
               ))}
             </div>
           </form>
+
+          {/* Live Taparia price-list search results — appears as user types */}
+          <div className="max-w-4xl">
+            <TapariaPriceResults query={q} />
+          </div>
         </div>
       </section>
 
