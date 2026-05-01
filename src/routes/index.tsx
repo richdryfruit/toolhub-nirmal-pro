@@ -1,9 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Search, ArrowRight, Award, Truck, Layers, Package } from "lucide-react";
-import { useState } from "react";
+import { Search, ArrowRight, Award, Truck, Layers, Package, FileText } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
+import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { featuredBrands } from "@/data/catalogues";
+
+// Lazy-loaded modal — keeps it out of the initial homepage bundle.
+const QuotationModal = lazy(() => import("@/components/QuotationModal"));
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
