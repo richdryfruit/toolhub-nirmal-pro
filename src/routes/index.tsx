@@ -27,7 +27,12 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const [quoteOpen, setQuoteOpen] = useState(false);
 
+  // Note: kicks off the catalogue route navigation. Live Taparia price results
+  // are queried independently from the input value (see <TapariaPriceResults />).
+  // Both the catalogue navigation and the live price lookup are independent so
+  // they don't slow each other down.
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     navigate({ to: "/catalogues", search: { q: q || undefined } });
