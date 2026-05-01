@@ -83,6 +83,36 @@ export type Database = {
         }
         Relationships: []
       }
+      taparia_products: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string
+          id: string
+          model_no: string
+          price: number | null
+          sheet: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          model_no: string
+          price?: number | null
+          sheet: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          model_no?: string
+          price?: number | null
+          sheet?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
