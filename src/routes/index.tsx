@@ -1,9 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Search, ArrowRight, Award, Truck, Layers, Package } from "lucide-react";
-import { useState } from "react";
+import { Search, ArrowRight, Award, Truck, Layers, Package, FileText } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
+import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { featuredBrands } from "@/data/catalogues";
+
+// Lazy-loaded modal — keeps it out of the initial homepage bundle.
+const QuotationModal = lazy(() => import("@/components/QuotationModal"));
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,7 +27,12 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const [quoteOpen, setQuoteOpen] = useState(false);
 
+  // Note: kicks off the catalogue route navigation. Live Taparia price results
+  // are queried independently from the input value (see <TapariaPriceResults />).
+  // Both the catalogue navigation and the live price lookup are independent so
+  // they don't slow each other down.
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     navigate({ to: "/catalogues", search: { q: q || undefined } });
@@ -90,6 +100,11 @@ function HomePage() {
               ))}
             </div>
           </form>
+
+          {/* Live Taparia price-list search results — appears as user types */}
+          <div className="max-w-4xl">
+            <TapariaPriceResults query={q} />
+          </div>
         </div>
       </section>
 
@@ -178,16 +193,32 @@ function HomePage() {
               <p className="mt-4 text-muted-foreground max-w-xl">
                 Get in touch with our trade desk. We respond to retailer and procurement enquiries within one business day.
               </p>
-              <Link
-                to="/contact"
-                className="mt-8 inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
-              >
-                Send Enquiry <ArrowRight size={14} />
-              </Link>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => setQuoteOpen(true)}
+                  className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
+                >
+                  <FileText size={14} /> Get a Quote
+                </button>
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-2 border hairline-strong px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:border-primary hover:text-primary transition-colors"
+                >
+                  Send Enquiry <ArrowRight size={14} />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Quotation modal — lazy-loaded, only mounted when first opened */}
+      {quoteOpen && (
+        <Suspense fallback={null}>
+          <QuotationModal open={quoteOpen} onClose={() => setQuoteOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }
