@@ -81,6 +81,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  const { open, closeQuoteModal } = useQuoteModal();
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SiteHeader />
@@ -88,6 +89,11 @@ function RootComponent() {
         <Outlet />
       </main>
       <SiteFooter />
+      {open && (
+        <Suspense fallback={null}>
+          <QuotationModal open={open} onClose={closeQuoteModal} />
+        </Suspense>
+      )}
     </div>
   );
 }
