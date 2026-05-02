@@ -31,7 +31,7 @@ const COMPANY_PHONE = "+91 93733 33331";
 const COMPANY_PHONE_TEL = "+919373333331";
 const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_PHONE_2_TEL = "+919834775529";
-const COMPANY_EMAIL_INTERNAL = "nirmalenterprises@gmail.com";
+const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
 function newId() {
