@@ -57,8 +57,8 @@ function HomePage() {
           </p>
 
           <div className="mt-6 inline-flex items-center gap-3 border hairline-strong bg-surface/80 pl-3 pr-4 py-2">
-            <span className="bg-primary text-primary-foreground font-mono text-[10px] uppercase tracking-[0.2em] px-2 py-1 bg-blue-300">
-              Category Champion
+            <span className="bg-primary text-primary-foreground font-mono text-[10px] uppercase tracking-[0.2em] px-2 py-1 bg-amber-300">
+              Category Champions
             </span>
             <span className="text-sm font-display font-semibold uppercase tracking-wide">
               Hand Tools — Stanley Black &amp; Decker
