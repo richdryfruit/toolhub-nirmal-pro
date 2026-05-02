@@ -1,7 +1,11 @@
 import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { useQuoteModal } from "@/lib/quoteModal";
+
+const QuotationModal = lazy(() => import("@/components/QuotationModal"));
 
 function NotFoundComponent() {
   return (
