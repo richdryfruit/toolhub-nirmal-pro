@@ -548,26 +548,34 @@ function escapeHtml(s: string) {
 function printQuotation({
   customer,
   items,
-  grandTotal,
+  totals,
 }: {
   customer: Customer;
   items: LineItem[];
-  grandTotal: number;
+  totals: ReturnType<typeof computeTotals>;
 }) {
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
+  const { subtotal, totalCgst, totalSgst, grandTotal } = totals;
   const rowsHtml = items
-    .map(
-      (l, i) => `
+    .map((l, i) => {
+      const lineTotal = l.price * l.qty;
+      const { cgst, sgst } = gstRateForModel(l.model_no);
+      const gstAmt = (lineTotal * (cgst + sgst)) / 100;
+      return `
       <tr>
         <td>${i + 1}</td>
         <td class="mono">${escapeHtml(l.model_no)}</td>
         <td>${escapeHtml(l.description)}</td>
         <td class="num">${l.qty}</td>
         <td class="num">${formatINR(l.price)}</td>
-        <td class="num">${formatINR(l.price * l.qty)}</td>
-      </tr>`,
-    )
+        <td class="num">${formatINR(lineTotal)}</td>
+        <td class="num">${cgst}%</td>
+        <td class="num">${sgst}%</td>
+        <td class="num">${formatINR(gstAmt)}</td>
+        <td class="num">${formatINR(lineTotal + gstAmt)}</td>
+      </tr>`;
+    })
     .join("");
 
   const html = `<!doctype html>
@@ -584,15 +592,17 @@ function printQuotation({
   h2 { font-size:11px; letter-spacing:0.25em; text-transform:uppercase; color:#666; margin:24px 0 8px; }
   .cust { display:grid; grid-template-columns:1fr 1fr; gap:6px 24px; font-size:13px; }
   .cust div span { color:#666; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; display:block; }
-  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }
-  th, td { padding:8px 10px; border-bottom:1px solid #e5e5e5; text-align:left; vertical-align:top; }
-  th { background:#f6f6f6; font-size:10px; text-transform:uppercase; letter-spacing:0.2em; color:#444; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:11px; }
+  th, td { padding:6px 8px; border-bottom:1px solid #e5e5e5; text-align:left; vertical-align:top; }
+  th { background:#f6f6f6; font-size:9.5px; text-transform:uppercase; letter-spacing:0.15em; color:#444; }
   .num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11.5px; }
-  .total-row td { font-weight:700; font-size:14px; border-top:2px solid #1a1a1a; border-bottom:0; padding-top:14px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:10.5px; }
+  .summary { margin-top:14px; margin-left:auto; width:340px; font-size:12px; }
+  .summary div { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #eee; }
+  .summary div.grand { border-bottom:0; border-top:2px solid #1a1a1a; padding-top:10px; margin-top:6px; font-size:14px; font-weight:700; }
   footer { margin-top:32px; padding-top:14px; border-top:1px solid #e5e5e5; font-size:11px; color:#555; line-height:1.6; }
   footer strong { color:#1a1a1a; }
-  @media print { body { padding:18mm; } .no-print { display:none; } }
+  @media print { body { padding:14mm; } .no-print { display:none; } }
 </style>
 </head><body>
   <div class="head">
@@ -620,22 +630,27 @@ function printQuotation({
     <thead><tr>
       <th>#</th><th>Model</th><th>Description</th>
       <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Line Total</th>
+      <th class="num">CGST %</th><th class="num">SGST %</th>
+      <th class="num">GST ₹</th><th class="num">Total + GST</th>
     </tr></thead>
     <tbody>
       ${rowsHtml}
-      <tr class="total-row">
-        <td colspan="5" class="num">Grand Total</td>
-        <td class="num">${formatINR(grandTotal)}</td>
-      </tr>
     </tbody>
   </table>
+
+  <div class="summary">
+    <div><span>Subtotal (before GST)</span><span class="num">${formatINR(subtotal)}</span></div>
+    <div><span>Total CGST</span><span class="num">${formatINR(totalCgst)}</span></div>
+    <div><span>Total SGST</span><span class="num">${formatINR(totalSgst)}</span></div>
+    <div class="grand"><span>Grand Total (incl. GST)</span><span class="num">${formatINR(grandTotal)}</span></div>
+  </div>
 
   <footer>
     <strong>Nirmal Enterprises</strong><br/>
     HQ: 30, Kalyan Chambers, Satranjiwala Chowk, 811/2, Kapad Ganj, Raviwar Peth, Pune – 411002<br/>
     Bhosari Branch: Plot No. 133, Shivraj Industrial Premises, F-11, Sector 7 Rd, PCNTDA, MIDC, Bhosari, Pune – 411026<br/>
     ${COMPANY_PHONE} (HQ) · ${COMPANY_PHONE_2} (Bhosari) · nirmal.ent@gmail.com<br/><br/>
-    Prices are indicative ex-Pune. Taxes and freight extra as applicable. Quotation valid for 7 days from issue date.
+    Prices are indicative ex-Pune. GST is included as shown above; freight extra as applicable. Quotation valid for 7 days from issue date.
   </footer>
 
   <div class="no-print" style="margin-top:24px;text-align:center;">
@@ -647,4 +662,13 @@ function printQuotation({
   w.document.open();
   w.document.write(html);
   w.document.close();
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{label}</span>
+      <span className="tabular-nums">{value}</span>
+    </div>
+  );
 }
