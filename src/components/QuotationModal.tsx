@@ -353,52 +353,74 @@ export default function QuotationModal({ open, onClose }: Props) {
                 </div>
               ) : (
                 <div className="border hairline-strong">
-                  <div className="grid grid-cols-12 gap-2 px-4 py-2.5 border-b hairline bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                    <div className="col-span-3">Model</div>
-                    <div className="col-span-4">Description</div>
-                    <div className="col-span-2 text-right">Price</div>
-                    <div className="col-span-2 text-right">Qty (Units)</div>
-                    <div className="col-span-1 text-right">Total</div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm min-w-[760px]">
+                      <thead>
+                        <tr className="bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                          <th className="text-left px-3 py-2.5">Model</th>
+                          <th className="text-left px-3 py-2.5">Description</th>
+                          <th className="text-right px-3 py-2.5">Price</th>
+                          <th className="text-right px-3 py-2.5">Qty</th>
+                          <th className="text-right px-3 py-2.5">Line Total</th>
+                          <th className="text-right px-3 py-2.5">CGST %</th>
+                          <th className="text-right px-3 py-2.5">SGST %</th>
+                          <th className="text-right px-3 py-2.5">GST ₹</th>
+                          <th className="text-right px-3 py-2.5">Total + GST</th>
+                          <th className="px-2 py-2.5"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {items.map((l) => {
+                          const lineTotal = l.price * l.qty;
+                          const { cgst, sgst } = gstRateForModel(l.model_no);
+                          const gstAmt = (lineTotal * (cgst + sgst)) / 100;
+                          return (
+                            <tr key={l.id} className="border-t hairline">
+                              <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
+                              <td className="px-3 py-2.5 max-w-[220px] truncate">{l.description}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(l.price)}</td>
+                              <td className="px-3 py-2.5 text-right">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  value={l.qty}
+                                  onChange={(e) => updateQty(l.id, Number(e.target.value))}
+                                  className="w-16 bg-background border hairline-strong px-2 py-1 text-right text-sm focus:outline-none focus:border-primary"
+                                  aria-label={`Quantity for ${l.model_no}`}
+                                />
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(lineTotal)}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums">{cgst}%</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums">{sgst}%</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(gstAmt)}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{formatINR(lineTotal + gstAmt)}</td>
+                              <td className="px-2 py-2.5 text-right">
+                                <button
+                                  onClick={() => removeItem(l.id)}
+                                  aria-label="Remove"
+                                  className="text-muted-foreground hover:text-destructive transition-colors"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
-                  {items.map((l) => (
-                    <div
-                      key={l.id}
-                      className="grid grid-cols-12 gap-2 items-center px-4 py-3 border-b hairline last:border-b-0 text-sm"
-                    >
-                      <div className="col-span-3 font-mono text-xs">{l.model_no}</div>
-                      <div className="col-span-4 truncate">{l.description}</div>
-                      <div className="col-span-2 text-right tabular-nums">
-                        {formatINR(l.price)}
-                      </div>
-                      <div className="col-span-2 flex justify-end">
-                        <input
-                          type="number"
-                          min={1}
-                          value={l.qty}
-                          onChange={(e) => updateQty(l.id, Number(e.target.value))}
-                          className="w-20 bg-background border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-primary"
-                          aria-label={`Quantity for ${l.model_no}`}
-                        />
-                      </div>
-                      <div className="col-span-1 flex items-center justify-end gap-2 tabular-nums">
-                        <span className="font-semibold">{formatINR(l.price * l.qty)}</span>
-                        <button
-                          onClick={() => removeItem(l.id)}
-                          aria-label="Remove"
-                          className="text-muted-foreground hover:text-destructive transition-colors"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
+                  <div className="border-t hairline bg-surface px-4 py-3 grid gap-1.5 text-sm">
+                    <SummaryRow label="Subtotal (before GST)" value={formatINR(subtotal)} />
+                    <SummaryRow label="Total CGST" value={formatINR(totalCgst)} />
+                    <SummaryRow label="Total SGST" value={formatINR(totalSgst)} />
+                    <div className="flex items-center justify-between pt-2 border-t hairline">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                        Grand Total (incl. GST)
+                      </span>
+                      <span className="font-display text-xl font-bold tabular-nums">
+                        {formatINR(grandTotal)}
+                      </span>
                     </div>
-                  ))}
-                  <div className="flex items-center justify-between px-4 py-3 bg-surface border-t hairline">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                      Grand Total
-                    </span>
-                    <span className="font-display text-xl font-bold tabular-nums">
-                      {formatINR(grandTotal)}
-                    </span>
                   </div>
                 </div>
               )}
