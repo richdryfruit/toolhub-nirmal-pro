@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import { openQuoteModal } from "@/lib/quoteModal";
 
 const NAV = [
   { to: "/", label: "Home" },
