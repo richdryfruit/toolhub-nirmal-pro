@@ -44,12 +44,13 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <Link
-          to="/contact"
+        <button
+          type="button"
+          onClick={() => openQuoteModal()}
           className="hidden md:inline-flex items-center gap-2 border border-primary bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground transition-all hover:bg-primary/90"
         >
           Get a Quote
-        </Link>
+        </button>
 
         <button
           className="md:hidden p-2 -mr-2 text-foreground"
