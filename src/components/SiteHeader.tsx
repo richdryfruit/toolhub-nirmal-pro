@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Sun, Moon } from "lucide-react";
 import { openQuoteModal } from "@/lib/quoteModal";
+import { useTheme } from "@/lib/theme";
 
 const NAV = [
   { to: "/", label: "Home" },
@@ -13,6 +14,8 @@ const NAV = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useTheme();
+  const isLight = theme === "light";
 
   return (
     <header className="sticky top-0 z-50 border-b hairline bg-background/85 backdrop-blur-md">
@@ -44,21 +47,33 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <button
-          type="button"
-          onClick={() => openQuoteModal()}
-          className="hidden md:inline-flex items-center gap-2 border border-primary bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground transition-all hover:bg-primary/90"
-        >
-          Get a Quote
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTheme(isLight ? "dark" : "light")}
+            aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
+            title={isLight ? "Switch to dark mode" : "Switch to light mode"}
+            className="inline-flex items-center justify-center h-9 w-9 border hairline-strong text-muted-foreground hover:text-foreground hover:border-primary transition-colors"
+          >
+            {isLight ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
 
-        <button
-          className="md:hidden p-2 -mr-2 text-foreground"
-          onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
-        >
-          {open ? <X size={20} /> : <Menu size={20} />}
-        </button>
+          <button
+            type="button"
+            onClick={() => openQuoteModal()}
+            className="hidden md:inline-flex items-center gap-2 border border-primary bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground transition-all hover:bg-primary/90"
+          >
+            Get a Quote
+          </button>
+
+          <button
+            className="md:hidden p-2 -mr-2 text-foreground"
+            onClick={() => setOpen(!open)}
+            aria-label="Toggle menu"
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
 
       {open && (
