@@ -109,10 +109,8 @@ export default function QuotationModal({ open, onClose }: Props) {
     };
   }, [debounced]);
 
-  const grandTotal = useMemo(
-    () => items.reduce((sum, l) => sum + l.price * l.qty, 0),
-    [items],
-  );
+  const totals = useMemo(() => computeTotals(items), [items]);
+  const { subtotal, totalCgst, totalSgst, totalGst, grandTotal } = totals;
 
   if (!open) return null;
 
