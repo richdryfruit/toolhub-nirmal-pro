@@ -193,7 +193,7 @@ function HomePage() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => setQuoteOpen(true)}
+                  onClick={() => openQuoteModal()}
                   className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
                 >
                   <FileText size={14} /> Get a Quote
