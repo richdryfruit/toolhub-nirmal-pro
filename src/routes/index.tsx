@@ -53,7 +53,7 @@ function HomePage() {
             India's Most Trusted Distributor of Professional Tools
           </p>
           <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-2xl">
-            Official channel partner for Bosch, Stanley Black &amp; Decker, Makita, DeWalt, HiKOKI &amp; 50+ premium brands.
+            Official channel partner for Bosch, Stanley Black &amp; Decker, Taparia, DeWalt, M7 &amp; 50+ premium brands.
           </p>
 
           <div className="mt-6 inline-flex items-center gap-3 border hairline-strong bg-surface/80 pl-3 pr-4 py-2">
