@@ -138,7 +138,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   }, [debounced]);
 
   const totals = useMemo(() => computeTotals(items), [items]);
-  const { subtotal, totalCgst, totalSgst, totalGst, grandTotal } = totals;
+  const { subtotal, totalCgst, totalSgst, grandTotal } = totals;
 
   if (!open) return null;
 
