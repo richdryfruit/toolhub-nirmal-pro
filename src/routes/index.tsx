@@ -1,13 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search, ArrowRight, Award, Truck, Layers, Package, FileText } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { featuredBrands } from "@/data/catalogues";
-
-// Lazy-loaded modal — keeps it out of the initial homepage bundle.
-const QuotationModal = lazy(() => import("@/components/QuotationModal"));
+import { openQuoteModal } from "@/lib/quoteModal";
 
 
 export const Route = createFileRoute("/")({
@@ -27,7 +25,6 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const [quoteOpen, setQuoteOpen] = useState(false);
 
   // Note: kicks off the catalogue route navigation. Live Taparia price results
   // are queried independently from the input value (see <TapariaPriceResults />).
@@ -196,7 +193,7 @@ function HomePage() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => setQuoteOpen(true)}
+                  onClick={() => openQuoteModal()}
                   className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
                 >
                   <FileText size={14} /> Get a Quote
@@ -213,12 +210,6 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Quotation modal — lazy-loaded, only mounted when first opened */}
-      {quoteOpen && (
-        <Suspense fallback={null}>
-          <QuotationModal open={quoteOpen} onClose={() => setQuoteOpen(false)} />
-        </Suspense>
-      )}
     </>
   );
 }

@@ -1,7 +1,11 @@
 import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { useQuoteModal } from "@/lib/quoteModal";
+
+const QuotationModal = lazy(() => import("@/components/QuotationModal"));
 
 function NotFoundComponent() {
   return (
@@ -77,6 +81,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  const { open, closeQuoteModal } = useQuoteModal();
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SiteHeader />
@@ -84,6 +89,11 @@ function RootComponent() {
         <Outlet />
       </main>
       <SiteFooter />
+      {open && (
+        <Suspense fallback={null}>
+          <QuotationModal open={open} onClose={closeQuoteModal} />
+        </Suspense>
+      )}
     </div>
   );
 }
