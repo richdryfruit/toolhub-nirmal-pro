@@ -210,12 +210,6 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Quotation modal — lazy-loaded, only mounted when first opened */}
-      {quoteOpen && (
-        <Suspense fallback={null}>
-          <QuotationModal open={quoteOpen} onClose={() => setQuoteOpen(false)} />
-        </Suspense>
-      )}
     </>
   );
 }
