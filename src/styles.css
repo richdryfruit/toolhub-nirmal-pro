@@ -110,6 +110,49 @@
   --foreground: oklch(0.96 0.005 90);
 }
 
+/* Light industrial palette — applied via class="light" on <html> */
+.light {
+  --background: oklch(0.965 0.004 90);            /* #F5F4F0 off-white */
+  --foreground: oklch(0.18 0.01 270);             /* #0F1115 charcoal */
+  --surface: oklch(0.94 0.004 90);
+  --surface-elevated: oklch(0.98 0.003 90);
+
+  --card: oklch(0.98 0.003 90);
+  --card-foreground: oklch(0.18 0.01 270);
+  --popover: oklch(0.98 0.003 90);
+  --popover-foreground: oklch(0.18 0.01 270);
+
+  --primary: oklch(0.7 0.17 55);                  /* #E8820C amber accent */
+  --primary-foreground: oklch(0.99 0 0);
+
+  --secondary: oklch(0.9 0.004 90);
+  --secondary-foreground: oklch(0.18 0.01 270);
+
+  --muted: oklch(0.92 0.004 90);
+  --muted-foreground: oklch(0.42 0.01 270);
+
+  --accent: oklch(0.7 0.17 55);
+  --accent-foreground: oklch(0.99 0 0);
+
+  --border: oklch(0 0 0 / 10%);
+  --border-strong: oklch(0 0 0 / 18%);
+  --input: oklch(0 0 0 / 8%);
+  --ring: oklch(0.7 0.17 55);
+
+  --sidebar: oklch(0.94 0.004 90);
+  --sidebar-foreground: oklch(0.18 0.01 270);
+  --sidebar-accent: oklch(0.92 0.004 90);
+  --sidebar-accent-foreground: oklch(0.18 0.01 270);
+  --sidebar-border: oklch(0 0 0 / 10%);
+}
+
+/* Tighter grid lines on light bg */
+.light .grid-overlay {
+  background-image:
+    linear-gradient(to right, oklch(0 0 0 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0 0 0 / 0.06) 1px, transparent 1px);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
