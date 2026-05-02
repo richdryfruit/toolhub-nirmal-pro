@@ -14,6 +14,8 @@ const NAV = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useTheme();
+  const isLight = theme === "light";
 
   return (
     <header className="sticky top-0 z-50 border-b hairline bg-background/85 backdrop-blur-md">
