@@ -34,6 +34,34 @@ const COMPANY_PHONE_2_TEL = "+919834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
+const REDUCED_GST_MODELS = new Set(["GGL20C", "GGL30C", "GGL45C", "GGL45E", "GGL45F"]);
+
+function gstRateForModel(model: string): { cgst: number; sgst: number } {
+  const isReduced = REDUCED_GST_MODELS.has(model.trim().toUpperCase());
+  return isReduced ? { cgst: 2.5, sgst: 2.5 } : { cgst: 9, sgst: 9 };
+}
+
+function computeTotals(items: LineItem[]) {
+  let subtotal = 0;
+  let totalCgst = 0;
+  let totalSgst = 0;
+  for (const l of items) {
+    const lineTotal = l.price * l.qty;
+    const { cgst, sgst } = gstRateForModel(l.model_no);
+    subtotal += lineTotal;
+    totalCgst += (lineTotal * cgst) / 100;
+    totalSgst += (lineTotal * sgst) / 100;
+  }
+  const totalGst = totalCgst + totalSgst;
+  return {
+    subtotal,
+    totalCgst,
+    totalSgst,
+    totalGst,
+    grandTotal: subtotal + totalGst,
+  };
+}
+
 function newId() {
   return Math.random().toString(36).slice(2);
 }
