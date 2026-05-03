@@ -112,9 +112,9 @@ function HomePage() {
       {/* CATALOGUES PREVIEW */}
       <section id="catalogues" className="ne-container py-20">
         <SectionHeader
-          eyebrow="01 · Price Lists"
-          title="Browse Our Price List Library"
-          description="Live price lists from our partner brands. Filter by category or search to find exactly what you need."
+          eyebrow={t("sec_priceLists_eyebrow")}
+          title={t("sec_priceLists_title")}
+          description={t("sec_priceLists_desc")}
         />
         <CatalogueGrid />
       </section>
@@ -123,9 +123,9 @@ function HomePage() {
       <section className="border-t hairline bg-surface/40">
         <div className="ne-container py-20">
           <SectionHeader
-            eyebrow="02 · Brand Directory"
-            title="Brands We Distribute"
-            description="50+ premium hand tool, power tool and measurement brands — all backed by genuine warranty and pan-India service."
+            eyebrow={t("sec_brands_eyebrow")}
+            title={t("sec_brands_title")}
+            description={t("sec_brands_desc")}
           />
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-px bg-border-strong border hairline-strong">
             {featuredBrands.map((b) => (
@@ -146,7 +146,7 @@ function HomePage() {
               to="/brands"
               className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary hover:gap-3 transition-all"
             >
-              View All Brands <ArrowRight size={14} />
+              {t("sec_brands_viewAll")} <ArrowRight size={14} />
             </Link>
           </div>
         </div>
@@ -155,16 +155,16 @@ function HomePage() {
       {/* WHY US */}
       <section className="ne-container py-20">
         <SectionHeader
-          eyebrow="03 · Why Nirmal Enterprises"
-          title="Built On Trust. Delivered With Precision."
-          description="For over three decades, retailers, contractors and procurement teams across India have relied on us as their single-window source for professional tooling."
+          eyebrow={t("sec_why_eyebrow")}
+          title={t("sec_why_title")}
+          description={t("sec_why_desc")}
         />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-border-strong border hairline-strong">
           {[
-            { icon: Award, num: "35+", label: "Years Experience" },
-            { icon: Layers, num: "50+", label: "Premium Brands" },
-            { icon: Truck, num: "Pan-India", label: "Delivery Network" },
-            { icon: Package, num: "10,000+", label: "SKUs in Stock" },
+            { icon: Award, num: "35+", label: t("metric_yearsExperience") },
+            { icon: Layers, num: "50+", label: t("metric_brandsDistributed") },
+            { icon: Truck, num: t("metric_panIndia"), label: t("metric_authorisedDistributor") },
+            { icon: Package, num: "10,000+", label: t("metric_skus") },
           ].map((s) => (
             <div key={s.label} className="bg-background p-8">
               <s.icon className="text-primary mb-4" size={28} strokeWidth={1.5} />
@@ -184,13 +184,13 @@ function HomePage() {
             <div className="absolute inset-0 grid-overlay opacity-40" />
             <div className="relative max-w-3xl">
               <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-4">
-                Trade Enquiries
+                {t("cta_eyebrow")}
               </div>
               <h2 className="font-display text-4xl md:text-5xl font-bold uppercase leading-tight text-balance">
-                Need a quote, dealership, or bulk order?
+                {t("cta_title")}
               </h2>
               <p className="mt-4 text-muted-foreground max-w-xl">
-                Get in touch with our trade desk. We respond to retailer and procurement enquiries within one business day.
+                {t("cta_desc")}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
@@ -198,13 +198,13 @@ function HomePage() {
                   onClick={() => openQuoteModal()}
                   className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
                 >
-                  <FileText size={14} /> Get a Quote
+                  <FileText size={14} /> {t("getQuote")}
                 </button>
                 <Link
                   to="/contact"
                   className="inline-flex items-center gap-2 border hairline-strong px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:border-primary hover:text-primary transition-colors"
                 >
-                  Send Enquiry <ArrowRight size={14} />
+                  {t("cta_sendEnquiry")} <ArrowRight size={14} />
                 </Link>
               </div>
             </div>
