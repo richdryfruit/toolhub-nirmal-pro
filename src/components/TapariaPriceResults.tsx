@@ -48,20 +48,20 @@ export function TapariaPriceResults({ query }: Props) {
     <div className="mt-6 border hairline-strong bg-surface">
       <div className="flex items-center justify-between border-b hairline px-4 py-3">
         <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-          Taparia Price List · Live Results
+          {t("live_taparia")}
         </div>
         <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-          {loading ? "Searching…" : `${rows.length} match${rows.length === 1 ? "" : "es"}`}
+          {loading ? t("live_searching") : `${rows.length} match${rows.length === 1 ? "" : "es"}`}
         </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-background/40">
             <tr className="text-left font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              <th className="px-4 py-2.5">Model No</th>
-              <th className="px-4 py-2.5">Description</th>
-              <th className="px-4 py-2.5">Category</th>
-              <th className="px-4 py-2.5 text-right">Price</th>
+              <th className="px-4 py-2.5">{t("th_modelNo")}</th>
+              <th className="px-4 py-2.5">{t("th_description")}</th>
+              <th className="px-4 py-2.5">{t("th_category")}</th>
+              <th className="px-4 py-2.5 text-right">{t("th_price")}</th>
             </tr>
           </thead>
           <tbody>
