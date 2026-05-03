@@ -18,6 +18,7 @@ interface Props {
  * - Renders nothing when query is empty or no results.
  */
 export function TapariaPriceResults({ query }: Props) {
+  const t = useT();
   const debounced = useDebounced(query, 300);
   const [rows, setRows] = useState<TapariaProduct[]>([]);
   const [loading, setLoading] = useState(false);
