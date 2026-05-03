@@ -46,24 +46,24 @@ function HomePage() {
         <div className="relative ne-container py-20 md:py-32">
           <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-3">
             <span className="h-px w-8 bg-primary" />
-            EST · TRUSTED B2B DISTRIBUTION
+            {t("hero_eyebrow")}
           </div>
           <h1 className="font-display text-5xl sm:text-6xl md:text-8xl font-bold uppercase leading-[0.95] tracking-tight text-balance max-w-5xl">
             Nirmal <span className="text-primary">Enterprises</span>
           </h1>
           <p className="mt-6 text-lg md:text-2xl font-display font-medium uppercase tracking-wide text-foreground/90 max-w-3xl">
-            India's Most Trusted Distributor of Professional Tools
+            {t("hero_tagline")}
           </p>
           <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-2xl">
-            Official channel partner for Bosch, Stanley Black &amp; Decker, Taparia, DeWalt, M7 &amp; 50+ premium brands.
+            {t("hero_subline")}
           </p>
 
           <div className="mt-6 inline-flex items-center gap-3 border hairline-strong bg-surface/80 pl-3 pr-4 py-2">
             <span className="bg-primary text-primary-foreground font-mono text-[10px] uppercase tracking-[0.2em] px-2 py-1 bg-amber-300">
-              Category Champions
+              {t("hero_categoryChampions")}
             </span>
             <span className="text-sm font-display font-semibold uppercase tracking-wide">
-              Hand Tools — Stanley Black &amp; Decker
+              {t("hero_handToolsLine")}
             </span>
           </div>
 
@@ -73,20 +73,20 @@ function HomePage() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search by brand, category, or product name…"
+                placeholder={t("hero_searchPlaceholder")}
                 className="flex-1 bg-transparent pl-14 pr-4 py-5 text-base placeholder:text-muted-foreground focus:outline-none"
               />
               <button
                 type="submit"
                 className="bg-primary text-primary-foreground px-6 md:px-8 text-xs md:text-sm font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors flex items-center gap-2 shrink-0"
               >
-                <span className="hidden sm:inline">Search Price Lists</span>
-                <span className="sm:hidden">Go</span>
+                <span className="hidden sm:inline">{t("hero_searchBtn")}</span>
+                <span className="sm:hidden">{t("hero_searchBtnShort")}</span>
                 <ArrowRight size={16} />
               </button>
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span className="font-mono uppercase tracking-[0.2em]">Try:</span>
+              <span className="font-mono uppercase tracking-[0.2em]">{t("hero_try")}</span>
               {["Stanley", "Power Tools", "Multimeter", "Screwdrivers"].map((s) => (
                 <button
                   key={s}
