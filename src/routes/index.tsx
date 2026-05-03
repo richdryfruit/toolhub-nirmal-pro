@@ -26,6 +26,7 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const t = useT();
 
   // Note: kicks off the catalogue route navigation. Live Taparia price results
   // are queried independently from the input value (see <TapariaPriceResults />).
