@@ -40,6 +40,7 @@ const INTERESTS = [
 ];
 
 function ContactPage() {
+  const t = useT();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
 
