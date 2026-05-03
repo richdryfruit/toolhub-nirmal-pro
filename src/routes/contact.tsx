@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Mail, Phone, MapPin, Clock, ArrowRight, CheckCircle2 } from "lucide-react";
 import { z } from "zod";
+import { useT } from "@/lib/i18n";
 
 const enquirySchema = z.object({
   name: z.string().trim().min(2, "Name is required").max(100),
