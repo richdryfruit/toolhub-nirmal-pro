@@ -3,19 +3,22 @@ import { useState } from "react";
 import { Menu, X, Sun, Moon } from "lucide-react";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { useTheme } from "@/lib/theme";
-
-const NAV = [
-  { to: "/", label: "Home" },
-  { to: "/catalogues", label: "Price Lists" },
-  { to: "/brands", label: "Brands" },
-  { to: "/about", label: "About" },
-  { to: "/contact", label: "Contact" },
-] as const;
+import { useLang, useT, toggleLang } from "@/lib/i18n";
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useTheme();
+  const [lang] = useLang();
+  const t = useT();
   const isLight = theme === "light";
+
+  const NAV = [
+    { to: "/", label: t("nav_home") },
+    { to: "/catalogues", label: t("nav_priceLists") },
+    { to: "/brands", label: t("nav_brands") },
+    { to: "/about", label: t("nav_about") },
+    { to: "/contact", label: t("nav_contact") },
+  ] as const;
 
   return (
     <header className="sticky top-0 z-50 border-b hairline bg-background/85 backdrop-blur-md">
@@ -50,6 +53,16 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={toggleLang}
+            aria-label="Toggle language"
+            title="Toggle language"
+            className="inline-flex items-center justify-center h-9 min-w-9 px-2 border hairline-strong text-muted-foreground hover:text-foreground hover:border-primary transition-colors text-xs font-semibold"
+          >
+            {lang === "en" ? "मर" : "EN"}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setTheme(isLight ? "dark" : "light")}
             aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
             title={isLight ? "Switch to dark mode" : "Switch to light mode"}
@@ -63,7 +76,7 @@ export function SiteHeader() {
             onClick={() => openQuoteModal()}
             className="hidden md:inline-flex items-center gap-2 border border-primary bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-primary-foreground transition-all hover:bg-primary/90"
           >
-            Get a Quote
+            {t("getQuote")}
           </button>
 
           <button

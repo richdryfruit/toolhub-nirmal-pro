@@ -6,6 +6,7 @@ import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
+import { useT } from "@/lib/i18n";
 
 
 export const Route = createFileRoute("/")({
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const t = useT();
 
   // Note: kicks off the catalogue route navigation. Live Taparia price results
   // are queried independently from the input value (see <TapariaPriceResults />).
@@ -44,24 +46,24 @@ function HomePage() {
         <div className="relative ne-container py-20 md:py-32">
           <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-3">
             <span className="h-px w-8 bg-primary" />
-            EST · TRUSTED B2B DISTRIBUTION
+            {t("hero_eyebrow")}
           </div>
           <h1 className="font-display text-5xl sm:text-6xl md:text-8xl font-bold uppercase leading-[0.95] tracking-tight text-balance max-w-5xl">
             Nirmal <span className="text-primary">Enterprises</span>
           </h1>
           <p className="mt-6 text-lg md:text-2xl font-display font-medium uppercase tracking-wide text-foreground/90 max-w-3xl">
-            India's Most Trusted Distributor of Professional Tools
+            {t("hero_tagline")}
           </p>
           <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-2xl">
-            Official channel partner for Bosch, Stanley Black &amp; Decker, Taparia, DeWalt, M7 &amp; 50+ premium brands.
+            {t("hero_subline")}
           </p>
 
           <div className="mt-6 inline-flex items-center gap-3 border hairline-strong bg-surface/80 pl-3 pr-4 py-2">
             <span className="bg-primary text-primary-foreground font-mono text-[10px] uppercase tracking-[0.2em] px-2 py-1 bg-amber-300">
-              Category Champions
+              {t("hero_categoryChampions")}
             </span>
             <span className="text-sm font-display font-semibold uppercase tracking-wide">
-              Hand Tools — Stanley Black &amp; Decker
+              {t("hero_handToolsLine")}
             </span>
           </div>
 
@@ -71,20 +73,20 @@ function HomePage() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search by brand, category, or product name…"
+                placeholder={t("hero_searchPlaceholder")}
                 className="flex-1 bg-transparent pl-14 pr-4 py-5 text-base placeholder:text-muted-foreground focus:outline-none"
               />
               <button
                 type="submit"
                 className="bg-primary text-primary-foreground px-6 md:px-8 text-xs md:text-sm font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors flex items-center gap-2 shrink-0"
               >
-                <span className="hidden sm:inline">Search Price Lists</span>
-                <span className="sm:hidden">Go</span>
+                <span className="hidden sm:inline">{t("hero_searchBtn")}</span>
+                <span className="sm:hidden">{t("hero_searchBtnShort")}</span>
                 <ArrowRight size={16} />
               </button>
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span className="font-mono uppercase tracking-[0.2em]">Try:</span>
+              <span className="font-mono uppercase tracking-[0.2em]">{t("hero_try")}</span>
               {["Stanley", "Power Tools", "Multimeter", "Screwdrivers"].map((s) => (
                 <button
                   key={s}
@@ -110,9 +112,9 @@ function HomePage() {
       {/* CATALOGUES PREVIEW */}
       <section id="catalogues" className="ne-container py-20">
         <SectionHeader
-          eyebrow="01 · Price Lists"
-          title="Browse Our Price List Library"
-          description="Live price lists from our partner brands. Filter by category or search to find exactly what you need."
+          eyebrow={t("sec_priceLists_eyebrow")}
+          title={t("sec_priceLists_title")}
+          description={t("sec_priceLists_desc")}
         />
         <CatalogueGrid />
       </section>
@@ -121,9 +123,9 @@ function HomePage() {
       <section className="border-t hairline bg-surface/40">
         <div className="ne-container py-20">
           <SectionHeader
-            eyebrow="02 · Brand Directory"
-            title="Brands We Distribute"
-            description="50+ premium hand tool, power tool and measurement brands — all backed by genuine warranty and pan-India service."
+            eyebrow={t("sec_brands_eyebrow")}
+            title={t("sec_brands_title")}
+            description={t("sec_brands_desc")}
           />
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-px bg-border-strong border hairline-strong">
             {featuredBrands.map((b) => (
@@ -144,7 +146,7 @@ function HomePage() {
               to="/brands"
               className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-primary hover:gap-3 transition-all"
             >
-              View All Brands <ArrowRight size={14} />
+              {t("sec_brands_viewAll")} <ArrowRight size={14} />
             </Link>
           </div>
         </div>
@@ -153,16 +155,16 @@ function HomePage() {
       {/* WHY US */}
       <section className="ne-container py-20">
         <SectionHeader
-          eyebrow="03 · Why Nirmal Enterprises"
-          title="Built On Trust. Delivered With Precision."
-          description="For over three decades, retailers, contractors and procurement teams across India have relied on us as their single-window source for professional tooling."
+          eyebrow={t("sec_why_eyebrow")}
+          title={t("sec_why_title")}
+          description={t("sec_why_desc")}
         />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-border-strong border hairline-strong">
           {[
-            { icon: Award, num: "35+", label: "Years Experience" },
-            { icon: Layers, num: "50+", label: "Premium Brands" },
-            { icon: Truck, num: "Pan-India", label: "Delivery Network" },
-            { icon: Package, num: "10,000+", label: "SKUs in Stock" },
+            { icon: Award, num: "35+", label: t("metric_yearsExperience") },
+            { icon: Layers, num: "50+", label: t("metric_brandsDistributed") },
+            { icon: Truck, num: t("metric_panIndia"), label: t("metric_authorisedDistributor") },
+            { icon: Package, num: "10,000+", label: t("metric_skus") },
           ].map((s) => (
             <div key={s.label} className="bg-background p-8">
               <s.icon className="text-primary mb-4" size={28} strokeWidth={1.5} />
@@ -182,13 +184,13 @@ function HomePage() {
             <div className="absolute inset-0 grid-overlay opacity-40" />
             <div className="relative max-w-3xl">
               <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-4">
-                Trade Enquiries
+                {t("cta_eyebrow")}
               </div>
               <h2 className="font-display text-4xl md:text-5xl font-bold uppercase leading-tight text-balance">
-                Need a quote, dealership, or bulk order?
+                {t("cta_title")}
               </h2>
               <p className="mt-4 text-muted-foreground max-w-xl">
-                Get in touch with our trade desk. We respond to retailer and procurement enquiries within one business day.
+                {t("cta_desc")}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
@@ -196,13 +198,13 @@ function HomePage() {
                   onClick={() => openQuoteModal()}
                   className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
                 >
-                  <FileText size={14} /> Get a Quote
+                  <FileText size={14} /> {t("getQuote")}
                 </button>
                 <Link
                   to="/contact"
                   className="inline-flex items-center gap-2 border hairline-strong px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:border-primary hover:text-primary transition-colors"
                 >
-                  Send Enquiry <ArrowRight size={14} />
+                  {t("cta_sendEnquiry")} <ArrowRight size={14} />
                 </Link>
               </div>
             </div>

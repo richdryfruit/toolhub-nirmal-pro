@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Mail, Phone, MapPin, Clock, ArrowRight, CheckCircle2 } from "lucide-react";
 import { z } from "zod";
+import { useT } from "@/lib/i18n";
 
 const enquirySchema = z.object({
   name: z.string().trim().min(2, "Name is required").max(100),
@@ -39,6 +40,7 @@ const INTERESTS = [
 ];
 
 function ContactPage() {
+  const t = useT();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
 
@@ -62,13 +64,13 @@ function ContactPage() {
     <section className="ne-container py-16 md:py-20">
       <div className="mb-12 max-w-3xl">
         <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-3">
-          Trade Desk
+          {t("contact_eyebrow")}
         </div>
         <h1 className="font-display text-4xl md:text-6xl font-bold uppercase leading-tight">
-          Get In Touch
+          {t("contact_title")}
         </h1>
         <p className="mt-4 text-muted-foreground">
-          For quotations, dealership opportunities or bulk procurement — reach our team via the form below or directly using the contact details.
+          {t("contact_desc")}
         </p>
       </div>
 
@@ -77,19 +79,19 @@ function ContactPage() {
           {sent ? (
             <div className="py-12 text-center">
               <CheckCircle2 size={40} className="text-primary mx-auto mb-4" strokeWidth={1.5} />
-              <h2 className="font-display text-2xl font-bold uppercase">Enquiry received</h2>
+              <h2 className="font-display text-2xl font-bold uppercase">{t("contact_received")}</h2>
               <p className="mt-3 text-sm text-muted-foreground max-w-md mx-auto">
-                Thanks for reaching out. Our trade desk will revert within one business day.
+                {t("contact_receivedNote")}
               </p>
             </div>
           ) : (
             <form onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2" noValidate>
-              <Field label="Name" name="name" error={errors.name} required />
-              <Field label="Company" name="company" error={errors.company} />
-              <Field label="Phone" name="phone" type="tel" error={errors.phone} required />
-              <Field label="City" name="city" error={errors.city} />
+              <Field label={t("contact_name")} name="name" error={errors.name} required />
+              <Field label={t("contact_company")} name="company" error={errors.company} />
+              <Field label={t("contact_phone")} name="phone" type="tel" error={errors.phone} required />
+              <Field label={t("contact_city")} name="city" error={errors.city} />
               <div className="sm:col-span-2">
-                <Label>Product Interest</Label>
+                <Label>{t("contact_interest")}</Label>
                 <select
                   name="interest"
                   defaultValue={INTERESTS[0]}
@@ -101,12 +103,12 @@ function ContactPage() {
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <Label>Message {errors.message && <span className="text-destructive ml-2">{errors.message}</span>}</Label>
+                <Label>{t("contact_message")} {errors.message && <span className="text-destructive ml-2">{errors.message}</span>}</Label>
                 <textarea
                   name="message"
                   rows={5}
                   maxLength={1000}
-                  placeholder="Brief about your requirement, expected quantity, timeline…"
+                  placeholder=""
                   className="w-full bg-background border hairline-strong px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
                 />
               </div>
@@ -114,7 +116,7 @@ function ContactPage() {
                 type="submit"
                 className="sm:col-span-2 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-4 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
               >
-                Send Enquiry <ArrowRight size={14} />
+                {t("contact_submit")} <ArrowRight size={14} />
               </button>
             </form>
           )}
