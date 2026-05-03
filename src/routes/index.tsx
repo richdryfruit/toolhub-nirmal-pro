@@ -6,6 +6,7 @@ import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
+import { useT } from "@/lib/i18n";
 
 
 export const Route = createFileRoute("/")({
