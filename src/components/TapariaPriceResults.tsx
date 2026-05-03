@@ -5,6 +5,7 @@ import {
   formatINR,
   type TapariaProduct,
 } from "@/lib/taparia";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   query: string;
