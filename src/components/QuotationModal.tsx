@@ -161,7 +161,8 @@ export default function QuotationModal({ open, onClose }: Props) {
       setToast(t("quote_addOne"));
       return;
     }
-    printQuotation({ customer, items, totals });
+    const d = staff ? Math.max(0, Math.min(100, discount || 0)) : 0;
+    printQuotation({ customer, items, totals, discount: d });
   };
 
   const waLink = `https://wa.me/${COMPANY_WA}?text=${encodeURIComponent("Hi, I'd like a manual quotation from Nirmal Enterprises")}`;
