@@ -12,7 +12,7 @@ const en = {
   nav_contact: "Contact",
   // Header / common
   getQuote: "Get a Quote",
-  switchToMarathi: "मर",
+  switchToMarathi: "म",
   switchToEnglish: "EN",
   // Hero
   hero_eyebrow: "EST · TRUSTED B2B DISTRIBUTION",
@@ -128,7 +128,7 @@ const mr: typeof en = {
   nav_about: "आमच्याबद्दल",
   nav_contact: "संपर्क",
   getQuote: "कोटेशन मागवा",
-  switchToMarathi: "मर",
+  switchToMarathi: "म",
   switchToEnglish: "EN",
   hero_eyebrow: "विश्वासू B2B वितरण",
   hero_tagline: "भारतातील सर्वात विश्वासू साधन वितरक",
