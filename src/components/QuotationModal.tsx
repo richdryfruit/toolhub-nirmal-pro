@@ -583,7 +583,13 @@ function printQuotation({
   </table>
 
   <div class="summary">
-    <div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>
+    ${
+      discount > 0
+        ? `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>
+           <div style="display:flex;justify-content:space-between;padding:4px 0;color:#E05A00;"><span>Discount (${discount}%)</span><span class="num">− ${formatINR(discountAmount)}</span></div>
+           <div class="grand"><span>Final Total</span><span class="num">${formatINR(finalTotal)}</span></div>`
+        : `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`
+    }
   </div>
 
   <footer>
