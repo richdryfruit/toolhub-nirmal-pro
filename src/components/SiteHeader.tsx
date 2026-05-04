@@ -4,6 +4,7 @@ import { Menu, X, Sun, Moon } from "lucide-react";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { useTheme } from "@/lib/theme";
 import { useLang, useT, toggleLang } from "@/lib/i18n";
+import { StaffToggle } from "@/components/StaffToggle";
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -78,6 +79,8 @@ export function SiteHeader() {
           >
             {t("getQuote")}
           </button>
+
+          <StaffToggle />
 
           <button
             className="md:hidden p-2 -mr-2 text-foreground"
