@@ -7,6 +7,7 @@ import {
   type TapariaProduct,
 } from "@/lib/taparia";
 import { useT } from "@/lib/i18n";
+import { useStaffMode } from "@/lib/staffMode";
 
 interface Props {
   open: boolean;
