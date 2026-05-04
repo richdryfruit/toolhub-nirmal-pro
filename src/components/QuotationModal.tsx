@@ -500,14 +500,18 @@ function printQuotation({
   customer,
   items,
   totals,
+  discount = 0,
 }: {
   customer: Customer;
   items: LineItem[];
   totals: ReturnType<typeof computeTotals>;
+  discount?: number;
 }) {
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
   const { grandTotal } = totals;
+  const discountAmount = grandTotal * (discount / 100);
+  const finalTotal = grandTotal - discountAmount;
   const rowsHtml = items
     .map((l, i) => {
       const lineTotal = l.price * l.qty;
