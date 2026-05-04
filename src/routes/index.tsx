@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Authorised distributor of Bosch, Stanley, Makita, DeWalt, HiKOKI and 50+ premium tool brands. Browse price lists for hand tools, power tools and measuring instruments.",
+          "Authorised distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands. Browse price lists for hand tools, power tools and measuring instruments.",
       },
     ],
   }),

@@ -159,7 +159,7 @@ export const catalogues: Catalogue[] = [
 export const featuredBrands = [
   { name: "Bosch", tagline: "Power Tools & Accessories" },
   { name: "Stanley", tagline: "Hand Tools & Storage" },
-  { name: "Makita", tagline: "Cordless Power Systems" },
+  { name: "Taparia", tagline: "Indian Hand Tools" },
   { name: "DeWalt", tagline: "Heavy-Duty Power Tools" },
   { name: "HiKOKI", tagline: "Professional Power Tools" },
   { name: "Taparia", tagline: "Indian Hand Tools" },

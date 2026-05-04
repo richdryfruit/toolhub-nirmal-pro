@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-const BRANDS = ["Bosch", "Stanley", "Makita", "DeWalt", "HiKOKI", "Taparia"];
+const BRANDS = ["Bosch", "Stanley", "Taparia", "DeWalt", "HiKOKI", "Taparia"];
 
 export function BrandStrip() {
   return (
