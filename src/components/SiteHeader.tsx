@@ -59,7 +59,7 @@ export function SiteHeader() {
             title="Toggle language"
             className="inline-flex items-center justify-center h-9 min-w-9 px-2 border hairline-strong text-muted-foreground hover:text-foreground hover:border-primary transition-colors text-xs font-semibold"
           >
-            {lang === "en" ? "मर" : "EN"}
+            {lang === "en" ? "म" : "EN"}
           </button>
 
           <button
