@@ -7,6 +7,7 @@ import {
   type TapariaProduct,
 } from "@/lib/taparia";
 import { useT } from "@/lib/i18n";
+import { useStaffMode } from "@/lib/staffMode";
 
 interface Props {
   open: boolean;
@@ -58,10 +59,12 @@ function quoteNo() {
 
 export default function QuotationModal({ open, onClose }: Props) {
   const t = useT();
+  const staff = useStaffMode();
   const [step, setStep] = useState<1 | 2>(1);
   const [customer, setCustomer] = useState<Customer>({ company: "", email: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [items, setItems] = useState<LineItem[]>([]);
+  const [discount, setDiscount] = useState<number>(0);
 
   const [query, setQuery] = useState("");
   const debounced = useDebounced(query, 300);
@@ -158,7 +161,8 @@ export default function QuotationModal({ open, onClose }: Props) {
       setToast(t("quote_addOne"));
       return;
     }
-    printQuotation({ customer, items, totals });
+    const d = staff ? Math.max(0, Math.min(100, discount || 0)) : 0;
+    printQuotation({ customer, items, totals, discount: d });
   };
 
   const waLink = `https://wa.me/${COMPANY_WA}?text=${encodeURIComponent("Hi, I'd like a manual quotation from Nirmal Enterprises")}`;
@@ -315,16 +319,60 @@ export default function QuotationModal({ open, onClose }: Props) {
                       </tbody>
                     </table>
                   </div>
-                  <div className="border-t hairline bg-surface px-4 py-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                        {t("quote_grandTotal")}
-                      </span>
-                      <span className="font-display text-xl font-bold tabular-nums">
-                        {formatINR(grandTotal)}
-                      </span>
-                    </div>
+                  <div className="border-t hairline bg-surface px-4 py-3 space-y-2">
+                    {staff && discount > 0 ? (
+                      <>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                            {t("quote_grandTotal")}
+                          </span>
+                          <span className="tabular-nums">{formatINR(grandTotal)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-sm text-primary">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
+                            Discount ({discount}%)
+                          </span>
+                          <span className="tabular-nums">− {formatINR(grandTotal * (discount / 100))}</span>
+                        </div>
+                        <div className="flex items-center justify-between border-t hairline pt-2">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                            Final Total
+                          </span>
+                          <span className="font-display text-xl font-bold tabular-nums">
+                            {formatINR(grandTotal * (1 - discount / 100))}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                          {t("quote_grandTotal")}
+                        </span>
+                        <span className="font-display text-xl font-bold tabular-nums">
+                          {formatINR(grandTotal)}
+                        </span>
+                      </div>
+                    )}
                   </div>
+                </div>
+              )}
+
+              {staff && items.length > 0 && (
+                <div className="mt-4 border hairline-strong bg-surface px-4 py-3 flex items-center justify-between gap-3">
+                  <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                    Staff Discount (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={discount}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
+                    }}
+                    className="w-24 bg-background border hairline-strong px-3 py-1.5 text-right text-sm focus:outline-none focus:border-primary"
+                  />
                 </div>
               )}
 
@@ -452,14 +500,18 @@ function printQuotation({
   customer,
   items,
   totals,
+  discount = 0,
 }: {
   customer: Customer;
   items: LineItem[];
   totals: ReturnType<typeof computeTotals>;
+  discount?: number;
 }) {
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
   const { grandTotal } = totals;
+  const discountAmount = grandTotal * (discount / 100);
+  const finalTotal = grandTotal - discountAmount;
   const rowsHtml = items
     .map((l, i) => {
       const lineTotal = l.price * l.qty;
@@ -531,7 +583,13 @@ function printQuotation({
   </table>
 
   <div class="summary">
-    <div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>
+    ${
+      discount > 0
+        ? `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>
+           <div style="display:flex;justify-content:space-between;padding:4px 0;color:#E05A00;"><span>Discount (${discount}%)</span><span class="num">− ${formatINR(discountAmount)}</span></div>
+           <div class="grand"><span>Final Total</span><span class="num">${formatINR(finalTotal)}</span></div>`
+        : `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`
+    }
   </div>
 
   <footer>
