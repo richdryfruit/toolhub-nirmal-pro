@@ -59,10 +59,12 @@ function quoteNo() {
 
 export default function QuotationModal({ open, onClose }: Props) {
   const t = useT();
+  const staff = useStaffMode();
   const [step, setStep] = useState<1 | 2>(1);
   const [customer, setCustomer] = useState<Customer>({ company: "", email: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [items, setItems] = useState<LineItem[]>([]);
+  const [discount, setDiscount] = useState<number>(0);
 
   const [query, setQuery] = useState("");
   const debounced = useDebounced(query, 300);
