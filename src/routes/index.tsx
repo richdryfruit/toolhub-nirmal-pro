@@ -87,7 +87,7 @@ function HomePage() {
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="font-mono uppercase tracking-[0.2em]">{t("hero_try")}</span>
-              {["Stanley", "Power Tools", "Multimeter", "Screwdrivers"].map((s) => (
+              {["Stanley", "Taparia", "Power Tools", "Multimeter", "Screwdrivers"].map((s) => (
                 <button
                   key={s}
                   type="button"
