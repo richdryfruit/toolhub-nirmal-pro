@@ -319,16 +319,60 @@ export default function QuotationModal({ open, onClose }: Props) {
                       </tbody>
                     </table>
                   </div>
-                  <div className="border-t hairline bg-surface px-4 py-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                        {t("quote_grandTotal")}
-                      </span>
-                      <span className="font-display text-xl font-bold tabular-nums">
-                        {formatINR(grandTotal)}
-                      </span>
-                    </div>
+                  <div className="border-t hairline bg-surface px-4 py-3 space-y-2">
+                    {staff && discount > 0 ? (
+                      <>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                            {t("quote_grandTotal")}
+                          </span>
+                          <span className="tabular-nums">{formatINR(grandTotal)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-sm text-primary">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
+                            Discount ({discount}%)
+                          </span>
+                          <span className="tabular-nums">− {formatINR(grandTotal * (discount / 100))}</span>
+                        </div>
+                        <div className="flex items-center justify-between border-t hairline pt-2">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                            Final Total
+                          </span>
+                          <span className="font-display text-xl font-bold tabular-nums">
+                            {formatINR(grandTotal * (1 - discount / 100))}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                          {t("quote_grandTotal")}
+                        </span>
+                        <span className="font-display text-xl font-bold tabular-nums">
+                          {formatINR(grandTotal)}
+                        </span>
+                      </div>
+                    )}
                   </div>
+                </div>
+              )}
+
+              {staff && items.length > 0 && (
+                <div className="mt-4 border hairline-strong bg-surface px-4 py-3 flex items-center justify-between gap-3">
+                  <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                    Staff Discount (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={discount}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      setDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
+                    }}
+                    className="w-24 bg-background border hairline-strong px-3 py-1.5 text-right text-sm focus:outline-none focus:border-primary"
+                  />
                 </div>
               )}
 
