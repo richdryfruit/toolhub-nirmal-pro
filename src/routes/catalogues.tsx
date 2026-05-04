@@ -14,7 +14,7 @@ export const Route = createFileRoute("/catalogues")({
       {
         name: "description",
         content:
-          "Browse and download price lists from Stanley, Bosch, Makita, Multitec, Meco, Jhalani, Rabro and more.",
+          "Browse and download price lists from Stanley, Bosch, Taparia, Multitec, Meco, Jhalani, Rabro and more.",
       },
       { property: "og:title", content: "Tool Price Lists — Nirmal Enterprises" },
       { property: "og:description", content: "Live price lists from 50+ brands. Filter by hand tools, power tools, measuring & accessories." },

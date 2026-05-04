@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Authorised distributor of Bosch, Stanley, Makita, DeWalt, HiKOKI and 50+ premium tool brands. Browse price lists for hand tools, power tools and measuring instruments.",
+          "Authorised distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands. Browse price lists for hand tools, power tools and measuring instruments.",
       },
     ],
   }),
@@ -87,7 +87,7 @@ function HomePage() {
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span className="font-mono uppercase tracking-[0.2em]">{t("hero_try")}</span>
-              {["Stanley", "Power Tools", "Multimeter", "Screwdrivers"].map((s) => (
+              {["Stanley", "Taparia", "Power Tools", "Multimeter", "Screwdrivers"].map((s) => (
                 <button
                   key={s}
                   type="button"

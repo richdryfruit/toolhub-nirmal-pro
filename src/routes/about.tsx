@@ -34,7 +34,7 @@ function AboutPage() {
                 Nirmal Enterprises is one of India's most reputed B2B distributors of professional hand tools, power tools and measuring instruments. For over <span className="text-foreground font-semibold">35 years</span> we've supplied retailers, fabricators, contractors, OEMs and procurement teams with genuine, warranty-backed products.
               </p>
               <p>
-                Headquartered in Pune with a dedicated Bhosari branch (Techno Electrical Trading Engineers), we operate as the authorised channel partner for marquee global brands — Bosch, Stanley Black &amp; Decker, Makita, DeWalt, HiKOKI — alongside India's most trusted manufacturers like Taparia, Jhalani, Multitec, Meco, Jainson, Kristeel and Rabro.
+                Headquartered in Pune with a dedicated Bhosari branch (Techno Electrical Trading Engineers), we operate as the authorised channel partner for marquee global brands — Bosch, Stanley Black &amp; Decker, Taparia, DeWalt, HiKOKI — alongside India's most trusted manufacturers like Taparia, Jhalani, Multitec, Meco, Jainson, Kristeel and Rabro.
               </p>
               <p>
                 Our discipline is simple: stock the right SKUs, price them fairly, ship them fast, and stand behind every product. That's why thousands of trade buyers across the country make us their first call.

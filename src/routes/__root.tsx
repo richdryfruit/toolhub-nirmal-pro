@@ -38,7 +38,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Authorised distributor & wholesaler of Bosch, Stanley, Makita, DeWalt, HiKOKI and 50+ premium tool brands. Hand tools, power tools and measuring instruments for retailers, contractors and procurement.",
+          "Authorised distributor & wholesaler of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands. Hand tools, power tools and measuring instruments for retailers, contractors and procurement.",
       },
       { name: "author", content: "Nirmal Enterprises" },
       { property: "og:title", content: "Nirmal Enterprises" },
