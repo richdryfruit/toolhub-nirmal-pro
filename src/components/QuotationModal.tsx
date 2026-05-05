@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { X, Search, Trash2, Phone, MessageCircle, Mail, FileText, ArrowRight } from "lucide-react";
+import { X, Search, Trash2, Phone, MessageCircle, Mail, FileText, ArrowRight, Loader2, ShoppingCart } from "lucide-react";
+import { toast as sonnerToast } from "sonner";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import { supabase } from "@/integrations/supabase/client";
 import { useDebounced } from "@/hooks/useDebounced";
 import {
   searchTapariaProducts,
