@@ -225,23 +225,52 @@ export default function QuotationModal({ open, onClose }: Props) {
 
         <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-6">
           {step === 1 && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label={t("quote_company")}
-                value={customer.company}
-                onChange={(v) => setCustomer({ ...customer, company: v })}
-                error={errors.company}
-              />
-              <Field
-                label={t("quote_email")}
-                type="email"
-                value={customer.email}
-                onChange={(v) => setCustomer({ ...customer, email: v })}
-                error={errors.email}
-              />
-              <p className="sm:col-span-2 text-xs text-muted-foreground">
-                {t("quote_useDetailsNote")}
-              </p>
+            <div className="space-y-5">
+              <div>
+                <label className="block font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-2">
+                  Issuing Firm <span className="text-primary">*</span>
+                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(Object.keys(FIRMS) as FirmId[]).map((id) => {
+                    const f = FIRMS[id];
+                    const active = firm === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setFirm(id)}
+                        className={`text-left border px-4 py-3 transition-colors ${active ? "border-primary bg-primary/5" : "hairline-strong hover:border-primary/60"}`}
+                      >
+                        <div className="font-display text-sm font-semibold uppercase tracking-wide">
+                          {f.name}
+                        </div>
+                        <div className="mt-1 text-[11px] text-muted-foreground">
+                          {f.addressLines[f.addressLines.length - 1]}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label={t("quote_company")}
+                  value={customer.company}
+                  onChange={(v) => setCustomer({ ...customer, company: v })}
+                  error={errors.company}
+                />
+                <Field
+                  label={t("quote_email")}
+                  type="email"
+                  value={customer.email}
+                  onChange={(v) => setCustomer({ ...customer, email: v })}
+                  error={errors.email}
+                />
+                <p className="sm:col-span-2 text-xs text-muted-foreground">
+                  {t("quote_useDetailsNote")}
+                </p>
+              </div>
             </div>
           )}
 
