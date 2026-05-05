@@ -101,6 +101,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [results, setResults] = useState<TapariaProduct[]>([]);
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [placing, setPlacing] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -193,6 +194,47 @@ export default function QuotationModal({ open, onClose }: Props) {
     }
     const d = staff ? Math.max(0, Math.min(100, discount || 0)) : 0;
     printQuotation({ customer, items, totals, discount: d, firm: FIRMS[firm] });
+  };
+
+  const handlePlaceOrder = async () => {
+    if (items.length === 0) {
+      setToast(t("quote_addOne"));
+      return;
+    }
+    setPlacing(true);
+    try {
+      const pdfBase64 = buildOrderPdfBase64({
+        customer,
+        items,
+        totals,
+        discount: 0,
+        firm: FIRMS[firm],
+      });
+      const orderItems = items.map((l) => ({
+        modelNo: l.model_no,
+        description: l.description,
+        qty: l.qty,
+        unitPrice: l.price,
+        lineTotal: l.price * l.qty,
+      }));
+      const { data, error } = await supabase.functions.invoke("send-order-email", {
+        body: {
+          customerEmail: customer.email,
+          companyName: customer.company,
+          selectedFirm: FIRMS[firm].name,
+          orderItems,
+          grandTotal,
+          pdfBase64,
+        },
+      });
+      if (error || !data?.success) throw new Error(error?.message || data?.error || "Send failed");
+      sonnerToast.success("Order placed successfully! We will contact you shortly.");
+    } catch (err) {
+      console.error("Place order failed:", err);
+      sonnerToast.error("Failed to send order. Please try WhatsApp or call us.");
+    } finally {
+      setPlacing(false);
+    }
   };
 
   const waLink = `https://wa.me/${COMPANY_WA}?text=${encodeURIComponent("Hi, I'd like a manual quotation from Nirmal Enterprises")}`;
@@ -430,7 +472,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                       const v = Number(e.target.value);
                       setDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
                     }}
-                    className="w-24 bg-background border hairline-strong px-3 py-1.5 text-right text-sm focus:outline-none focus:border-primary"
+                    className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-primary"
                   />
                 </div>
               )}
