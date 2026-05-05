@@ -33,7 +33,7 @@ const en = {
   sec_brands_eyebrow: "02 · Brand Directory",
   sec_brands_title: "Brands We Distribute",
   sec_brands_desc:
-    "50+ premium hand tool, power tool and measurement brands — all backed by genuine warranty and pan-India service.",
+    "50+ premium hand tool, power tool and measurement brands.",
   sec_brands_viewAll: "View All Brands",
   sec_why_eyebrow: "03 · Why Nirmal Enterprises",
   sec_why_title: "Built On Trust. Delivered With Precision.",
