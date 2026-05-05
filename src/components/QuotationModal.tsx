@@ -90,6 +90,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [items, setItems] = useState<LineItem[]>([]);
   const [discount, setDiscount] = useState<number>(0);
+  const [firm, setFirm] = useState<FirmId>("nirmal");
 
   const [query, setQuery] = useState("");
   const debounced = useDebounced(query, 300);
