@@ -354,7 +354,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                                   min={1}
                                   value={l.qty}
                                   onChange={(e) => updateQty(l.id, Number(e.target.value))}
-                                  className="w-16 bg-background border hairline-strong px-2 py-1 text-right text-sm focus:outline-none focus:border-primary"
+                                  className="ne-qty-input w-16 bg-background text-foreground border hairline-strong px-2 py-1 text-right text-sm focus:outline-none focus:border-primary"
                                   aria-label={`Quantity for ${l.model_no}`}
                                 />
                               </td>
