@@ -556,17 +556,32 @@ function printQuotation({
   items,
   totals,
   discount = 0,
+  firm,
 }: {
   customer: Customer;
   items: LineItem[];
   totals: ReturnType<typeof computeTotals>;
   discount?: number;
+  firm: { name: string; addressLines: string[]; phone: string; email: string };
 }) {
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
   const { grandTotal } = totals;
   const discountAmount = grandTotal * (discount / 100);
   const finalTotal = grandTotal - discountAmount;
+
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const yyyy = now.getFullYear();
+  const dateStamp = `${dd}-${mm}-${yyyy}`;
+  const safeCompany = (customer.company || "customer")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "customer";
+  const fileTitle = `quotation_${safeCompany}_${dateStamp}`;
+
   const rowsHtml = items
     .map((l, i) => {
       const lineTotal = l.price * l.qty;
@@ -582,14 +597,16 @@ function printQuotation({
     })
     .join("");
 
+  const addressHtml = firm.addressLines.map((l) => escapeHtml(l)).join("<br/>");
+
   const html = `<!doctype html>
-<html><head><meta charset="utf-8"><title>Quotation ${quoteNo()}</title>
+<html><head><meta charset="utf-8"><title>${fileTitle}</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:#1a1a1a; padding:32px; }
   .head { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #1a1a1a; padding-bottom:16px; margin-bottom:24px; }
   .brand { font-weight:800; font-size:22px; letter-spacing:0.04em; text-transform:uppercase; }
-  .sub { font-size:11px; letter-spacing:0.2em; text-transform:uppercase; color:#666; margin-top:4px; }
+  .firm-addr { font-size:11px; color:#555; margin-top:6px; line-height:1.5; }
   .meta { text-align:right; font-size:12px; color:#444; }
   .meta strong { display:block; color:#1a1a1a; font-size:13px; }
   .accent { color:#E05A00; }
@@ -610,8 +627,8 @@ function printQuotation({
 </head><body>
   <div class="head">
     <div>
-      <div class="brand">Nirmal <span class="accent">Enterprises</span></div>
-      <div class="sub">Authorised Distributor · Professional Tools</div>
+      <div class="brand">${escapeHtml(firm.name)}</div>
+      <div class="firm-addr">${addressHtml}</div>
     </div>
     <div class="meta">
       <strong>QUOTATION</strong>
@@ -648,18 +665,17 @@ function printQuotation({
   </div>
 
   <footer>
-    <strong>Nirmal Enterprises</strong><br/>
-    HQ: 30, Kalyan Chambers, Satranjiwala Chowk, 811/2, Kapad Ganj, Raviwar Peth, Pune – 411002<br/>
-    Bhosari Branch: Plot No. 133, Shivraj Industrial Premises, F-11, Sector 7 Rd, PCNTDA, MIDC, Bhosari, Pune – 411026<br/>
-    ${COMPANY_PHONE} (HQ) · ${COMPANY_PHONE_2} (Bhosari) · nirmal.ent@gmail.com<br/><br/>
-    Prices are indicative ex-Pune. Taxes and freight extra as applicable. Quotation valid for 7 days from issue date.
+    <strong>${escapeHtml(firm.name)}</strong><br/>
+    ${addressHtml}<br/>
+    ${escapeHtml(firm.phone)} · ${escapeHtml(firm.email)}<br/><br/>
+    Prices are indicative ex-Pune. Quotation valid for 7 days from issue date.
   </footer>
 
   <div class="no-print" style="margin-top:24px;text-align:center;">
     <button onclick="window.print()" style="padding:10px 20px;background:#E05A00;color:#fff;border:0;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;">Download / Save as PDF</button>
   </div>
 
-  <script>setTimeout(function(){ window.print(); }, 300);<\/script>
+  <script>document.title=${JSON.stringify(fileTitle)};setTimeout(function(){ window.print(); }, 300);<\/script>
 </body></html>`;
   w.document.open();
   w.document.write(html);
