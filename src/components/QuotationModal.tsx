@@ -516,10 +516,20 @@ export default function QuotationModal({ open, onClose }: Props) {
                 <button
                   onClick={handleDownload}
                   disabled={items.length === 0}
-                  className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 inline-flex items-center justify-center gap-2 border border-primary text-primary px-6 py-3 text-xs font-semibold uppercase tracking-wider hover:bg-primary/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <FileText size={14} /> {t("quote_download")}
                 </button>
+                {!staff && (
+                  <button
+                    onClick={handlePlaceOrder}
+                    disabled={items.length === 0 || placing}
+                    className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {placing ? <Loader2 size={14} className="animate-spin" /> : <ShoppingCart size={14} />}
+                    {placing ? "Sending…" : "Place Order"}
+                  </button>
+                )}
               </div>
 
               <div className="border-t hairline pt-3">
