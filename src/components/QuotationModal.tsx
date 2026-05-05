@@ -27,6 +27,31 @@ interface Customer {
   email: string;
 }
 
+type FirmId = "nirmal" | "techno";
+
+const FIRMS: Record<FirmId, { name: string; addressLines: string[]; phone: string; email: string }> = {
+  nirmal: {
+    name: "Nirmal Enterprises",
+    addressLines: [
+      "30, Kalyan Chambers, Satranjiwala Chowk",
+      "811/2, Kapad Ganj, Raviwar Peth",
+      "Pune, Maharashtra – 411002",
+    ],
+    phone: "+91 93733 33331",
+    email: "nirmal.ent@gmail.com",
+  },
+  techno: {
+    name: "Techno Electrical Trading Engineers",
+    addressLines: [
+      "Plot No. 133, Shivraj Industrial Premises",
+      "F-11, Sector 7 Rd, PCNTDA, MIDC",
+      "Bhosari, Pune, Maharashtra – 411026",
+    ],
+    phone: "+91 9834775529",
+    email: "tete.pimpri@gmail.com",
+  },
+};
+
 const COMPANY_PHONE = "+91 93733 33331";
 const COMPANY_PHONE_TEL = "+919373333331";
 const COMPANY_PHONE_2 = "+91 9834775529";
