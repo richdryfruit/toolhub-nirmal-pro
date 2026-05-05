@@ -98,6 +98,7 @@ function RootComponent() {
           <QuotationModal open={open} onClose={closeQuoteModal} />
         </Suspense>
       )}
+      <Toaster position="top-center" theme="dark" richColors />
     </div>
   );
 }
