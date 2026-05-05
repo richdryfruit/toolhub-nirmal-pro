@@ -737,3 +737,113 @@ function printQuotation({
   w.document.write(html);
   w.document.close();
 }
+
+/* ========== jsPDF-based PDF for email attachment ========== */
+
+function buildOrderPdfBase64({
+  customer,
+  items,
+  totals,
+  discount = 0,
+  firm,
+}: {
+  customer: Customer;
+  items: LineItem[];
+  totals: ReturnType<typeof computeTotals>;
+  discount?: number;
+  firm: { name: string; addressLines: string[]; phone: string; email: string };
+}): string {
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const { grandTotal } = totals;
+  const discountAmount = grandTotal * (discount / 100);
+  const finalTotal = grandTotal - discountAmount;
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let y = 40;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text(firm.name.toUpperCase(), 40, y);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(85);
+  firm.addressLines.forEach((line, i) => {
+    doc.text(line, 40, y + 14 + i * 11);
+  });
+
+  doc.setFontSize(10);
+  doc.setTextColor(0);
+  doc.setFont("helvetica", "bold");
+  doc.text("QUOTATION", pageWidth - 40, y, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text(`No: ${quoteNo()}`, pageWidth - 40, y + 14, { align: "right" });
+  doc.text(`Date: ${todayStr()}`, pageWidth - 40, y + 26, { align: "right" });
+
+  y += 70;
+  doc.setDrawColor(0);
+  doc.setLineWidth(1);
+  doc.line(40, y, pageWidth - 40, y);
+  y += 16;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.text("CUSTOMER", 40, y);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.text(`Company: ${customer.company}`, 40, y + 14);
+  doc.text(`Email: ${customer.email}`, 40, y + 28);
+  y += 50;
+
+  autoTable(doc, {
+    startY: y,
+    head: [["#", "Model", "Description", "Qty", "Unit Price", "Line Total"]],
+    body: items.map((l, i) => [
+      String(i + 1),
+      l.model_no,
+      l.description,
+      String(l.qty),
+      formatINR(l.price),
+      formatINR(l.price * l.qty),
+    ]),
+    styles: { fontSize: 9, cellPadding: 5 },
+    headStyles: { fillColor: [240, 240, 240], textColor: 30 },
+    columnStyles: {
+      3: { halign: "right" },
+      4: { halign: "right" },
+      5: { halign: "right" },
+    },
+    margin: { left: 40, right: 40 },
+  });
+
+  // @ts-ignore
+  let endY = (doc as any).lastAutoTable.finalY + 16;
+  const rightX = pageWidth - 40;
+
+  doc.setFontSize(10);
+  if (discount > 0) {
+    doc.text(`Grand Total: ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+    endY += 14;
+    doc.text(`Discount (${discount}%): − ${formatINR(discountAmount)}`, rightX, endY, { align: "right" });
+    endY += 14;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text(`Final Total: ${formatINR(finalTotal)}`, rightX, endY, { align: "right" });
+  } else {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text(`Grand Total: ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+  }
+
+  endY += 30;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(85);
+  doc.text(firm.name, 40, endY);
+  firm.addressLines.forEach((line, i) => doc.text(line, 40, endY + 12 + i * 11));
+  doc.text(`${firm.phone} · ${firm.email}`, 40, endY + 12 + firm.addressLines.length * 11 + 4);
+
+  // jsPDF returns "data:application/pdf;base64,XXXX" — strip prefix
+  const dataUri = doc.output("datauristring");
+  return dataUri.split(",")[1] || "";
+}
