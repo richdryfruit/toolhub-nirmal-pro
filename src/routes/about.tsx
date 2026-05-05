@@ -78,7 +78,7 @@ function AboutPage() {
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-border-strong border hairline-strong">
           {[
-            { icon: Shield, title: "100% Genuine", body: "Direct from authorised supply chains. Full warranty on every unit." },
+            { icon: Shield, title: "100% Genuine", body: "Direct from authorised supply chains." },
             { icon: Truck, title: "Pan-India Logistics", body: "Reliable dispatch across all major commercial hubs and tier-2 cities." },
             { icon: Package, title: "Deep Inventory", body: "10,000+ SKUs maintained for same-week fulfilment of bulk orders." },
             { icon: Layers, title: "Curated Brand Mix", body: "Global premium plus best-in-class Indian manufacturers, side by side." },
