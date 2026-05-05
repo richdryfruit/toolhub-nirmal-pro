@@ -31,7 +31,7 @@ function AboutPage() {
             </h1>
             <div className="mt-8 space-y-5 text-muted-foreground leading-relaxed max-w-2xl">
               <p>
-                Nirmal Enterprises is one of India's most reputed B2B distributors of professional hand tools, power tools and measuring instruments. For over <span className="text-foreground font-semibold">35 years</span> we've supplied retailers, fabricators, contractors, OEMs and procurement teams with genuine, warranty-backed products.
+                Nirmal Enterprises is one of India's most reputed B2B distributors of professional hand tools, power tools and measuring instruments. For over <span className="text-foreground font-semibold">35 years</span> we've supplied retailers, fabricators, contractors, OEMs and procurement teams with genuine products.
               </p>
               <p>
                 Headquartered in Pune with a dedicated Bhosari branch (Techno Electrical Trading Engineers), we operate as the authorised channel partner for marquee global brands — Bosch, Stanley Black &amp; Decker, Taparia, DeWalt, HiKOKI — alongside India's most trusted manufacturers like Taparia, Jhalani, Multitec, Meco, Jainson, Kristeel and Rabro.
@@ -78,7 +78,7 @@ function AboutPage() {
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-border-strong border hairline-strong">
           {[
-            { icon: Shield, title: "100% Genuine", body: "Direct from authorised supply chains. Full warranty on every unit." },
+            { icon: Shield, title: "100% Genuine", body: "Direct from authorised supply chains." },
             { icon: Truck, title: "Pan-India Logistics", body: "Reliable dispatch across all major commercial hubs and tier-2 cities." },
             { icon: Package, title: "Deep Inventory", body: "10,000+ SKUs maintained for same-week fulfilment of bulk orders." },
             { icon: Layers, title: "Curated Brand Mix", body: "Global premium plus best-in-class Indian manufacturers, side by side." },

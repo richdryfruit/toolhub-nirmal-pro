@@ -27,6 +27,31 @@ interface Customer {
   email: string;
 }
 
+type FirmId = "nirmal" | "techno";
+
+const FIRMS: Record<FirmId, { name: string; addressLines: string[]; phone: string; email: string }> = {
+  nirmal: {
+    name: "Nirmal Enterprises",
+    addressLines: [
+      "30, Kalyan Chambers, Satranjiwala Chowk",
+      "811/2, Kapad Ganj, Raviwar Peth",
+      "Pune, Maharashtra – 411002",
+    ],
+    phone: "+91 93733 33331",
+    email: "nirmal.ent@gmail.com",
+  },
+  techno: {
+    name: "Techno Electrical Trading Engineers",
+    addressLines: [
+      "Plot No. 133, Shivraj Industrial Premises",
+      "F-11, Sector 7 Rd, PCNTDA, MIDC",
+      "Bhosari, Pune, Maharashtra – 411026",
+    ],
+    phone: "+91 9834775529",
+    email: "tete.pimpri@gmail.com",
+  },
+};
+
 const COMPANY_PHONE = "+91 93733 33331";
 const COMPANY_PHONE_TEL = "+919373333331";
 const COMPANY_PHONE_2 = "+91 9834775529";
@@ -65,6 +90,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [items, setItems] = useState<LineItem[]>([]);
   const [discount, setDiscount] = useState<number>(0);
+  const [firm, setFirm] = useState<FirmId>("nirmal");
 
   const [query, setQuery] = useState("");
   const debounced = useDebounced(query, 300);
@@ -162,7 +188,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       return;
     }
     const d = staff ? Math.max(0, Math.min(100, discount || 0)) : 0;
-    printQuotation({ customer, items, totals, discount: d });
+    printQuotation({ customer, items, totals, discount: d, firm: FIRMS[firm] });
   };
 
   const waLink = `https://wa.me/${COMPANY_WA}?text=${encodeURIComponent("Hi, I'd like a manual quotation from Nirmal Enterprises")}`;
@@ -199,23 +225,52 @@ export default function QuotationModal({ open, onClose }: Props) {
 
         <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-6">
           {step === 1 && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label={t("quote_company")}
-                value={customer.company}
-                onChange={(v) => setCustomer({ ...customer, company: v })}
-                error={errors.company}
-              />
-              <Field
-                label={t("quote_email")}
-                type="email"
-                value={customer.email}
-                onChange={(v) => setCustomer({ ...customer, email: v })}
-                error={errors.email}
-              />
-              <p className="sm:col-span-2 text-xs text-muted-foreground">
-                {t("quote_useDetailsNote")}
-              </p>
+            <div className="space-y-5">
+              <div>
+                <label className="block font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-2">
+                  Issuing Firm <span className="text-primary">*</span>
+                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(Object.keys(FIRMS) as FirmId[]).map((id) => {
+                    const f = FIRMS[id];
+                    const active = firm === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setFirm(id)}
+                        className={`text-left border px-4 py-3 transition-colors ${active ? "border-primary bg-primary/5" : "hairline-strong hover:border-primary/60"}`}
+                      >
+                        <div className="font-display text-sm font-semibold uppercase tracking-wide">
+                          {f.name}
+                        </div>
+                        <div className="mt-1 text-[11px] text-muted-foreground">
+                          {f.addressLines[f.addressLines.length - 1]}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label={t("quote_company")}
+                  value={customer.company}
+                  onChange={(v) => setCustomer({ ...customer, company: v })}
+                  error={errors.company}
+                />
+                <Field
+                  label={t("quote_email")}
+                  type="email"
+                  value={customer.email}
+                  onChange={(v) => setCustomer({ ...customer, email: v })}
+                  error={errors.email}
+                />
+                <p className="sm:col-span-2 text-xs text-muted-foreground">
+                  {t("quote_useDetailsNote")}
+                </p>
+              </div>
             </div>
           )}
 
@@ -299,7 +354,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                                   min={1}
                                   value={l.qty}
                                   onChange={(e) => updateQty(l.id, Number(e.target.value))}
-                                  className="w-16 bg-background border hairline-strong px-2 py-1 text-right text-sm focus:outline-none focus:border-primary"
+                                  className="ne-qty-input w-16 bg-background text-foreground border hairline-strong px-2 py-1 text-right text-sm focus:outline-none focus:border-primary"
                                   aria-label={`Quantity for ${l.model_no}`}
                                 />
                               </td>
@@ -501,17 +556,32 @@ function printQuotation({
   items,
   totals,
   discount = 0,
+  firm,
 }: {
   customer: Customer;
   items: LineItem[];
   totals: ReturnType<typeof computeTotals>;
   discount?: number;
+  firm: { name: string; addressLines: string[]; phone: string; email: string };
 }) {
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
   const { grandTotal } = totals;
   const discountAmount = grandTotal * (discount / 100);
   const finalTotal = grandTotal - discountAmount;
+
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, "0");
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const yyyy = now.getFullYear();
+  const dateStamp = `${dd}-${mm}-${yyyy}`;
+  const safeCompany = (customer.company || "customer")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "customer";
+  const fileTitle = `quotation_${safeCompany}_${dateStamp}`;
+
   const rowsHtml = items
     .map((l, i) => {
       const lineTotal = l.price * l.qty;
@@ -527,14 +597,16 @@ function printQuotation({
     })
     .join("");
 
+  const addressHtml = firm.addressLines.map((l) => escapeHtml(l)).join("<br/>");
+
   const html = `<!doctype html>
-<html><head><meta charset="utf-8"><title>Quotation ${quoteNo()}</title>
+<html><head><meta charset="utf-8"><title>${fileTitle}</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; color:#1a1a1a; padding:32px; }
   .head { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #1a1a1a; padding-bottom:16px; margin-bottom:24px; }
   .brand { font-weight:800; font-size:22px; letter-spacing:0.04em; text-transform:uppercase; }
-  .sub { font-size:11px; letter-spacing:0.2em; text-transform:uppercase; color:#666; margin-top:4px; }
+  .firm-addr { font-size:11px; color:#555; margin-top:6px; line-height:1.5; }
   .meta { text-align:right; font-size:12px; color:#444; }
   .meta strong { display:block; color:#1a1a1a; font-size:13px; }
   .accent { color:#E05A00; }
@@ -555,8 +627,8 @@ function printQuotation({
 </head><body>
   <div class="head">
     <div>
-      <div class="brand">Nirmal <span class="accent">Enterprises</span></div>
-      <div class="sub">Authorised Distributor · Professional Tools</div>
+      <div class="brand">${escapeHtml(firm.name)}</div>
+      <div class="firm-addr">${addressHtml}</div>
     </div>
     <div class="meta">
       <strong>QUOTATION</strong>
@@ -593,18 +665,17 @@ function printQuotation({
   </div>
 
   <footer>
-    <strong>Nirmal Enterprises</strong><br/>
-    HQ: 30, Kalyan Chambers, Satranjiwala Chowk, 811/2, Kapad Ganj, Raviwar Peth, Pune – 411002<br/>
-    Bhosari Branch: Plot No. 133, Shivraj Industrial Premises, F-11, Sector 7 Rd, PCNTDA, MIDC, Bhosari, Pune – 411026<br/>
-    ${COMPANY_PHONE} (HQ) · ${COMPANY_PHONE_2} (Bhosari) · nirmal.ent@gmail.com<br/><br/>
-    Prices are indicative ex-Pune. Taxes and freight extra as applicable. Quotation valid for 7 days from issue date.
+    <strong>${escapeHtml(firm.name)}</strong><br/>
+    ${addressHtml}<br/>
+    ${escapeHtml(firm.phone)} · ${escapeHtml(firm.email)}<br/><br/>
+    Prices are indicative ex-Pune. Quotation valid for 7 days from issue date.
   </footer>
 
   <div class="no-print" style="margin-top:24px;text-align:center;">
     <button onclick="window.print()" style="padding:10px 20px;background:#E05A00;color:#fff;border:0;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;">Download / Save as PDF</button>
   </div>
 
-  <script>setTimeout(function(){ window.print(); }, 300);<\/script>
+  <script>document.title=${JSON.stringify(fileTitle)};setTimeout(function(){ window.print(); }, 300);<\/script>
 </body></html>`;
   w.document.open();
   w.document.write(html);

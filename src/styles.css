@@ -211,3 +211,14 @@
     .ne-container { padding-inline: 2rem; }
   }
 }
+
+/* Quantity input — no native spinners */
+.ne-qty-input::-webkit-outer-spin-button,
+.ne-qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.ne-qty-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
