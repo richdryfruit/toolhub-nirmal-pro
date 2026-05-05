@@ -188,7 +188,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       return;
     }
     const d = staff ? Math.max(0, Math.min(100, discount || 0)) : 0;
-    printQuotation({ customer, items, totals, discount: d });
+    printQuotation({ customer, items, totals, discount: d, firm: FIRMS[firm] });
   };
 
   const waLink = `https://wa.me/${COMPANY_WA}?text=${encodeURIComponent("Hi, I'd like a manual quotation from Nirmal Enterprises")}`;
