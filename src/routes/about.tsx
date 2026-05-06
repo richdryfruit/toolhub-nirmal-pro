@@ -48,7 +48,7 @@ function AboutPage() {
               </div>
               <dl className="space-y-5">
                 {[
-                  ["Founded", "1990"],
+                  ["Founded", "1989"],
                   ["Experience", "35+ Years"],
                   ["Headquarters", "Pune, MH"],
                   ["Branch", "Bhosari, Pune"],
@@ -97,7 +97,7 @@ function AboutPage() {
             to="/contact"
             className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
           >
-            Open A Trade Account
+            SEND INQUIRY
           </Link>
         </div>
       </section>
