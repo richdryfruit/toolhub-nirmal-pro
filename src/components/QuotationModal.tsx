@@ -650,6 +650,7 @@ function printQuotation({
       return `
       <tr>
         <td>${i + 1}</td>
+        <td>${escapeHtml(l.brand)}</td>
         <td class="mono">${escapeHtml(l.model_no)}</td>
         <td>${escapeHtml(l.description)}</td>
         <td class="num">${l.qty}</td>
