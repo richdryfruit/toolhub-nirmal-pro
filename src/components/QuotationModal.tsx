@@ -804,9 +804,10 @@ function buildOrderPdfBase64({
 
   autoTable(doc, {
     startY: y,
-    head: [["#", "Model", "Description", "Qty", "Unit Price", "Line Total"]],
+    head: [["#", "Brand", "Model", "Description", "Qty", "Unit Price", "Line Total"]],
     body: items.map((l, i) => [
       String(i + 1),
+      l.brand,
       l.model_no,
       l.description,
       String(l.qty),
@@ -816,9 +817,9 @@ function buildOrderPdfBase64({
     styles: { fontSize: 9, cellPadding: 5 },
     headStyles: { fillColor: [240, 240, 240], textColor: 30 },
     columnStyles: {
-      3: { halign: "right" },
       4: { halign: "right" },
       5: { halign: "right" },
+      6: { halign: "right" },
     },
     margin: { left: 40, right: 40 },
   });
