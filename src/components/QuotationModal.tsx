@@ -709,7 +709,7 @@ function printQuotation({
   <h2>Items</h2>
   <table>
     <thead><tr>
-      <th>#</th><th>Model</th><th>Description</th>
+      <th>#</th><th>Brand</th><th>Model</th><th>Description</th>
       <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Line Total</th>
     </tr></thead>
     <tbody>
