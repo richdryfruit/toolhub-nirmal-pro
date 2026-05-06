@@ -22,7 +22,7 @@ const en = {
   hero_categoryChampions: "Category Champions",
   hero_handToolsLine: "Hand Tools — Stanley Black & Decker",
   hero_searchPlaceholder: "Search by brand, category, or product name…",
-  hero_searchBtn: "Search Price Lists",
+  hero_searchBtn: "Search Products / Price Lists",
   hero_searchBtnShort: "Go",
   hero_try: "Try:",
   // Sections
