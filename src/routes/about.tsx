@@ -48,7 +48,7 @@ function AboutPage() {
               </div>
               <dl className="space-y-5">
                 {[
-                  ["Founded", "1990"],
+                  ["Founded", "1989"],
                   ["Experience", "35+ Years"],
                   ["Headquarters", "Pune, MH"],
                   ["Branch", "Bhosari, Pune"],
