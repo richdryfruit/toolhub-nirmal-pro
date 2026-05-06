@@ -17,6 +17,7 @@ interface Props {
 
 interface LineItem {
   id: string;
+  brand: BrandName;
   model_no: string;
   description: string;
   price: number;
