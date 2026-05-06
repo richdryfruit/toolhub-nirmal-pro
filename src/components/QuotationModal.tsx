@@ -151,19 +151,21 @@ export default function QuotationModal({ open, onClose }: Props) {
     return Object.keys(e).length === 0;
   };
 
-  const addItem = (p: TapariaProduct) => {
+  const addItem = (p: UnifiedProduct) => {
     if (p.price == null) return;
+    const key = `${p.brand}::${p.model_no}`;
     setItems((prev) => {
-      const found = prev.find((x) => x.model_no === p.model_no);
+      const found = prev.find((x) => `${x.brand}::${x.model_no}` === key);
       if (found) {
         return prev.map((x) =>
-          x.model_no === p.model_no ? { ...x, qty: x.qty + 1 } : x,
+          `${x.brand}::${x.model_no}` === key ? { ...x, qty: x.qty + 1 } : x,
         );
       }
       return [
         ...prev,
         {
           id: newId(),
+          brand: p.brand,
           model_no: p.model_no,
           description: p.description,
           price: Number(p.price),
