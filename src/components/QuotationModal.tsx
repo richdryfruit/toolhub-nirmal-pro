@@ -211,6 +211,7 @@ export default function QuotationModal({ open, onClose }: Props) {
         firm: FIRMS[firm],
       });
       const orderItems = items.map((l) => ({
+        brand: l.brand,
         modelNo: l.model_no,
         description: l.description,
         qty: l.qty,
