@@ -5,11 +5,8 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/integrations/supabase/client";
 import { useDebounced } from "@/hooks/useDebounced";
-import {
-  searchTapariaProducts,
-  formatINR,
-  type TapariaProduct,
-} from "@/lib/taparia";
+import { formatINR } from "@/lib/taparia";
+import { searchAllProducts, type UnifiedProduct, type BrandName } from "@/lib/products";
 import { useT } from "@/lib/i18n";
 import { useStaffMode } from "@/lib/staffMode";
 
