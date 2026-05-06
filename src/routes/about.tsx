@@ -97,7 +97,7 @@ function AboutPage() {
             to="/contact"
             className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
           >
-            SEND INQUIRY
+            Send Inquiry
           </Link>
         </div>
       </section>
