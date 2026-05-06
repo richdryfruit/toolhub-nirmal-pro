@@ -5,11 +5,8 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/integrations/supabase/client";
 import { useDebounced } from "@/hooks/useDebounced";
-import {
-  searchTapariaProducts,
-  formatINR,
-  type TapariaProduct,
-} from "@/lib/taparia";
+import { formatINR } from "@/lib/taparia";
+import { searchAllProducts, type UnifiedProduct, type BrandName } from "@/lib/products";
 import { useT } from "@/lib/i18n";
 import { useStaffMode } from "@/lib/staffMode";
 
@@ -20,6 +17,7 @@ interface Props {
 
 interface LineItem {
   id: string;
+  brand: BrandName;
   model_no: string;
   description: string;
   price: number;
@@ -98,7 +96,7 @@ export default function QuotationModal({ open, onClose }: Props) {
 
   const [query, setQuery] = useState("");
   const debounced = useDebounced(query, 300);
-  const [results, setResults] = useState<TapariaProduct[]>([]);
+  const [results, setResults] = useState<UnifiedProduct[]>([]);
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -130,7 +128,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       return;
     }
     setSearching(true);
-    searchTapariaProducts(q, 20).then((res) => {
+    searchAllProducts(q, 20).then((res) => {
       if (cancelled) return;
       setResults(res);
       setSearching(false);
@@ -153,19 +151,21 @@ export default function QuotationModal({ open, onClose }: Props) {
     return Object.keys(e).length === 0;
   };
 
-  const addItem = (p: TapariaProduct) => {
+  const addItem = (p: UnifiedProduct) => {
     if (p.price == null) return;
+    const key = `${p.brand}::${p.model_no}`;
     setItems((prev) => {
-      const found = prev.find((x) => x.model_no === p.model_no);
+      const found = prev.find((x) => `${x.brand}::${x.model_no}` === key);
       if (found) {
         return prev.map((x) =>
-          x.model_no === p.model_no ? { ...x, qty: x.qty + 1 } : x,
+          `${x.brand}::${x.model_no}` === key ? { ...x, qty: x.qty + 1 } : x,
         );
       }
       return [
         ...prev,
         {
           id: newId(),
+          brand: p.brand,
           model_no: p.model_no,
           description: p.description,
           price: Number(p.price),
@@ -211,6 +211,7 @@ export default function QuotationModal({ open, onClose }: Props) {
         firm: FIRMS[firm],
       });
       const orderItems = items.map((l) => ({
+        brand: l.brand,
         modelNo: l.model_no,
         description: l.description,
         qty: l.qty,
@@ -350,7 +351,10 @@ export default function QuotationModal({ open, onClose }: Props) {
                           onClick={() => addItem(r)}
                         >
                           <div className="min-w-0">
-                            <div className="font-mono text-xs">{r.model_no}</div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-primary border border-primary/40 px-1.5 py-0.5">{r.brand}</span>
+                              <span className="font-mono text-xs">{r.model_no}</span>
+                            </div>
                             <div className="text-sm truncate">{r.description}</div>
                           </div>
                           <div className="text-right shrink-0">
@@ -378,6 +382,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                     <table className="w-full text-sm min-w-[640px]">
                       <thead>
                         <tr className="bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                          <th className="text-left px-3 py-2.5">Brand</th>
                           <th className="text-left px-3 py-2.5">{t("th_modelNo")}</th>
                           <th className="text-left px-3 py-2.5">{t("th_description")}</th>
                           <th className="text-right px-3 py-2.5">{t("quote_th_unitPrice")}</th>
@@ -391,6 +396,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                           const lineTotal = l.price * l.qty;
                           return (
                             <tr key={l.id} className="border-t hairline">
+                              <td className="px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-primary">{l.brand}</td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
                               <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(l.price)}</td>
@@ -644,6 +650,7 @@ function printQuotation({
       return `
       <tr>
         <td>${i + 1}</td>
+        <td>${escapeHtml(l.brand)}</td>
         <td class="mono">${escapeHtml(l.model_no)}</td>
         <td>${escapeHtml(l.description)}</td>
         <td class="num">${l.qty}</td>
@@ -702,7 +709,7 @@ function printQuotation({
   <h2>Items</h2>
   <table>
     <thead><tr>
-      <th>#</th><th>Model</th><th>Description</th>
+      <th>#</th><th>Brand</th><th>Model</th><th>Description</th>
       <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Line Total</th>
     </tr></thead>
     <tbody>
@@ -797,9 +804,10 @@ function buildOrderPdfBase64({
 
   autoTable(doc, {
     startY: y,
-    head: [["#", "Model", "Description", "Qty", "Unit Price", "Line Total"]],
+    head: [["#", "Brand", "Model", "Description", "Qty", "Unit Price", "Line Total"]],
     body: items.map((l, i) => [
       String(i + 1),
+      l.brand,
       l.model_no,
       l.description,
       String(l.qty),
@@ -809,9 +817,9 @@ function buildOrderPdfBase64({
     styles: { fontSize: 9, cellPadding: 5 },
     headStyles: { fillColor: [240, 240, 240], textColor: 30 },
     columnStyles: {
-      3: { halign: "right" },
       4: { halign: "right" },
       5: { halign: "right" },
+      6: { halign: "right" },
     },
     margin: { left: 40, right: 40 },
   });

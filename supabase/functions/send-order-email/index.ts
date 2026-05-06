@@ -6,6 +6,7 @@ const corsHeaders = {
 };
 
 interface OrderItem {
+  brand?: string;
   modelNo: string;
   description: string;
   qty: number;
@@ -64,7 +65,7 @@ Deno.serve(async (req) => {
     const itemLines = orderItems
       .map(
         (i) =>
-          `  ${i.modelNo} | ${i.description} | Qty ${i.qty} | ${fmtINR(i.unitPrice)} | ${fmtINR(i.lineTotal)}`,
+          `  [${i.brand ?? "-"}] ${i.modelNo} | ${i.description} | Qty ${i.qty} | ${fmtINR(i.unitPrice)} | ${fmtINR(i.lineTotal)}`,
       )
       .join("\n");
 
