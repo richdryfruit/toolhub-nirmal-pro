@@ -6,6 +6,7 @@ const corsHeaders = {
 };
 
 interface OrderItem {
+  brand?: string;
   modelNo: string;
   description: string;
   qty: number;
