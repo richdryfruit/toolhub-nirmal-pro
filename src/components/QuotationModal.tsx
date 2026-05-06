@@ -381,6 +381,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                     <table className="w-full text-sm min-w-[640px]">
                       <thead>
                         <tr className="bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                          <th className="text-left px-3 py-2.5">Brand</th>
                           <th className="text-left px-3 py-2.5">{t("th_modelNo")}</th>
                           <th className="text-left px-3 py-2.5">{t("th_description")}</th>
                           <th className="text-right px-3 py-2.5">{t("quote_th_unitPrice")}</th>
@@ -394,6 +395,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                           const lineTotal = l.price * l.qty;
                           return (
                             <tr key={l.id} className="border-t hairline">
+                              <td className="px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-primary">{l.brand}</td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
                               <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(l.price)}</td>
