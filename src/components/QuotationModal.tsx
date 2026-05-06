@@ -350,7 +350,10 @@ export default function QuotationModal({ open, onClose }: Props) {
                           onClick={() => addItem(r)}
                         >
                           <div className="min-w-0">
-                            <div className="font-mono text-xs">{r.model_no}</div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-primary border border-primary/40 px-1.5 py-0.5">{r.brand}</span>
+                              <span className="font-mono text-xs">{r.model_no}</span>
+                            </div>
                             <div className="text-sm truncate">{r.description}</div>
                           </div>
                           <div className="text-right shrink-0">
