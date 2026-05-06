@@ -96,7 +96,7 @@ export default function QuotationModal({ open, onClose }: Props) {
 
   const [query, setQuery] = useState("");
   const debounced = useDebounced(query, 300);
-  const [results, setResults] = useState<TapariaProduct[]>([]);
+  const [results, setResults] = useState<UnifiedProduct[]>([]);
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -128,7 +128,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       return;
     }
     setSearching(true);
-    searchTapariaProducts(q, 20).then((res) => {
+    searchAllProducts(q, 20).then((res) => {
       if (cancelled) return;
       setResults(res);
       setSearching(false);
