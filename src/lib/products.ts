@@ -10,6 +10,7 @@ export interface UnifiedProduct {
   description: string;
   category: string | null;
   price: number | null;
+  hsn_code: string | null;
 }
 
 interface StanleyRow {
@@ -17,6 +18,7 @@ interface StanleyRow {
   model_no: string;
   description: string;
   price: number | null;
+  hsn_code: string | null;
 }
 
 async function searchStanleyProducts(query: string, limit = 20): Promise<StanleyRow[]> {
@@ -27,7 +29,7 @@ async function searchStanleyProducts(query: string, limit = 20): Promise<Stanley
   const pattern = `%${safe}%`;
   const { data, error } = await supabase
     .from("stanley_products")
-    .select("id, model_no, description, price")
+    .select("id, model_no, description, price, hsn_code")
     .or(`model_no.ilike.${pattern},description.ilike.${pattern}`)
     .order("model_no", { ascending: true })
     .limit(limit);
@@ -54,6 +56,7 @@ export async function searchAllProducts(
     description: r.description,
     category: r.category ?? (r.sheet === "non_sparking" ? "Non-Sparking" : null),
     price: r.price == null ? null : Number(r.price),
+    hsn_code: null,
   }));
   const s: UnifiedProduct[] = stanley.map((r) => ({
     id: `s-${r.id}`,
@@ -62,6 +65,7 @@ export async function searchAllProducts(
     description: r.description,
     category: null,
     price: r.price == null ? null : Number(r.price),
+    hsn_code: r.hsn_code ?? null,
   }));
   return [...t, ...s];
 }

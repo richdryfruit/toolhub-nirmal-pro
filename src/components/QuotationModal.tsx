@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X, Search, Trash2, Phone, MessageCircle, Mail, FileText, ArrowRight, Loader2, ShoppingCart } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import jsPDF from "jspdf";
@@ -20,16 +20,18 @@ interface LineItem {
   brand: BrandName;
   model_no: string;
   description: string;
+  hsn_code: string | null;
   price: number;
   qty: number;
 }
 
 interface Customer {
   company: string;
-  email: string;
 }
 
 type FirmId = "nirmal" | "techno";
+
+const LS_KEY = "nirmal_last_quote";
 
 const FIRMS: Record<FirmId, { name: string; addressLines: string[]; phone: string; email: string }> = {
   nirmal: {
@@ -60,10 +62,13 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function computeTotals(items: LineItem[]) {
-  let grandTotal = 0;
-  for (const l of items) grandTotal += l.price * l.qty;
-  return { grandTotal };
+function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number) {
+  const pct = l.brand === "Taparia" ? tapariaPct : stanleyPct;
+  return l.price * l.qty * (1 - pct / 100);
+}
+
+function brandSubtotal(items: LineItem[], brand: BrandName) {
+  return items.filter((l) => l.brand === brand).reduce((s, l) => s + l.price * l.qty, 0);
 }
 
 function newId() {
@@ -84,14 +89,46 @@ function quoteNo() {
   return `NE-Q-${stamp}`;
 }
 
+interface SavedQuote {
+  firm: FirmId;
+  customer: Customer;
+  items: LineItem[];
+  tapariaDiscount: number;
+  stanleyDiscount: number;
+}
+
+function loadSavedQuote(): SavedQuote | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedQuote;
+    if (!parsed || !Array.isArray(parsed.items)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function hasSavedQuote(): boolean {
+  return loadSavedQuote() !== null;
+}
+
+// Module-level signal to request restore on next mount/open
+let _restoreRequested = false;
+export function requestRestoreLastQuote() {
+  _restoreRequested = true;
+}
+
 export default function QuotationModal({ open, onClose }: Props) {
   const t = useT();
   const staff = useStaffMode();
   const [step, setStep] = useState<1 | 2>(1);
-  const [customer, setCustomer] = useState<Customer>({ company: "", email: "" });
+  const [customer, setCustomer] = useState<Customer>({ company: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [items, setItems] = useState<LineItem[]>([]);
-  const [discount, setDiscount] = useState<number>(0);
+  const [tapariaDiscount, setTapariaDiscount] = useState<number>(0);
+  const [stanleyDiscount, setStanleyDiscount] = useState<number>(0);
   const [firm, setFirm] = useState<FirmId>("nirmal");
 
   const [query, setQuery] = useState("");
@@ -100,6 +137,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
+  const hydrated = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -110,6 +148,24 @@ export default function QuotationModal({ open, onClose }: Props) {
     };
   }, [open]);
 
+  // Restore on open if requested
+  useEffect(() => {
+    if (!open) return;
+    if (_restoreRequested) {
+      _restoreRequested = false;
+      const saved = loadSavedQuote();
+      if (saved) {
+        setFirm(saved.firm ?? "nirmal");
+        setCustomer(saved.customer ?? { company: "" });
+        setItems(saved.items ?? []);
+        setTapariaDiscount(saved.tapariaDiscount ?? 0);
+        setStanleyDiscount(saved.stanleyDiscount ?? 0);
+        setStep(saved.items && saved.items.length > 0 ? 2 : 1);
+      }
+    }
+    hydrated.current = true;
+  }, [open]);
+
   useEffect(() => {
     if (!open) {
       setStep(1);
@@ -117,8 +173,20 @@ export default function QuotationModal({ open, onClose }: Props) {
       setResults([]);
       setErrors({});
       setToast(null);
+      hydrated.current = false;
     }
   }, [open]);
+
+  // Persist on changes
+  useEffect(() => {
+    if (!open || !hydrated.current) return;
+    try {
+      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount };
+      window.localStorage.setItem(LS_KEY, JSON.stringify(payload));
+    } catch {
+      /* ignore */
+    }
+  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount]);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,15 +206,23 @@ export default function QuotationModal({ open, onClose }: Props) {
     };
   }, [debounced]);
 
-  const totals = useMemo(() => computeTotals(items), [items]);
-  const { grandTotal } = totals;
+  const summary = useMemo(() => {
+    const tapariaSub = brandSubtotal(items, "Taparia");
+    const stanleySub = brandSubtotal(items, "Stanley");
+    const tapariaDisc = tapariaSub * (tapariaDiscount / 100);
+    const stanleyDisc = stanleySub * (stanleyDiscount / 100);
+    const grandTotal = items.reduce(
+      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount),
+      0,
+    );
+    return { tapariaSub, stanleySub, tapariaDisc, stanleyDisc, grandTotal };
+  }, [items, tapariaDiscount, stanleyDiscount]);
 
   if (!open) return null;
 
   const validateStep1 = () => {
     const e: Record<string, string> = {};
     if (!customer.company.trim()) e.company = t("quote_required");
-    if (!/^\S+@\S+\.\S+$/.test(customer.email.trim())) e.email = t("quote_invalidEmail");
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -168,6 +244,7 @@ export default function QuotationModal({ open, onClose }: Props) {
           brand: p.brand,
           model_no: p.model_no,
           description: p.description,
+          hsn_code: p.hsn_code ?? null,
           price: Number(p.price),
           qty: 1,
         },
@@ -187,13 +264,24 @@ export default function QuotationModal({ open, onClose }: Props) {
     setItems((prev) => prev.filter((x) => x.id !== id));
   };
 
+  const hasTaparia = items.some((l) => l.brand === "Taparia");
+  const hasStanley = items.some((l) => l.brand === "Stanley");
+
   const handleDownload = () => {
     if (items.length === 0) {
       setToast(t("quote_addOne"));
       return;
     }
-    const d = staff ? Math.max(0, Math.min(100, discount || 0)) : 0;
-    printQuotation({ customer, items, totals, discount: d, firm: FIRMS[firm] });
+    const tD = staff ? Math.max(0, Math.min(100, tapariaDiscount || 0)) : 0;
+    const sD = staff ? Math.max(0, Math.min(100, stanleyDiscount || 0)) : 0;
+    printQuotation({
+      customer,
+      items,
+      tapariaDiscount: tD,
+      stanleyDiscount: sD,
+      firm: FIRMS[firm],
+      firmId: firm,
+    });
   };
 
   const handlePlaceOrder = async () => {
@@ -206,9 +294,10 @@ export default function QuotationModal({ open, onClose }: Props) {
       const pdfBase64 = buildOrderPdfBase64({
         customer,
         items,
-        totals,
-        discount: 0,
+        tapariaDiscount: 0,
+        stanleyDiscount: 0,
         firm: FIRMS[firm],
+        firmId: firm,
       });
       const orderItems = items.map((l) => ({
         brand: l.brand,
@@ -218,9 +307,10 @@ export default function QuotationModal({ open, onClose }: Props) {
         unitPrice: l.price,
         lineTotal: l.price * l.qty,
       }));
+      const grandTotal = items.reduce((s, l) => s + l.price * l.qty, 0);
       const { data, error } = await supabase.functions.invoke("send-order-email", {
         body: {
-          customerEmail: customer.email,
+          customerEmail: "",
           companyName: customer.company,
           selectedFirm: FIRMS[firm].name,
           orderItems,
@@ -247,9 +337,6 @@ export default function QuotationModal({ open, onClose }: Props) {
       aria-modal="true"
       aria-label="Get a quotation"
       className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div className="relative w-full max-w-3xl bg-background border hairline-strong shadow-card max-h-[100vh] sm:max-h-[92vh] flex flex-col">
         <header className="flex items-center justify-between border-b hairline px-5 sm:px-6 py-4 shrink-0">
@@ -300,21 +387,14 @@ export default function QuotationModal({ open, onClose }: Props) {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4">
                 <Field
                   label={t("quote_company")}
                   value={customer.company}
-                  onChange={(v) => setCustomer({ ...customer, company: v })}
+                  onChange={(v) => setCustomer({ company: v })}
                   error={errors.company}
                 />
-                <Field
-                  label={t("quote_email")}
-                  type="email"
-                  value={customer.email}
-                  onChange={(v) => setCustomer({ ...customer, email: v })}
-                  error={errors.email}
-                />
-                <p className="sm:col-span-2 text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {t("quote_useDetailsNote")}
                 </p>
               </div>
@@ -379,26 +459,34 @@ export default function QuotationModal({ open, onClose }: Props) {
               ) : (
                 <div className="border hairline-strong">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm min-w-[640px]">
+                    <table className="w-full text-sm min-w-[760px]">
                       <thead>
                         <tr className="bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                           <th className="text-left px-3 py-2.5">Brand</th>
                           <th className="text-left px-3 py-2.5">{t("th_modelNo")}</th>
                           <th className="text-left px-3 py-2.5">{t("th_description")}</th>
+                          <th className="text-left px-3 py-2.5">HSN Code</th>
                           <th className="text-right px-3 py-2.5">{t("quote_th_unitPrice")}</th>
                           <th className="text-right px-3 py-2.5">{t("quote_th_qty")}</th>
+                          <th className="text-right px-3 py-2.5">Discount</th>
                           <th className="text-right px-3 py-2.5">{t("quote_th_lineTotal")}</th>
                           <th className="px-2 py-2.5"></th>
                         </tr>
                       </thead>
                       <tbody>
                         {items.map((l) => {
-                          const lineTotal = l.price * l.qty;
+                          const pct = staff
+                            ? l.brand === "Taparia"
+                              ? tapariaDiscount
+                              : stanleyDiscount
+                            : 0;
+                          const lineTotal = l.price * l.qty * (1 - pct / 100);
                           return (
                             <tr key={l.id} className="border-t hairline">
                               <td className="px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-primary">{l.brand}</td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
                               <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
+                              <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.hsn_code || "-"}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(l.price)}</td>
                               <td className="px-3 py-2.5 text-right">
                                 <input
@@ -410,6 +498,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                                   aria-label={`Quantity for ${l.model_no}`}
                                 />
                               </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{pct}%</td>
                               <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{formatINR(lineTotal)}</td>
                               <td className="px-2 py-2.5 text-right">
                                 <button
@@ -427,59 +516,88 @@ export default function QuotationModal({ open, onClose }: Props) {
                     </table>
                   </div>
                   <div className="border-t hairline bg-surface px-4 py-3 space-y-2">
-                    {staff && discount > 0 ? (
+                    {staff && hasTaparia && (
                       <>
                         <div className="flex items-center justify-between text-sm">
                           <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            {t("quote_grandTotal")}
+                            Taparia Subtotal
                           </span>
-                          <span className="tabular-nums">{formatINR(grandTotal)}</span>
+                          <span className="tabular-nums">{formatINR(summary.tapariaSub)}</span>
                         </div>
-                        <div className="flex items-center justify-between text-sm text-primary">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                            Discount ({discount}%)
-                          </span>
-                          <span className="tabular-nums">− {formatINR(grandTotal * (discount / 100))}</span>
-                        </div>
-                        <div className="flex items-center justify-between border-t hairline pt-2">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Final Total
-                          </span>
-                          <span className="font-display text-xl font-bold tabular-nums">
-                            {formatINR(grandTotal * (1 - discount / 100))}
-                          </span>
-                        </div>
+                        {tapariaDiscount > 0 && (
+                          <div className="flex items-center justify-between text-sm text-primary">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
+                              Taparia Discount ({tapariaDiscount}%)
+                            </span>
+                            <span className="tabular-nums">− {formatINR(summary.tapariaDisc)}</span>
+                          </div>
+                        )}
                       </>
-                    ) : (
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                          {t("quote_grandTotal")}
-                        </span>
-                        <span className="font-display text-xl font-bold tabular-nums">
-                          {formatINR(grandTotal)}
-                        </span>
-                      </div>
                     )}
+                    {staff && hasStanley && (
+                      <>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                            Stanley Subtotal
+                          </span>
+                          <span className="tabular-nums">{formatINR(summary.stanleySub)}</span>
+                        </div>
+                        {stanleyDiscount > 0 && (
+                          <div className="flex items-center justify-between text-sm text-primary">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
+                              Stanley Discount ({stanleyDiscount}%)
+                            </span>
+                            <span className="tabular-nums">− {formatINR(summary.stanleyDisc)}</span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    <div className="flex items-center justify-between border-t hairline pt-2">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                        {t("quote_grandTotal")}
+                      </span>
+                      <span className="font-display text-xl font-bold tabular-nums">
+                        {formatINR(summary.grandTotal)}
+                      </span>
+                    </div>
                   </div>
                 </div>
               )}
 
               {staff && items.length > 0 && (
-                <div className="mt-4 border hairline-strong bg-surface px-4 py-3 flex items-center justify-between gap-3">
-                  <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                    Staff Discount (%)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={discount}
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      setDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
-                    }}
-                    className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-primary"
-                  />
+                <div className="mt-4 border hairline-strong bg-surface px-4 py-3 grid gap-3 sm:grid-cols-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                      Taparia Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={tapariaDiscount}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setTapariaDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
+                      }}
+                      className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                      Stanley Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={stanleyDiscount}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setStanleyDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
+                      }}
+                      className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -616,21 +734,33 @@ function escapeHtml(s: string) {
 function printQuotation({
   customer,
   items,
-  totals,
-  discount = 0,
+  tapariaDiscount,
+  stanleyDiscount,
   firm,
+  firmId,
 }: {
   customer: Customer;
   items: LineItem[];
-  totals: ReturnType<typeof computeTotals>;
-  discount?: number;
+  tapariaDiscount: number;
+  stanleyDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
+  firmId: FirmId;
 }) {
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
-  const { grandTotal } = totals;
-  const discountAmount = grandTotal * (discount / 100);
-  const finalTotal = grandTotal - discountAmount;
+
+  const accent = firmId === "techno" ? "#1A4FA0" : "#E05A00";
+
+  const tapariaSub = brandSubtotal(items, "Taparia");
+  const stanleySub = brandSubtotal(items, "Stanley");
+  const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
+  const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
+  const grandTotal = items.reduce(
+    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount),
+    0,
+  );
+  const hasTaparia = items.some((l) => l.brand === "Taparia");
+  const hasStanley = items.some((l) => l.brand === "Stanley");
 
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, "0");
@@ -646,21 +776,52 @@ function printQuotation({
 
   const rowsHtml = items
     .map((l, i) => {
-      const lineTotal = l.price * l.qty;
+      const pct = l.brand === "Taparia" ? tapariaDiscount : stanleyDiscount;
+      const lineTotal = l.price * l.qty * (1 - pct / 100);
       return `
       <tr>
         <td>${i + 1}</td>
         <td>${escapeHtml(l.brand)}</td>
         <td class="mono">${escapeHtml(l.model_no)}</td>
         <td>${escapeHtml(l.description)}</td>
+        <td class="mono">${escapeHtml(l.hsn_code || "-")}</td>
         <td class="num">${l.qty}</td>
         <td class="num">${formatINR(l.price)}</td>
+        <td class="num">${pct}%</td>
         <td class="num">${formatINR(lineTotal)}</td>
       </tr>`;
     })
     .join("");
 
   const addressHtml = firm.addressLines.map((l) => escapeHtml(l)).join("<br/>");
+
+  const summaryRows: string[] = [];
+  if (hasTaparia) {
+    summaryRows.push(
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Taparia Subtotal</span><span class="num">${formatINR(tapariaSub)}</span></div>`,
+    );
+    if (tapariaDiscount > 0) {
+      summaryRows.push(
+        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Taparia Discount (${tapariaDiscount}%)</span><span class="num">− ${formatINR(tapariaDiscAmt)}</span></div>`,
+      );
+    }
+  }
+  if (hasStanley) {
+    summaryRows.push(
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Stanley Subtotal</span><span class="num">${formatINR(stanleySub)}</span></div>`,
+    );
+    if (stanleyDiscount > 0) {
+      summaryRows.push(
+        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Stanley Discount (${stanleyDiscount}%)</span><span class="num">− ${formatINR(stanleyDiscAmt)}</span></div>`,
+      );
+    }
+  }
+  summaryRows.push(
+    `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`,
+  );
+  summaryRows.push(
+    `<div style="margin-top:8px;font-size:10px;color:#999;font-style:italic;">* GST applicable as per item HSN code.</div>`,
+  );
 
   const html = `<!doctype html>
 <html><head><meta charset="utf-8"><title>${fileTitle}</title>
@@ -672,7 +833,7 @@ function printQuotation({
   .firm-addr { font-size:11px; color:#555; margin-top:6px; line-height:1.5; }
   .meta { text-align:right; font-size:12px; color:#444; }
   .meta strong { display:block; color:#1a1a1a; font-size:13px; }
-  .accent { color:#E05A00; }
+  .accent { color:${accent}; }
   h2 { font-size:11px; letter-spacing:0.25em; text-transform:uppercase; color:#666; margin:24px 0 8px; }
   .cust { display:grid; grid-template-columns:1fr 1fr; gap:6px 24px; font-size:13px; }
   .cust div span { color:#666; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; display:block; }
@@ -681,7 +842,7 @@ function printQuotation({
   th { background:#f6f6f6; font-size:10px; text-transform:uppercase; letter-spacing:0.15em; color:#444; }
   .num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; }
-  .summary { margin-top:14px; margin-left:auto; width:300px; font-size:13px; }
+  .summary { margin-top:14px; margin-left:auto; width:340px; font-size:13px; }
   .summary div.grand { border-top:2px solid #1a1a1a; padding-top:10px; margin-top:6px; font-size:15px; font-weight:700; display:flex; justify-content:space-between; }
   footer { margin-top:32px; padding-top:14px; border-top:1px solid #e5e5e5; font-size:11px; color:#555; line-height:1.6; }
   footer strong { color:#1a1a1a; }
@@ -703,14 +864,13 @@ function printQuotation({
   <h2>Customer Details</h2>
   <div class="cust">
     <div><span>Company</span>${escapeHtml(customer.company)}</div>
-    <div><span>Email</span>${escapeHtml(customer.email)}</div>
   </div>
 
   <h2>Items</h2>
   <table>
     <thead><tr>
-      <th>#</th><th>Brand</th><th>Model</th><th>Description</th>
-      <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Line Total</th>
+      <th>#</th><th>Brand</th><th>Model</th><th>Description</th><th>HSN Code</th>
+      <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Discount</th><th class="num">Line Total</th>
     </tr></thead>
     <tbody>
       ${rowsHtml}
@@ -718,13 +878,7 @@ function printQuotation({
   </table>
 
   <div class="summary">
-    ${
-      discount > 0
-        ? `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>
-           <div style="display:flex;justify-content:space-between;padding:4px 0;color:#E05A00;"><span>Discount (${discount}%)</span><span class="num">− ${formatINR(discountAmount)}</span></div>
-           <div class="grand"><span>Final Total</span><span class="num">${formatINR(finalTotal)}</span></div>`
-        : `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`
-    }
+    ${summaryRows.join("")}
   </div>
 
   <footer>
@@ -735,7 +889,7 @@ function printQuotation({
   </footer>
 
   <div class="no-print" style="margin-top:24px;text-align:center;">
-    <button onclick="window.print()" style="padding:10px 20px;background:#E05A00;color:#fff;border:0;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;">Download / Save as PDF</button>
+    <button onclick="window.print()" style="padding:10px 20px;background:${accent};color:#fff;border:0;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;cursor:pointer;">Download / Save as PDF</button>
   </div>
 
   <script>document.title=${JSON.stringify(fileTitle)};setTimeout(function(){ window.print(); }, 300);<\/script>
@@ -750,20 +904,33 @@ function printQuotation({
 function buildOrderPdfBase64({
   customer,
   items,
-  totals,
-  discount = 0,
+  tapariaDiscount,
+  stanleyDiscount,
   firm,
+  firmId,
 }: {
   customer: Customer;
   items: LineItem[];
-  totals: ReturnType<typeof computeTotals>;
-  discount?: number;
+  tapariaDiscount: number;
+  stanleyDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
+  firmId: FirmId;
 }): string {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
-  const { grandTotal } = totals;
-  const discountAmount = grandTotal * (discount / 100);
-  const finalTotal = grandTotal - discountAmount;
+
+  const accentRgb: [number, number, number] =
+    firmId === "techno" ? [26, 79, 160] : [224, 90, 0];
+
+  const tapariaSub = brandSubtotal(items, "Taparia");
+  const stanleySub = brandSubtotal(items, "Stanley");
+  const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
+  const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
+  const grandTotal = items.reduce(
+    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount),
+    0,
+  );
+  const hasTaparia = items.some((l) => l.brand === "Taparia");
+  const hasStanley = items.some((l) => l.brand === "Stanley");
 
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 40;
@@ -799,27 +966,33 @@ function buildOrderPdfBase64({
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text(`Company: ${customer.company}`, 40, y + 14);
-  doc.text(`Email: ${customer.email}`, 40, y + 28);
-  y += 50;
+  y += 36;
 
   autoTable(doc, {
     startY: y,
-    head: [["#", "Brand", "Model", "Description", "Qty", "Unit Price", "Line Total"]],
-    body: items.map((l, i) => [
-      String(i + 1),
-      l.brand,
-      l.model_no,
-      l.description,
-      String(l.qty),
-      formatINR(l.price),
-      formatINR(l.price * l.qty),
-    ]),
+    head: [["#", "Brand", "Model", "Description", "HSN Code", "Qty", "Unit Price", "Discount", "Line Total"]],
+    body: items.map((l, i) => {
+      const pct = l.brand === "Taparia" ? tapariaDiscount : stanleyDiscount;
+      const lineTotal = l.price * l.qty * (1 - pct / 100);
+      return [
+        String(i + 1),
+        l.brand,
+        l.model_no,
+        l.description,
+        l.hsn_code || "-",
+        String(l.qty),
+        formatINR(l.price),
+        `${pct}%`,
+        formatINR(lineTotal),
+      ];
+    }),
     styles: { fontSize: 9, cellPadding: 5 },
-    headStyles: { fillColor: [240, 240, 240], textColor: 30 },
+    headStyles: { fillColor: accentRgb, textColor: 255 },
     columnStyles: {
-      4: { halign: "right" },
       5: { halign: "right" },
       6: { halign: "right" },
+      7: { halign: "right" },
+      8: { halign: "right" },
     },
     margin: { left: 40, right: 40 },
   });
@@ -828,20 +1001,39 @@ function buildOrderPdfBase64({
   let endY = (doc as any).lastAutoTable.finalY + 16;
   const rightX = pageWidth - 40;
 
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  if (discount > 0) {
-    doc.text(`Grand Total: ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+  doc.setTextColor(0);
+  if (hasTaparia) {
+    doc.text(`Taparia Subtotal: ${formatINR(tapariaSub)}`, rightX, endY, { align: "right" });
     endY += 14;
-    doc.text(`Discount (${discount}%): − ${formatINR(discountAmount)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text(`Final Total: ${formatINR(finalTotal)}`, rightX, endY, { align: "right" });
-  } else {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text(`Grand Total: ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+    if (tapariaDiscount > 0) {
+      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+      doc.text(`Taparia Discount (${tapariaDiscount}%): − ${formatINR(tapariaDiscAmt)}`, rightX, endY, { align: "right" });
+      doc.setTextColor(0);
+      endY += 14;
+    }
   }
+  if (hasStanley) {
+    doc.text(`Stanley Subtotal: ${formatINR(stanleySub)}`, rightX, endY, { align: "right" });
+    endY += 14;
+    if (stanleyDiscount > 0) {
+      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+      doc.text(`Stanley Discount (${stanleyDiscount}%): − ${formatINR(stanleyDiscAmt)}`, rightX, endY, { align: "right" });
+      doc.setTextColor(0);
+      endY += 14;
+    }
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text(`Grand Total: ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+  endY += 14;
+
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(8);
+  doc.setTextColor(150);
+  doc.text("* GST applicable as per item HSN code.", rightX, endY, { align: "right" });
+  doc.setTextColor(0);
 
   endY += 30;
   doc.setFont("helvetica", "normal");

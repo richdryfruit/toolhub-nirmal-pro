@@ -6,6 +6,8 @@ import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
+import { hasSavedQuote, requestRestoreLastQuote } from "@/components/QuotationModal";
+import { toast as sonnerToast } from "sonner";
 import { useT } from "@/lib/i18n";
 
 
@@ -199,6 +201,20 @@ function HomePage() {
                   className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
                 >
                   <FileText size={14} /> {t("getQuote")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hasSavedQuote()) {
+                      requestRestoreLastQuote();
+                      openQuoteModal();
+                    } else {
+                      sonnerToast("No previous quote found");
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 border hairline-strong px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:border-primary hover:text-primary transition-colors"
+                >
+                  <FileText size={14} /> Go to Last Quote
                 </button>
                 <Link
                   to="/contact"
