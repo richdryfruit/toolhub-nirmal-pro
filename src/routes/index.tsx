@@ -6,6 +6,8 @@ import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
+import { hasSavedQuote, requestRestoreLastQuote } from "@/components/QuotationModal";
+import { toast as sonnerToast } from "sonner";
 import { useT } from "@/lib/i18n";
 
 
