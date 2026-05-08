@@ -792,6 +792,7 @@ function printQuotation({
   items,
   tapariaDiscount,
   stanleyDiscount,
+  boschDiscount,
   firm,
   firmId,
 }: {
@@ -799,6 +800,7 @@ function printQuotation({
   items: LineItem[];
   tapariaDiscount: number;
   stanleyDiscount: number;
+  boschDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
 }) {
@@ -809,14 +811,17 @@ function printQuotation({
 
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
+  const boschSub = brandSubtotal(items, "Bosch");
   const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
   const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
+  const boschDiscAmt = boschSub * (boschDiscount / 100);
   const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount),
+    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount),
     0,
   );
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
+  const hasBosch = items.some((l) => l.brand === "Bosch");
 
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, "0");
@@ -832,7 +837,7 @@ function printQuotation({
 
   const rowsHtml = items
     .map((l, i) => {
-      const pct = l.brand === "Taparia" ? tapariaDiscount : stanleyDiscount;
+      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       return `
       <tr>
@@ -869,6 +874,16 @@ function printQuotation({
     if (stanleyDiscount > 0) {
       summaryRows.push(
         `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Stanley Discount (${stanleyDiscount}%)</span><span class="num">− ${formatINR(stanleyDiscAmt)}</span></div>`,
+      );
+    }
+  }
+  if (hasBosch) {
+    summaryRows.push(
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Bosch Subtotal</span><span class="num">${formatINR(boschSub)}</span></div>`,
+    );
+    if (boschDiscount > 0) {
+      summaryRows.push(
+        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Bosch Discount (${boschDiscount}%)</span><span class="num">− ${formatINR(boschDiscAmt)}</span></div>`,
       );
     }
   }
