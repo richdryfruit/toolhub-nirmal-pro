@@ -13,7 +13,7 @@ interface Props {
  */
 export function TapariaPriceResults({ query }: Props) {
   const t = useT();
-  const debounced = useDebounced(query, 300);
+  const debounced = useDebounced(query, 400);
   const [rows, setRows] = useState<UnifiedProduct[]>([]);
   const [loading, setLoading] = useState(false);
 
