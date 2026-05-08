@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { searchTapariaProducts, type TapariaProduct } from "@/lib/taparia";
 
-export type BrandName = "Taparia" | "Stanley";
+export type BrandName = "Taparia" | "Stanley" | "Bosch";
 
 export interface UnifiedProduct {
   id: string;
@@ -21,33 +21,38 @@ interface StanleyRow {
   hsn_code: string | null;
 }
 
-async function searchStanleyProducts(query: string, limit = 20): Promise<StanleyRow[]> {
+async function searchBrandProducts(
+  table: "stanley_products" | "bosch_products",
+  query: string,
+  limit = 20,
+): Promise<StanleyRow[]> {
   const q = query.trim();
   if (!q) return [];
   const safe = q.replace(/[,%()]/g, " ").trim();
   if (!safe) return [];
   const pattern = `%${safe}%`;
   const { data, error } = await supabase
-    .from("stanley_products")
+    .from(table)
     .select("id, model_no, description, price, hsn_code")
     .or(`model_no.ilike.${pattern},description.ilike.${pattern}`)
     .order("model_no", { ascending: true })
     .limit(limit);
   if (error) {
-    console.error("[stanley] search error", error);
+    console.error(`[${table}] search error`, error);
     return [];
   }
   return (data ?? []) as StanleyRow[];
 }
 
-/** Search Taparia + Stanley in parallel. Up to `limit` per brand. */
+/** Search Taparia + Stanley + Bosch in parallel. Up to `limit` per brand. */
 export async function searchAllProducts(
   query: string,
   limit = 20,
 ): Promise<UnifiedProduct[]> {
-  const [taparia, stanley] = await Promise.all([
+  const [taparia, stanley, bosch] = await Promise.all([
     searchTapariaProducts(query, limit),
-    searchStanleyProducts(query, limit),
+    searchBrandProducts("stanley_products", query, limit),
+    searchBrandProducts("bosch_products", query, limit),
   ]);
   const t: UnifiedProduct[] = taparia.map((r: TapariaProduct) => ({
     id: `t-${r.id}`,
@@ -67,5 +72,14 @@ export async function searchAllProducts(
     price: r.price == null ? null : Number(r.price),
     hsn_code: r.hsn_code ?? null,
   }));
-  return [...t, ...s];
+  const b: UnifiedProduct[] = bosch.map((r) => ({
+    id: `b-${r.id}`,
+    brand: "Bosch",
+    model_no: r.model_no,
+    description: r.description,
+    category: null,
+    price: r.price == null ? null : Number(r.price),
+    hsn_code: r.hsn_code ?? null,
+  }));
+  return [...t, ...s, ...b];
 }

@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      bosch_products: {
+        Row: {
+          brand: string
+          created_at: string
+          description: string
+          hsn_code: string | null
+          id: string
+          model_no: string
+          price: number | null
+        }
+        Insert: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no: string
+          price?: number | null
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no?: string
+          price?: number | null
+        }
+        Relationships: []
+      }
       catalogues: {
         Row: {
           brand: string
