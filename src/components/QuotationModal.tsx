@@ -454,7 +454,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-primary border border-primary/40 px-1.5 py-0.5">{r.brand}</span>
+                              <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${BRAND_BADGE_CLASS[r.brand]}`}>{r.brand}</span>
                               <span className="font-mono text-xs">{r.model_no}</span>
                             </div>
                             <div className="text-sm truncate">{r.description}</div>
@@ -498,14 +498,14 @@ export default function QuotationModal({ open, onClose }: Props) {
                       <tbody>
                         {items.map((l) => {
                           const pct = staff
-                            ? l.brand === "Taparia"
-                              ? tapariaDiscount
-                              : stanleyDiscount
+                            ? brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount)
                             : 0;
                           const lineTotal = l.price * l.qty * (1 - pct / 100);
                           return (
                             <tr key={l.id} className="border-t hairline">
-                              <td className="px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-primary">{l.brand}</td>
+                              <td className="px-3 py-2.5 whitespace-nowrap">
+                                <span className={`inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${BRAND_BADGE_CLASS[l.brand]}`}>{l.brand}</span>
+                              </td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
                               <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.hsn_code || "-"}</td>
