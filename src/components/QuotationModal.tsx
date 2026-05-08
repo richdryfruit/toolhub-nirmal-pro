@@ -317,6 +317,7 @@ export default function QuotationModal({ open, onClose }: Props) {
         items,
         tapariaDiscount: 0,
         stanleyDiscount: 0,
+        boschDiscount: 0,
         firm: FIRMS[firm],
         firmId: firm,
       });
