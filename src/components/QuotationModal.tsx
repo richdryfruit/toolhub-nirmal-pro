@@ -977,6 +977,7 @@ function buildOrderPdfBase64({
   items,
   tapariaDiscount,
   stanleyDiscount,
+  boschDiscount,
   firm,
   firmId,
 }: {
@@ -984,6 +985,7 @@ function buildOrderPdfBase64({
   items: LineItem[];
   tapariaDiscount: number;
   stanleyDiscount: number;
+  boschDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
 }): string {
@@ -994,14 +996,17 @@ function buildOrderPdfBase64({
 
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
+  const boschSub = brandSubtotal(items, "Bosch");
   const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
   const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
+  const boschDiscAmt = boschSub * (boschDiscount / 100);
   const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount),
+    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount),
     0,
   );
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
+  const hasBosch = items.some((l) => l.brand === "Bosch");
 
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 40;
@@ -1043,7 +1048,7 @@ function buildOrderPdfBase64({
     startY: y,
     head: [["#", "Brand", "Model", "Description", "HSN Code", "Qty", "Unit Price", "Discount", "Line Total"]],
     body: items.map((l, i) => {
-      const pct = l.brand === "Taparia" ? tapariaDiscount : stanleyDiscount;
+      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       return [
         String(i + 1),
@@ -1091,6 +1096,16 @@ function buildOrderPdfBase64({
     if (stanleyDiscount > 0) {
       doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
       doc.text(`Stanley Discount (${stanleyDiscount}%): − ${formatINR(stanleyDiscAmt)}`, rightX, endY, { align: "right" });
+      doc.setTextColor(0);
+      endY += 14;
+    }
+  }
+  if (hasBosch) {
+    doc.text(`Bosch Subtotal: ${formatINR(boschSub)}`, rightX, endY, { align: "right" });
+    endY += 14;
+    if (boschDiscount > 0) {
+      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+      doc.text(`Bosch Discount (${boschDiscount}%): − ${formatINR(boschDiscAmt)}`, rightX, endY, { align: "right" });
       doc.setTextColor(0);
       endY += 14;
     }
