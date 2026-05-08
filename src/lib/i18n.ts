@@ -68,7 +68,7 @@ const en = {
   quote_continue: "Continue",
   quote_cancel: "Cancel",
   quote_back: "← Back",
-  quote_searchPlaceholder: "Search Taparia products by model or description…",
+  quote_searchPlaceholder: "Search products by model or description…",
   quote_emptyHint: "Search above and click a product to add it to your quotation.",
   quote_noMatches: "No matches.",
   quote_addToOrder: "Add to Order",
