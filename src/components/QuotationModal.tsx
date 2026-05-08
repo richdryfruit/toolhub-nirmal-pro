@@ -62,14 +62,27 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number) {
-  const pct = l.brand === "Taparia" ? tapariaPct : stanleyPct;
+function brandPct(brand: BrandName, tapariaPct: number, stanleyPct: number, boschPct: number) {
+  if (brand === "Taparia") return tapariaPct;
+  if (brand === "Stanley") return stanleyPct;
+  if (brand === "Bosch") return boschPct;
+  return 0;
+}
+
+function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number) {
+  const pct = brandPct(l.brand, tapariaPct, stanleyPct, boschPct);
   return l.price * l.qty * (1 - pct / 100);
 }
 
 function brandSubtotal(items: LineItem[], brand: BrandName) {
   return items.filter((l) => l.brand === brand).reduce((s, l) => s + l.price * l.qty, 0);
 }
+
+const BRAND_BADGE_CLASS: Record<BrandName, string> = {
+  Taparia: "border border-white text-sky-300",
+  Stanley: "bg-[#FFD700] text-black border border-[#FFD700]",
+  Bosch: "border border-[#003153] text-red-500",
+};
 
 function newId() {
   return Math.random().toString(36).slice(2);
@@ -95,6 +108,7 @@ interface SavedQuote {
   items: LineItem[];
   tapariaDiscount: number;
   stanleyDiscount: number;
+  boschDiscount?: number;
 }
 
 function loadSavedQuote(): SavedQuote | null {
@@ -129,10 +143,11 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [items, setItems] = useState<LineItem[]>([]);
   const [tapariaDiscount, setTapariaDiscount] = useState<number>(0);
   const [stanleyDiscount, setStanleyDiscount] = useState<number>(0);
+  const [boschDiscount, setBoschDiscount] = useState<number>(0);
   const [firm, setFirm] = useState<FirmId>("nirmal");
 
   const [query, setQuery] = useState("");
-  const debounced = useDebounced(query, 300);
+  const debounced = useDebounced(query, 400);
   const [results, setResults] = useState<UnifiedProduct[]>([]);
   const [searching, setSearching] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -160,6 +175,7 @@ export default function QuotationModal({ open, onClose }: Props) {
         setItems(saved.items ?? []);
         setTapariaDiscount(saved.tapariaDiscount ?? 0);
         setStanleyDiscount(saved.stanleyDiscount ?? 0);
+        setBoschDiscount(saved.boschDiscount ?? 0);
         setStep(saved.items && saved.items.length > 0 ? 2 : 1);
       }
     }
@@ -181,12 +197,12 @@ export default function QuotationModal({ open, onClose }: Props) {
   useEffect(() => {
     if (!open || !hydrated.current) return;
     try {
-      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount };
+      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount };
       window.localStorage.setItem(LS_KEY, JSON.stringify(payload));
     } catch {
       /* ignore */
     }
-  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount]);
+  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount]);
 
   useEffect(() => {
     let cancelled = false;
@@ -209,14 +225,16 @@ export default function QuotationModal({ open, onClose }: Props) {
   const summary = useMemo(() => {
     const tapariaSub = brandSubtotal(items, "Taparia");
     const stanleySub = brandSubtotal(items, "Stanley");
+    const boschSub = brandSubtotal(items, "Bosch");
     const tapariaDisc = tapariaSub * (tapariaDiscount / 100);
     const stanleyDisc = stanleySub * (stanleyDiscount / 100);
+    const boschDisc = boschSub * (boschDiscount / 100);
     const grandTotal = items.reduce(
-      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount),
+      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount),
       0,
     );
-    return { tapariaSub, stanleySub, tapariaDisc, stanleyDisc, grandTotal };
-  }, [items, tapariaDiscount, stanleyDiscount]);
+    return { tapariaSub, stanleySub, boschSub, tapariaDisc, stanleyDisc, boschDisc, grandTotal };
+  }, [items, tapariaDiscount, stanleyDiscount, boschDiscount]);
 
   if (!open) return null;
 
@@ -266,6 +284,7 @@ export default function QuotationModal({ open, onClose }: Props) {
 
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
+  const hasBosch = items.some((l) => l.brand === "Bosch");
 
   const handleDownload = () => {
     if (items.length === 0) {
@@ -274,11 +293,13 @@ export default function QuotationModal({ open, onClose }: Props) {
     }
     const tD = staff ? Math.max(0, Math.min(100, tapariaDiscount || 0)) : 0;
     const sD = staff ? Math.max(0, Math.min(100, stanleyDiscount || 0)) : 0;
+    const bD = staff ? Math.max(0, Math.min(100, boschDiscount || 0)) : 0;
     printQuotation({
       customer,
       items,
       tapariaDiscount: tD,
       stanleyDiscount: sD,
+      boschDiscount: bD,
       firm: FIRMS[firm],
       firmId: firm,
     });
