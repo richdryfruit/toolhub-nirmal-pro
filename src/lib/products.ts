@@ -72,5 +72,14 @@ export async function searchAllProducts(
     price: r.price == null ? null : Number(r.price),
     hsn_code: r.hsn_code ?? null,
   }));
-  return [...t, ...s];
+  const b: UnifiedProduct[] = bosch.map((r) => ({
+    id: `b-${r.id}`,
+    brand: "Bosch",
+    model_no: r.model_no,
+    description: r.description,
+    category: null,
+    price: r.price == null ? null : Number(r.price),
+    hsn_code: r.hsn_code ?? null,
+  }));
+  return [...t, ...s, ...b];
 }
