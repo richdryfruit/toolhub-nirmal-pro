@@ -92,11 +92,12 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function brandPct(brand: BrandName, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
-  if (brand === "Taparia") return tapariaPct;
-  if (brand === "Stanley") return stanleyPct;
-  if (brand === "Bosch") return boschPct;
-  if (brand === "Kristeel") return kristeelPct;
+function brandPct(brand: string, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+  const c = KNOWN_BRANDS.includes(brand as BrandName) ? (brand as BrandName) : canonicalBrand(brand);
+  if (c === "Taparia") return tapariaPct;
+  if (c === "Stanley") return stanleyPct;
+  if (c === "Bosch") return boschPct;
+  if (c === "Kristeel") return kristeelPct;
   return 0;
 }
 
@@ -109,12 +110,21 @@ function brandSubtotal(items: LineItem[], brand: BrandName) {
   return items.filter((l) => l.brand === brand).reduce((s, l) => s + l.price * l.qty, 0);
 }
 
-const BRAND_BADGE_CLASS: Record<BrandName, string> = {
-  Taparia: "border border-white text-sky-300",
-  Stanley: "bg-[#FFD700] text-black border border-[#FFD700]",
-  Bosch: "border border-[#003153] text-red-500",
-  Kristeel: "border border-[#2E7D32] text-[#2E7D32]",
-};
+/** Solid-fill brand badge classes; unknown brands fall back to grey. */
+function brandBadgeClass(brand: string): string {
+  switch (brand) {
+    case "Taparia":
+      return "bg-[#90CAF9] text-black border border-[#90CAF9]";
+    case "Stanley":
+      return "bg-[#FFD700] text-black border border-[#FFD700]";
+    case "Bosch":
+      return "bg-[#003153] text-red-500 border border-[#003153]";
+    case "Kristeel":
+      return "bg-[#C62828] text-white border border-[#C62828]";
+    default:
+      return "bg-[#616161] text-white border border-[#616161]";
+  }
+}
 
 function newId() {
   return Math.random().toString(36).slice(2);
