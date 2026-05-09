@@ -603,6 +603,24 @@ export default function QuotationModal({ open, onClose }: Props) {
                         )}
                       </>
                     )}
+                    {staff && hasKristeel && (
+                      <>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                            Kristeel Subtotal
+                          </span>
+                          <span className="tabular-nums">{formatINR(summary.kristeelSub)}</span>
+                        </div>
+                        {kristeelDiscount > 0 && (
+                          <div className="flex items-center justify-between text-sm text-primary">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
+                              Kristeel Discount ({kristeelDiscount}%)
+                            </span>
+                            <span className="tabular-nums">− {formatINR(summary.kristeelDisc)}</span>
+                          </div>
+                        )}
+                      </>
+                    )}
                     <div className="flex items-center justify-between border-t hairline pt-2">
                       <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                         {t("quote_grandTotal")}
