@@ -557,6 +557,65 @@ export default function QuotationModal({ open, onClose }: Props) {
                 </div>
               )}
 
+              <div className="mb-4">
+                <button
+                  type="button"
+                  onClick={() => setCustomOpen((v) => !v)}
+                  className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary hover:underline"
+                >
+                  {customOpen ? "− Hide Custom Product" : "+ Add Custom Product"}
+                </button>
+                {customOpen && (
+                  <div className="mt-2 border hairline-strong bg-surface px-3 py-3 space-y-2">
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <input
+                        value={customForm.brand}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, brand: e.target.value }))}
+                        placeholder="Brand"
+                        className="bg-background border hairline-strong px-2 py-1.5 text-sm focus:outline-none focus:border-primary"
+                      />
+                      <input
+                        value={customForm.model_no}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, model_no: e.target.value }))}
+                        placeholder="Model No"
+                        className="bg-background border hairline-strong px-2 py-1.5 text-sm font-mono focus:outline-none focus:border-primary"
+                      />
+                      <input
+                        value={customForm.description}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, description: e.target.value }))}
+                        placeholder="Description"
+                        className="bg-background border hairline-strong px-2 py-1.5 text-sm focus:outline-none focus:border-primary"
+                      />
+                      <input
+                        value={customForm.hsn_code}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, hsn_code: e.target.value }))}
+                        placeholder="HSN Code (optional)"
+                        className="bg-background border hairline-strong px-2 py-1.5 text-sm font-mono focus:outline-none focus:border-primary"
+                      />
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        value={customForm.price}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, price: e.target.value }))}
+                        placeholder="Unit Price ₹"
+                        className="ne-qty-input bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={addCustomItem}
+                        className="bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
+                      >
+                        Add to Order
+                      </button>
+                    </div>
+                    {customError && (
+                      <div className="text-xs text-destructive">{customError}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {items.length === 0 ? (
                 <div className="border hairline py-10 text-center text-muted-foreground text-sm">
                   {t("quote_emptyHint")}
