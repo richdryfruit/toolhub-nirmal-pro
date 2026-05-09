@@ -180,6 +180,7 @@ export default function QuotationModal({ open, onClose }: Props) {
         setTapariaDiscount(saved.tapariaDiscount ?? 0);
         setStanleyDiscount(saved.stanleyDiscount ?? 0);
         setBoschDiscount(saved.boschDiscount ?? 0);
+        setKristeelDiscount(saved.kristeelDiscount ?? 0);
         setStep(saved.items && saved.items.length > 0 ? 2 : 1);
       }
     }
