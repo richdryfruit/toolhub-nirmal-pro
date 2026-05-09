@@ -16,7 +16,7 @@ const en = {
   switchToEnglish: "EN",
   // Hero
   hero_eyebrow: "EST 1989 · TRUSTED B2B DISTRIBUTION",
-  hero_tagline: "India's Most Trusted Distributor of Professional Tools",
+  hero_tagline: "India's Most Trusted Distributor of Engineering Tools",
   hero_subline:
     "Official channel partner for Bosch, Stanley Black & Decker, Taparia, DeWalt, M7 & 50+ premium brands.",
   hero_categoryChampions: "Category Champions",
