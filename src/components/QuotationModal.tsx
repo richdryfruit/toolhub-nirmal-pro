@@ -334,6 +334,33 @@ export default function QuotationModal({ open, onClose }: Props) {
     setItems((prev) => prev.filter((x) => x.id !== id));
   };
 
+  const addCustomItem = () => {
+    const brandRaw = customForm.brand.trim();
+    const model = customForm.model_no.trim();
+    const desc = customForm.description.trim();
+    const hsn = customForm.hsn_code.trim();
+    const priceNum = Number(customForm.price);
+    if (!brandRaw || !model || !customForm.price.trim() || !Number.isFinite(priceNum) || priceNum < 0) {
+      setCustomError("Brand, Model No, and a valid Unit Price are required.");
+      return;
+    }
+    const canonical = canonicalBrand(brandRaw);
+    const finalBrand = canonical ?? brandRaw;
+    const newItem: LineItem = {
+      id: newId(),
+      brand: finalBrand,
+      model_no: model,
+      description: desc,
+      hsn_code: hsn || null,
+      price: priceNum,
+      qty: 1,
+      source: "custom",
+    };
+    setItems((prev) => [newItem, ...prev]);
+    setCustomForm({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
+    setCustomError(null);
+  };
+
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
   const hasBosch = items.some((l) => l.brand === "Bosch");
