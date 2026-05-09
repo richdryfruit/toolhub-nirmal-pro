@@ -1113,7 +1113,7 @@ function buildOrderPdfBase64({
     startY: y,
     head: [["#", "Brand", "Model", "Description", "HSN Code", "Qty", "Unit Price", "Discount", "Line Total"]],
     body: items.map((l, i) => {
-      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount);
+      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       return [
         String(i + 1),
