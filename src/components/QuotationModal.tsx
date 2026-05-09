@@ -1338,10 +1338,10 @@ function buildOrderPdfBase64({
   doc.text(`Grand Total: ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
   endY += 14;
 
-  doc.setFont("helvetica", "italic");
-  doc.setFontSize(8);
+  doc.setFont("helvetica", "bolditalic");
+  doc.setFontSize(10);
   doc.setTextColor(150);
-  doc.text("* GST applicable as per item HSN code.", rightX, endY, { align: "right" });
+  doc.text("* Additional GST rates applicable depending on individual item", rightX, endY, { align: "right" });
   doc.setTextColor(0);
 
   endY += 30;
