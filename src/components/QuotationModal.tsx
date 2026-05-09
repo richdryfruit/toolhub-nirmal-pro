@@ -147,6 +147,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [tapariaDiscount, setTapariaDiscount] = useState<number>(0);
   const [stanleyDiscount, setStanleyDiscount] = useState<number>(0);
   const [boschDiscount, setBoschDiscount] = useState<number>(0);
+  const [kristeelDiscount, setKristeelDiscount] = useState<number>(0);
   const [firm, setFirm] = useState<FirmId>("nirmal");
 
   const [query, setQuery] = useState("");
