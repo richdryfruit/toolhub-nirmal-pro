@@ -505,7 +505,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${BRAND_BADGE_CLASS[r.brand]}`}>{r.brand}</span>
+                              <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(r.brand)}`}>{r.brand}</span>
                               <span className="font-mono text-xs">{r.model_no}</span>
                             </div>
                             <div className="text-sm truncate">{r.description}</div>
