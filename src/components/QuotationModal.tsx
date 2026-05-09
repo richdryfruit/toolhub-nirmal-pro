@@ -887,7 +887,7 @@ function printQuotation({
 
   const rowsHtml = items
     .map((l, i) => {
-      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount);
+      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       return `
       <tr>
