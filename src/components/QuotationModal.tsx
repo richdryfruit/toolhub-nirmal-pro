@@ -231,15 +231,17 @@ export default function QuotationModal({ open, onClose }: Props) {
     const tapariaSub = brandSubtotal(items, "Taparia");
     const stanleySub = brandSubtotal(items, "Stanley");
     const boschSub = brandSubtotal(items, "Bosch");
+    const kristeelSub = brandSubtotal(items, "Kristeel");
     const tapariaDisc = tapariaSub * (tapariaDiscount / 100);
     const stanleyDisc = stanleySub * (stanleyDiscount / 100);
     const boschDisc = boschSub * (boschDiscount / 100);
+    const kristeelDisc = kristeelSub * (kristeelDiscount / 100);
     const grandTotal = items.reduce(
-      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount),
+      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
       0,
     );
-    return { tapariaSub, stanleySub, boschSub, tapariaDisc, stanleyDisc, boschDisc, grandTotal };
-  }, [items, tapariaDiscount, stanleyDiscount, boschDiscount]);
+    return { tapariaSub, stanleySub, boschSub, kristeelSub, tapariaDisc, stanleyDisc, boschDisc, kristeelDisc, grandTotal };
+  }, [items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
 
   if (!open) return null;
 
