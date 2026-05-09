@@ -838,6 +838,7 @@ function printQuotation({
   tapariaDiscount,
   stanleyDiscount,
   boschDiscount,
+  kristeelDiscount,
   firm,
   firmId,
 }: {
@@ -846,6 +847,7 @@ function printQuotation({
   tapariaDiscount: number;
   stanleyDiscount: number;
   boschDiscount: number;
+  kristeelDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
 }) {
@@ -857,16 +859,19 @@ function printQuotation({
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
   const boschSub = brandSubtotal(items, "Bosch");
+  const kristeelSub = brandSubtotal(items, "Kristeel");
   const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
   const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
   const boschDiscAmt = boschSub * (boschDiscount / 100);
+  const kristeelDiscAmt = kristeelSub * (kristeelDiscount / 100);
   const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount),
+    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
     0,
   );
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
   const hasBosch = items.some((l) => l.brand === "Bosch");
+  const hasKristeel = items.some((l) => l.brand === "Kristeel");
 
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, "0");
