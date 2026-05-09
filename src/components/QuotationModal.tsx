@@ -17,12 +17,42 @@ interface Props {
 
 interface LineItem {
   id: string;
-  brand: BrandName;
+  /**
+   * Brand name. For DB-sourced items this is one of BrandName. For custom
+   * items it can be any user-typed string (already normalised to a canonical
+   * BrandName when fuzzy-detected).
+   */
+  brand: string;
   model_no: string;
   description: string;
   hsn_code: string | null;
   price: number;
   qty: number;
+  /** Marks manually-added (not-from-DB) items. Hidden in PDFs. */
+  source?: "custom";
+}
+
+const KNOWN_BRANDS: BrandName[] = ["Taparia", "Stanley", "Bosch", "Kristeel"];
+
+/** Case-insensitive fuzzy substring match. Returns canonical brand or null. */
+function canonicalBrand(input: string): BrandName | null {
+  const s = (input || "").toLowerCase().replace(/\s+/g, "");
+  if (!s) return null;
+  // Direct substring match (handles "tapria", "stanly", "bosc", "kristel" etc.
+  // because user types one of: full word, missing letter, extra letter).
+  const checks: Array<{ key: string; brand: BrandName }> = [
+    { key: "tapar", brand: "Taparia" },
+    { key: "tapr", brand: "Taparia" },
+    { key: "stanl", brand: "Stanley" },
+    { key: "stanly", brand: "Stanley" },
+    { key: "bosch", brand: "Bosch" },
+    { key: "bosc", brand: "Bosch" },
+    { key: "kriste", brand: "Kristeel" },
+    { key: "krist", brand: "Kristeel" },
+    { key: "krisst", brand: "Kristeel" },
+  ];
+  for (const c of checks) if (s.includes(c.key)) return c.brand;
+  return null;
 }
 
 interface Customer {
@@ -62,11 +92,12 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function brandPct(brand: BrandName, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
-  if (brand === "Taparia") return tapariaPct;
-  if (brand === "Stanley") return stanleyPct;
-  if (brand === "Bosch") return boschPct;
-  if (brand === "Kristeel") return kristeelPct;
+function brandPct(brand: string, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+  const c = KNOWN_BRANDS.includes(brand as BrandName) ? (brand as BrandName) : canonicalBrand(brand);
+  if (c === "Taparia") return tapariaPct;
+  if (c === "Stanley") return stanleyPct;
+  if (c === "Bosch") return boschPct;
+  if (c === "Kristeel") return kristeelPct;
   return 0;
 }
 
@@ -79,12 +110,21 @@ function brandSubtotal(items: LineItem[], brand: BrandName) {
   return items.filter((l) => l.brand === brand).reduce((s, l) => s + l.price * l.qty, 0);
 }
 
-const BRAND_BADGE_CLASS: Record<BrandName, string> = {
-  Taparia: "border border-white text-sky-300",
-  Stanley: "bg-[#FFD700] text-black border border-[#FFD700]",
-  Bosch: "border border-[#003153] text-red-500",
-  Kristeel: "border border-[#2E7D32] text-[#2E7D32]",
-};
+/** Solid-fill brand badge classes; unknown brands fall back to grey. */
+function brandBadgeClass(brand: string): string {
+  switch (brand) {
+    case "Taparia":
+      return "bg-[#90CAF9] text-black border border-[#90CAF9]";
+    case "Stanley":
+      return "bg-[#FFD700] text-black border border-[#FFD700]";
+    case "Bosch":
+      return "bg-[#003153] text-red-500 border border-[#003153]";
+    case "Kristeel":
+      return "bg-[#C62828] text-white border border-[#C62828]";
+    default:
+      return "bg-[#616161] text-white border border-[#616161]";
+  }
+}
 
 function newId() {
   return Math.random().toString(36).slice(2);
@@ -157,6 +197,11 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [toast, setToast] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const hydrated = useRef(false);
+
+  // Custom-product form state
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
+  const [customError, setCustomError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -287,6 +332,33 @@ export default function QuotationModal({ open, onClose }: Props) {
 
   const removeItem = (id: string) => {
     setItems((prev) => prev.filter((x) => x.id !== id));
+  };
+
+  const addCustomItem = () => {
+    const brandRaw = customForm.brand.trim();
+    const model = customForm.model_no.trim();
+    const desc = customForm.description.trim();
+    const hsn = customForm.hsn_code.trim();
+    const priceNum = Number(customForm.price);
+    if (!brandRaw || !model || !customForm.price.trim() || !Number.isFinite(priceNum) || priceNum < 0) {
+      setCustomError("Brand, Model No, and a valid Unit Price are required.");
+      return;
+    }
+    const canonical = canonicalBrand(brandRaw);
+    const finalBrand = canonical ?? brandRaw;
+    const newItem: LineItem = {
+      id: newId(),
+      brand: finalBrand,
+      model_no: model,
+      description: desc,
+      hsn_code: hsn || null,
+      price: priceNum,
+      qty: 1,
+      source: "custom",
+    };
+    setItems((prev) => [newItem, ...prev]);
+    setCustomForm({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
+    setCustomError(null);
   };
 
   const hasTaparia = items.some((l) => l.brand === "Taparia");
@@ -465,7 +537,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${BRAND_BADGE_CLASS[r.brand]}`}>{r.brand}</span>
+                              <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(r.brand)}`}>{r.brand}</span>
                               <span className="font-mono text-xs">{r.model_no}</span>
                             </div>
                             <div className="text-sm truncate">{r.description}</div>
@@ -484,6 +556,65 @@ export default function QuotationModal({ open, onClose }: Props) {
                   )}
                 </div>
               )}
+
+              <div className="mb-4">
+                <button
+                  type="button"
+                  onClick={() => setCustomOpen((v) => !v)}
+                  className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary hover:underline"
+                >
+                  {customOpen ? "− Hide Custom Product" : "+ Add Custom Product"}
+                </button>
+                {customOpen && (
+                  <div className="mt-2 border hairline-strong bg-surface px-3 py-3 space-y-2">
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <input
+                        value={customForm.brand}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, brand: e.target.value }))}
+                        placeholder="Brand"
+                        className="bg-background border hairline-strong px-2 py-1.5 text-sm focus:outline-none focus:border-primary"
+                      />
+                      <input
+                        value={customForm.model_no}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, model_no: e.target.value }))}
+                        placeholder="Model No"
+                        className="bg-background border hairline-strong px-2 py-1.5 text-sm font-mono focus:outline-none focus:border-primary"
+                      />
+                      <input
+                        value={customForm.description}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, description: e.target.value }))}
+                        placeholder="Description"
+                        className="bg-background border hairline-strong px-2 py-1.5 text-sm focus:outline-none focus:border-primary"
+                      />
+                      <input
+                        value={customForm.hsn_code}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, hsn_code: e.target.value }))}
+                        placeholder="HSN Code (optional)"
+                        className="bg-background border hairline-strong px-2 py-1.5 text-sm font-mono focus:outline-none focus:border-primary"
+                      />
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        value={customForm.price}
+                        onChange={(e) => setCustomForm((f) => ({ ...f, price: e.target.value }))}
+                        placeholder="Unit Price ₹"
+                        className="ne-qty-input bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={addCustomItem}
+                        className="bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
+                      >
+                        Add to Order
+                      </button>
+                    </div>
+                    {customError && (
+                      <div className="text-xs text-destructive">{customError}</div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {items.length === 0 ? (
                 <div className="border hairline py-10 text-center text-muted-foreground text-sm">
@@ -515,7 +646,10 @@ export default function QuotationModal({ open, onClose }: Props) {
                           return (
                             <tr key={l.id} className="border-t hairline">
                               <td className="px-3 py-2.5 whitespace-nowrap">
-                                <span className={`inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${BRAND_BADGE_CLASS[l.brand]}`}>{l.brand}</span>
+                                <span className={`inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(l.brand)}`}>{l.brand}</span>
+                                {l.source === "custom" && (
+                                  <span className="ml-1 inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 bg-muted text-muted-foreground border border-border">custom</span>
+                                )}
                               </td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
                               <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
@@ -935,6 +1069,7 @@ function printQuotation({
       summaryRows.push(
         `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Bosch Discount (${boschDiscount}%)</span><span class="num">− ${formatINR(boschDiscAmt)}</span></div>`,
       );
+    }
   }
   if (hasKristeel) {
     summaryRows.push(
@@ -945,7 +1080,6 @@ function printQuotation({
         `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Kristeel Discount (${kristeelDiscount}%)</span><span class="num">− ${formatINR(kristeelDiscAmt)}</span></div>`,
       );
     }
-  }
   }
   summaryRows.push(
     `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`,
@@ -982,7 +1116,11 @@ function printQuotation({
 </head><body>
   <div class="head">
     <div>
-      <div class="brand">${escapeHtml(firm.name)}</div>
+      <div class="brand">${
+        firmId === "techno"
+          ? `<span style="color:#1a1a1a;">TECHNO ELECTRICAL</span> <span style="color:#293241;">TRADING ENGINEERS</span>`
+          : `<span style="color:#1a1a1a;">NIRMAL</span> <span style="color:#E8820C;">ENTERPRISES</span>`
+      }</div>
       <div class="firm-addr">${addressHtml}</div>
     </div>
     <div class="meta">
@@ -1078,7 +1216,17 @@ function buildOrderPdfBase64({
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.text(firm.name.toUpperCase(), 40, y);
+  {
+    const part1 = firmId === "techno" ? "TECHNO ELECTRICAL" : "NIRMAL";
+    const part2 = firmId === "techno" ? " TRADING ENGINEERS" : " ENTERPRISES";
+    const part2Rgb: [number, number, number] = firmId === "techno" ? [41, 50, 65] : [232, 130, 12];
+    doc.setTextColor(0, 0, 0);
+    doc.text(part1, 40, y);
+    const w1 = doc.getTextWidth(part1);
+    doc.setTextColor(part2Rgb[0], part2Rgb[1], part2Rgb[2]);
+    doc.text(part2, 40 + w1, y);
+    doc.setTextColor(0, 0, 0);
+  }
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(85);
@@ -1173,6 +1321,7 @@ function buildOrderPdfBase64({
       doc.text(`Bosch Discount (${boschDiscount}%): − ${formatINR(boschDiscAmt)}`, rightX, endY, { align: "right" });
       doc.setTextColor(0);
       endY += 14;
+    }
   }
   if (hasKristeel) {
     doc.text(`Kristeel Subtotal: ${formatINR(kristeelSub)}`, rightX, endY, { align: "right" });
@@ -1183,7 +1332,6 @@ function buildOrderPdfBase64({
       doc.setTextColor(0);
       endY += 14;
     }
-  }
   }
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
