@@ -1216,7 +1216,17 @@ function buildOrderPdfBase64({
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.text(firm.name.toUpperCase(), 40, y);
+  {
+    const part1 = firmId === "techno" ? "TECHNO ELECTRICAL" : "NIRMAL";
+    const part2 = firmId === "techno" ? " TRADING ENGINEERS" : " ENTERPRISES";
+    const part2Rgb: [number, number, number] = firmId === "techno" ? [41, 50, 65] : [232, 130, 12];
+    doc.setTextColor(0, 0, 0);
+    doc.text(part1, 40, y);
+    const w1 = doc.getTextWidth(part1);
+    doc.setTextColor(part2Rgb[0], part2Rgb[1], part2Rgb[2]);
+    doc.text(part2, 40 + w1, y);
+    doc.setTextColor(0, 0, 0);
+  }
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(85);
