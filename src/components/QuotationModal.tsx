@@ -17,12 +17,42 @@ interface Props {
 
 interface LineItem {
   id: string;
-  brand: BrandName;
+  /**
+   * Brand name. For DB-sourced items this is one of BrandName. For custom
+   * items it can be any user-typed string (already normalised to a canonical
+   * BrandName when fuzzy-detected).
+   */
+  brand: string;
   model_no: string;
   description: string;
   hsn_code: string | null;
   price: number;
   qty: number;
+  /** Marks manually-added (not-from-DB) items. Hidden in PDFs. */
+  source?: "custom";
+}
+
+const KNOWN_BRANDS: BrandName[] = ["Taparia", "Stanley", "Bosch", "Kristeel"];
+
+/** Case-insensitive fuzzy substring match. Returns canonical brand or null. */
+function canonicalBrand(input: string): BrandName | null {
+  const s = (input || "").toLowerCase().replace(/\s+/g, "");
+  if (!s) return null;
+  // Direct substring match (handles "tapria", "stanly", "bosc", "kristel" etc.
+  // because user types one of: full word, missing letter, extra letter).
+  const checks: Array<{ key: string; brand: BrandName }> = [
+    { key: "tapar", brand: "Taparia" },
+    { key: "tapr", brand: "Taparia" },
+    { key: "stanl", brand: "Stanley" },
+    { key: "stanly", brand: "Stanley" },
+    { key: "bosch", brand: "Bosch" },
+    { key: "bosc", brand: "Bosch" },
+    { key: "kriste", brand: "Kristeel" },
+    { key: "krist", brand: "Kristeel" },
+    { key: "krisst", brand: "Kristeel" },
+  ];
+  for (const c of checks) if (s.includes(c.key)) return c.brand;
+  return null;
 }
 
 interface Customer {
