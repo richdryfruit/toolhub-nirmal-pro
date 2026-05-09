@@ -62,15 +62,16 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function brandPct(brand: BrandName, tapariaPct: number, stanleyPct: number, boschPct: number) {
+function brandPct(brand: BrandName, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
   if (brand === "Taparia") return tapariaPct;
   if (brand === "Stanley") return stanleyPct;
   if (brand === "Bosch") return boschPct;
+  if (brand === "Kristeel") return kristeelPct;
   return 0;
 }
 
-function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number) {
-  const pct = brandPct(l.brand, tapariaPct, stanleyPct, boschPct);
+function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+  const pct = brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
   return l.price * l.qty * (1 - pct / 100);
 }
 
@@ -82,6 +83,7 @@ const BRAND_BADGE_CLASS: Record<BrandName, string> = {
   Taparia: "border border-white text-sky-300",
   Stanley: "bg-[#FFD700] text-black border border-[#FFD700]",
   Bosch: "border border-[#003153] text-red-500",
+  Kristeel: "border border-[#2E7D32] text-[#2E7D32]",
 };
 
 function newId() {
@@ -109,6 +111,7 @@ interface SavedQuote {
   tapariaDiscount: number;
   stanleyDiscount: number;
   boschDiscount?: number;
+  kristeelDiscount?: number;
 }
 
 function loadSavedQuote(): SavedQuote | null {
@@ -144,6 +147,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [tapariaDiscount, setTapariaDiscount] = useState<number>(0);
   const [stanleyDiscount, setStanleyDiscount] = useState<number>(0);
   const [boschDiscount, setBoschDiscount] = useState<number>(0);
+  const [kristeelDiscount, setKristeelDiscount] = useState<number>(0);
   const [firm, setFirm] = useState<FirmId>("nirmal");
 
   const [query, setQuery] = useState("");
@@ -176,6 +180,7 @@ export default function QuotationModal({ open, onClose }: Props) {
         setTapariaDiscount(saved.tapariaDiscount ?? 0);
         setStanleyDiscount(saved.stanleyDiscount ?? 0);
         setBoschDiscount(saved.boschDiscount ?? 0);
+        setKristeelDiscount(saved.kristeelDiscount ?? 0);
         setStep(saved.items && saved.items.length > 0 ? 2 : 1);
       }
     }
@@ -197,12 +202,12 @@ export default function QuotationModal({ open, onClose }: Props) {
   useEffect(() => {
     if (!open || !hydrated.current) return;
     try {
-      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount };
+      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount };
       window.localStorage.setItem(LS_KEY, JSON.stringify(payload));
     } catch {
       /* ignore */
     }
-  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount]);
+  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
 
   useEffect(() => {
     let cancelled = false;
@@ -226,15 +231,17 @@ export default function QuotationModal({ open, onClose }: Props) {
     const tapariaSub = brandSubtotal(items, "Taparia");
     const stanleySub = brandSubtotal(items, "Stanley");
     const boschSub = brandSubtotal(items, "Bosch");
+    const kristeelSub = brandSubtotal(items, "Kristeel");
     const tapariaDisc = tapariaSub * (tapariaDiscount / 100);
     const stanleyDisc = stanleySub * (stanleyDiscount / 100);
     const boschDisc = boschSub * (boschDiscount / 100);
+    const kristeelDisc = kristeelSub * (kristeelDiscount / 100);
     const grandTotal = items.reduce(
-      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount),
+      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
       0,
     );
-    return { tapariaSub, stanleySub, boschSub, tapariaDisc, stanleyDisc, boschDisc, grandTotal };
-  }, [items, tapariaDiscount, stanleyDiscount, boschDiscount]);
+    return { tapariaSub, stanleySub, boschSub, kristeelSub, tapariaDisc, stanleyDisc, boschDisc, kristeelDisc, grandTotal };
+  }, [items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
 
   if (!open) return null;
 
@@ -285,6 +292,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
   const hasBosch = items.some((l) => l.brand === "Bosch");
+  const hasKristeel = items.some((l) => l.brand === "Kristeel");
 
   const handleDownload = () => {
     if (items.length === 0) {
@@ -294,12 +302,14 @@ export default function QuotationModal({ open, onClose }: Props) {
     const tD = staff ? Math.max(0, Math.min(100, tapariaDiscount || 0)) : 0;
     const sD = staff ? Math.max(0, Math.min(100, stanleyDiscount || 0)) : 0;
     const bD = staff ? Math.max(0, Math.min(100, boschDiscount || 0)) : 0;
+    const kD = staff ? Math.max(0, Math.min(100, kristeelDiscount || 0)) : 0;
     printQuotation({
       customer,
       items,
       tapariaDiscount: tD,
       stanleyDiscount: sD,
       boschDiscount: bD,
+      kristeelDiscount: kD,
       firm: FIRMS[firm],
       firmId: firm,
     });
@@ -318,6 +328,7 @@ export default function QuotationModal({ open, onClose }: Props) {
         tapariaDiscount: 0,
         stanleyDiscount: 0,
         boschDiscount: 0,
+        kristeelDiscount: 0,
         firm: FIRMS[firm],
         firmId: firm,
       });
@@ -498,7 +509,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                       <tbody>
                         {items.map((l) => {
                           const pct = staff
-                            ? brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount)
+                            ? brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount)
                             : 0;
                           const lineTotal = l.price * l.qty * (1 - pct / 100);
                           return (
@@ -592,6 +603,24 @@ export default function QuotationModal({ open, onClose }: Props) {
                         )}
                       </>
                     )}
+                    {staff && hasKristeel && (
+                      <>
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                            Kristeel Subtotal
+                          </span>
+                          <span className="tabular-nums">{formatINR(summary.kristeelSub)}</span>
+                        </div>
+                        {kristeelDiscount > 0 && (
+                          <div className="flex items-center justify-between text-sm text-primary">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
+                              Kristeel Discount ({kristeelDiscount}%)
+                            </span>
+                            <span className="tabular-nums">− {formatINR(summary.kristeelDisc)}</span>
+                          </div>
+                        )}
+                      </>
+                    )}
                     <div className="flex items-center justify-between border-t hairline pt-2">
                       <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                         {t("quote_grandTotal")}
@@ -605,7 +634,7 @@ export default function QuotationModal({ open, onClose }: Props) {
               )}
 
               {staff && items.length > 0 && (
-                <div className="mt-4 border hairline-strong bg-surface px-4 py-3 grid gap-3 sm:grid-cols-3">
+                <div className="mt-4 border hairline-strong bg-surface px-4 py-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="flex items-center justify-between gap-3">
                     <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                       Taparia Discount (%)
@@ -650,6 +679,22 @@ export default function QuotationModal({ open, onClose }: Props) {
                       onChange={(e) => {
                         const v = Number(e.target.value);
                         setBoschDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
+                      }}
+                      className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                      Kristeel Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={kristeelDiscount}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setKristeelDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
                       }}
                       className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
                     />
@@ -793,6 +838,7 @@ function printQuotation({
   tapariaDiscount,
   stanleyDiscount,
   boschDiscount,
+  kristeelDiscount,
   firm,
   firmId,
 }: {
@@ -801,6 +847,7 @@ function printQuotation({
   tapariaDiscount: number;
   stanleyDiscount: number;
   boschDiscount: number;
+  kristeelDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
 }) {
@@ -812,16 +859,19 @@ function printQuotation({
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
   const boschSub = brandSubtotal(items, "Bosch");
+  const kristeelSub = brandSubtotal(items, "Kristeel");
   const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
   const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
   const boschDiscAmt = boschSub * (boschDiscount / 100);
+  const kristeelDiscAmt = kristeelSub * (kristeelDiscount / 100);
   const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount),
+    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
     0,
   );
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
   const hasBosch = items.some((l) => l.brand === "Bosch");
+  const hasKristeel = items.some((l) => l.brand === "Kristeel");
 
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, "0");
@@ -837,7 +887,7 @@ function printQuotation({
 
   const rowsHtml = items
     .map((l, i) => {
-      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount);
+      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       return `
       <tr>
@@ -885,7 +935,17 @@ function printQuotation({
       summaryRows.push(
         `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Bosch Discount (${boschDiscount}%)</span><span class="num">− ${formatINR(boschDiscAmt)}</span></div>`,
       );
+  }
+  if (hasKristeel) {
+    summaryRows.push(
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Kristeel Subtotal</span><span class="num">${formatINR(kristeelSub)}</span></div>`,
+    );
+    if (kristeelDiscount > 0) {
+      summaryRows.push(
+        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Kristeel Discount (${kristeelDiscount}%)</span><span class="num">− ${formatINR(kristeelDiscAmt)}</span></div>`,
+      );
     }
+  }
   }
   summaryRows.push(
     `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`,
@@ -978,6 +1038,7 @@ function buildOrderPdfBase64({
   tapariaDiscount,
   stanleyDiscount,
   boschDiscount,
+  kristeelDiscount,
   firm,
   firmId,
 }: {
@@ -986,6 +1047,7 @@ function buildOrderPdfBase64({
   tapariaDiscount: number;
   stanleyDiscount: number;
   boschDiscount: number;
+  kristeelDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
 }): string {
@@ -997,16 +1059,19 @@ function buildOrderPdfBase64({
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
   const boschSub = brandSubtotal(items, "Bosch");
+  const kristeelSub = brandSubtotal(items, "Kristeel");
   const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
   const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
   const boschDiscAmt = boschSub * (boschDiscount / 100);
+  const kristeelDiscAmt = kristeelSub * (kristeelDiscount / 100);
   const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount),
+    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
     0,
   );
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
   const hasBosch = items.some((l) => l.brand === "Bosch");
+  const hasKristeel = items.some((l) => l.brand === "Kristeel");
 
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 40;
@@ -1048,7 +1113,7 @@ function buildOrderPdfBase64({
     startY: y,
     head: [["#", "Brand", "Model", "Description", "HSN Code", "Qty", "Unit Price", "Discount", "Line Total"]],
     body: items.map((l, i) => {
-      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount);
+      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       return [
         String(i + 1),
@@ -1108,7 +1173,17 @@ function buildOrderPdfBase64({
       doc.text(`Bosch Discount (${boschDiscount}%): − ${formatINR(boschDiscAmt)}`, rightX, endY, { align: "right" });
       doc.setTextColor(0);
       endY += 14;
+  }
+  if (hasKristeel) {
+    doc.text(`Kristeel Subtotal: ${formatINR(kristeelSub)}`, rightX, endY, { align: "right" });
+    endY += 14;
+    if (kristeelDiscount > 0) {
+      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+      doc.text(`Kristeel Discount (${kristeelDiscount}%): − ${formatINR(kristeelDiscAmt)}`, rightX, endY, { align: "right" });
+      doc.setTextColor(0);
+      endY += 14;
     }
+  }
   }
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);

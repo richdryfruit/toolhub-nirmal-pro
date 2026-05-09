@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { searchTapariaProducts, type TapariaProduct } from "@/lib/taparia";
 
-export type BrandName = "Taparia" | "Stanley" | "Bosch";
+export type BrandName = "Taparia" | "Stanley" | "Bosch" | "Kristeel";
 
 export interface UnifiedProduct {
   id: string;
@@ -22,7 +22,7 @@ interface StanleyRow {
 }
 
 async function searchBrandProducts(
-  table: "stanley_products" | "bosch_products",
+  table: "stanley_products" | "bosch_products" | "kristeel_products",
   query: string,
   limit = 20,
 ): Promise<StanleyRow[]> {
@@ -44,15 +44,16 @@ async function searchBrandProducts(
   return (data ?? []) as StanleyRow[];
 }
 
-/** Search Taparia + Stanley + Bosch in parallel. Up to `limit` per brand. */
+/** Search Taparia + Stanley + Bosch + Kristeel in parallel. Up to `limit` per brand. */
 export async function searchAllProducts(
   query: string,
   limit = 20,
 ): Promise<UnifiedProduct[]> {
-  const [taparia, stanley, bosch] = await Promise.all([
+  const [taparia, stanley, bosch, kristeel] = await Promise.all([
     searchTapariaProducts(query, limit),
     searchBrandProducts("stanley_products", query, limit),
     searchBrandProducts("bosch_products", query, limit),
+    searchBrandProducts("kristeel_products", query, limit),
   ]);
   const t: UnifiedProduct[] = taparia.map((r: TapariaProduct) => ({
     id: `t-${r.id}`,
@@ -81,5 +82,14 @@ export async function searchAllProducts(
     price: r.price == null ? null : Number(r.price),
     hsn_code: r.hsn_code ?? null,
   }));
-  return [...t, ...s, ...b];
+  const k: UnifiedProduct[] = kristeel.map((r) => ({
+    id: `k-${r.id}`,
+    brand: "Kristeel",
+    model_no: r.model_no,
+    description: r.description,
+    category: null,
+    price: r.price == null ? null : Number(r.price),
+    hsn_code: r.hsn_code ?? null,
+  }));
+  return [...t, ...s, ...b, ...k];
 }
