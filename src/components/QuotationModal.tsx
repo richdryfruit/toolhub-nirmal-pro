@@ -111,6 +111,7 @@ interface SavedQuote {
   tapariaDiscount: number;
   stanleyDiscount: number;
   boschDiscount?: number;
+  kristeelDiscount?: number;
 }
 
 function loadSavedQuote(): SavedQuote | null {
