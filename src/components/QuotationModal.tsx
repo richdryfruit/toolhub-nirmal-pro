@@ -634,7 +634,7 @@ export default function QuotationModal({ open, onClose }: Props) {
               )}
 
               {staff && items.length > 0 && (
-                <div className="mt-4 border hairline-strong bg-surface px-4 py-3 grid gap-3 sm:grid-cols-3">
+                <div className="mt-4 border hairline-strong bg-surface px-4 py-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="flex items-center justify-between gap-3">
                     <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                       Taparia Discount (%)
@@ -679,6 +679,22 @@ export default function QuotationModal({ open, onClose }: Props) {
                       onChange={(e) => {
                         const v = Number(e.target.value);
                         setBoschDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
+                      }}
+                      className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                      Kristeel Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={kristeelDiscount}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setKristeelDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
                       }}
                       className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
                     />
