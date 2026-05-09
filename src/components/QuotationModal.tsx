@@ -1173,7 +1173,17 @@ function buildOrderPdfBase64({
       doc.text(`Bosch Discount (${boschDiscount}%): − ${formatINR(boschDiscAmt)}`, rightX, endY, { align: "right" });
       doc.setTextColor(0);
       endY += 14;
+  }
+  if (hasKristeel) {
+    doc.text(`Kristeel Subtotal: ${formatINR(kristeelSub)}`, rightX, endY, { align: "right" });
+    endY += 14;
+    if (kristeelDiscount > 0) {
+      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+      doc.text(`Kristeel Discount (${kristeelDiscount}%): − ${formatINR(kristeelDiscAmt)}`, rightX, endY, { align: "right" });
+      doc.setTextColor(0);
+      endY += 14;
     }
+  }
   }
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
