@@ -62,15 +62,16 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function brandPct(brand: BrandName, tapariaPct: number, stanleyPct: number, boschPct: number) {
+function brandPct(brand: BrandName, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
   if (brand === "Taparia") return tapariaPct;
   if (brand === "Stanley") return stanleyPct;
   if (brand === "Bosch") return boschPct;
+  if (brand === "Kristeel") return kristeelPct;
   return 0;
 }
 
-function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number) {
-  const pct = brandPct(l.brand, tapariaPct, stanleyPct, boschPct);
+function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+  const pct = brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
   return l.price * l.qty * (1 - pct / 100);
 }
 
@@ -82,6 +83,7 @@ const BRAND_BADGE_CLASS: Record<BrandName, string> = {
   Taparia: "border border-white text-sky-300",
   Stanley: "bg-[#FFD700] text-black border border-[#FFD700]",
   Bosch: "border border-[#003153] text-red-500",
+  Kristeel: "border border-[#2E7D32] text-[#2E7D32]",
 };
 
 function newId() {
