@@ -555,7 +555,10 @@ export default function QuotationModal({ open, onClose }: Props) {
                           return (
                             <tr key={l.id} className="border-t hairline">
                               <td className="px-3 py-2.5 whitespace-nowrap">
-                                <span className={`inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${BRAND_BADGE_CLASS[l.brand]}`}>{l.brand}</span>
+                                <span className={`inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(l.brand)}`}>{l.brand}</span>
+                                {l.source === "custom" && (
+                                  <span className="ml-1 inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 bg-muted text-muted-foreground border border-border">custom</span>
+                                )}
                               </td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
                               <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
