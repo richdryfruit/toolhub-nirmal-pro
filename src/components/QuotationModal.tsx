@@ -1307,6 +1307,7 @@ function buildOrderPdfBase64({
       doc.text(`Bosch Discount (${boschDiscount}%): − ${formatINR(boschDiscAmt)}`, rightX, endY, { align: "right" });
       doc.setTextColor(0);
       endY += 14;
+    }
   }
   if (hasKristeel) {
     doc.text(`Kristeel Subtotal: ${formatINR(kristeelSub)}`, rightX, endY, { align: "right" });
@@ -1317,7 +1318,6 @@ function buildOrderPdfBase64({
       doc.setTextColor(0);
       endY += 14;
     }
-  }
   }
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
