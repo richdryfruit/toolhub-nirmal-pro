@@ -1085,7 +1085,7 @@ function printQuotation({
     `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`,
   );
   summaryRows.push(
-    `<div style="margin-top:8px;font-size:10px;color:#999;font-style:italic;">* GST applicable as per item HSN code.</div>`,
+    `<div style="margin-top:8px;font-size:12px;color:#999;font-style:italic;font-weight:bold;">* Additional GST rates applicable depending on individual item</div>`,
   );
 
   const html = `<!doctype html>
