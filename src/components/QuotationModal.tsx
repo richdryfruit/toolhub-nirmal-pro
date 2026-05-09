@@ -202,12 +202,12 @@ export default function QuotationModal({ open, onClose }: Props) {
   useEffect(() => {
     if (!open || !hydrated.current) return;
     try {
-      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount };
+      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount };
       window.localStorage.setItem(LS_KEY, JSON.stringify(payload));
     } catch {
       /* ignore */
     }
-  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount]);
+  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
 
   useEffect(() => {
     let cancelled = false;
