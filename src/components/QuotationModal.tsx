@@ -1069,6 +1069,7 @@ function printQuotation({
       summaryRows.push(
         `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Bosch Discount (${boschDiscount}%)</span><span class="num">− ${formatINR(boschDiscAmt)}</span></div>`,
       );
+    }
   }
   if (hasKristeel) {
     summaryRows.push(
@@ -1079,7 +1080,6 @@ function printQuotation({
         `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Kristeel Discount (${kristeelDiscount}%)</span><span class="num">− ${formatINR(kristeelDiscAmt)}</span></div>`,
       );
     }
-  }
   }
   summaryRows.push(
     `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`,
