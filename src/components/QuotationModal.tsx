@@ -292,6 +292,7 @@ export default function QuotationModal({ open, onClose }: Props) {
   const hasTaparia = items.some((l) => l.brand === "Taparia");
   const hasStanley = items.some((l) => l.brand === "Stanley");
   const hasBosch = items.some((l) => l.brand === "Bosch");
+  const hasKristeel = items.some((l) => l.brand === "Kristeel");
 
   const handleDownload = () => {
     if (items.length === 0) {
@@ -301,12 +302,14 @@ export default function QuotationModal({ open, onClose }: Props) {
     const tD = staff ? Math.max(0, Math.min(100, tapariaDiscount || 0)) : 0;
     const sD = staff ? Math.max(0, Math.min(100, stanleyDiscount || 0)) : 0;
     const bD = staff ? Math.max(0, Math.min(100, boschDiscount || 0)) : 0;
+    const kD = staff ? Math.max(0, Math.min(100, kristeelDiscount || 0)) : 0;
     printQuotation({
       customer,
       items,
       tapariaDiscount: tD,
       stanleyDiscount: sD,
       boschDiscount: bD,
+      kristeelDiscount: kD,
       firm: FIRMS[firm],
       firmId: firm,
     });
@@ -325,6 +328,7 @@ export default function QuotationModal({ open, onClose }: Props) {
         tapariaDiscount: 0,
         stanleyDiscount: 0,
         boschDiscount: 0,
+        kristeelDiscount: 0,
         firm: FIRMS[firm],
         firmId: firm,
       });
