@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Nirmal Enterprises — India's Trusted Distributor of Professional Tools" },
+      { title: "Nirmal Enterprises — India's Trusted Distributor of Engineering Tools" },
       {
         name: "description",
         content:
