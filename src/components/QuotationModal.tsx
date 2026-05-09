@@ -198,6 +198,11 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [placing, setPlacing] = useState(false);
   const hydrated = useRef(false);
 
+  // Custom-product form state
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
+  const [customError, setCustomError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
