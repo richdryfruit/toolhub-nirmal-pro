@@ -225,6 +225,36 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
   const [customError, setCustomError] = useState<string | null>(null);
 
+  // Quote History dropdown
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRows, setHistoryRows] = useState<QuoteHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  const loadHistory = async () => {
+    setHistoryLoading(true);
+    try {
+      const { data } = await supabase
+        .from("quote_history")
+        .select("id, company_name, firm, mode, created_at")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      const seen = new Set<string>();
+      const unique: QuoteHistoryRow[] = [];
+      for (const r of (data || []) as QuoteHistoryRow[]) {
+        const key = r.company_name.trim().toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(r);
+        if (unique.length >= 50) break;
+      }
+      setHistoryRows(unique);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
