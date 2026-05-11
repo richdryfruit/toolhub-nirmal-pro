@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Search, Trash2, Phone, MessageCircle, Mail, FileText, ArrowRight, Loader2, ShoppingCart } from "lucide-react";
+import { X, Search, Trash2, Phone, MessageCircle, Mail, FileText, ArrowRight, Loader2, ShoppingCart, History } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -177,6 +177,28 @@ export function requestRestoreLastQuote() {
   _restoreRequested = true;
 }
 
+interface QuoteHistoryRow {
+  id: string;
+  company_name: string;
+  firm: string;
+  mode: string;
+  created_at: string;
+}
+
+async function logQuoteHistory(companyName: string, firmId: FirmId, staff: boolean) {
+  const name = companyName.trim();
+  if (!name) return;
+  try {
+    await supabase.from("quote_history").insert({
+      company_name: name,
+      firm: firmId === "techno" ? "Techno" : "Nirmal",
+      mode: staff ? "staff" : "client",
+    });
+  } catch (e) {
+    console.error("logQuoteHistory failed", e);
+  }
+}
+
 export default function QuotationModal({ open, onClose }: Props) {
   const t = useT();
   const staff = useStaffMode();
@@ -202,6 +224,36 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [customOpen, setCustomOpen] = useState(false);
   const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
   const [customError, setCustomError] = useState<string | null>(null);
+
+  // Quote History dropdown
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRows, setHistoryRows] = useState<QuoteHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  const loadHistory = async () => {
+    setHistoryLoading(true);
+    try {
+      const { data } = await supabase
+        .from("quote_history")
+        .select("id, company_name, firm, mode, created_at")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      const seen = new Set<string>();
+      const unique: QuoteHistoryRow[] = [];
+      for (const r of (data || []) as QuoteHistoryRow[]) {
+        const key = r.company_name.trim().toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(r);
+        if (unique.length >= 50) break;
+      }
+      setHistoryRows(unique);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -385,6 +437,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       firm: FIRMS[firm],
       firmId: firm,
     });
+    logQuoteHistory(customer.company, firm, staff);
   };
 
   const handlePlaceOrder = async () => {
@@ -425,6 +478,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       });
       if (error || !data?.success) throw new Error(error?.message || data?.error || "Send failed");
       sonnerToast.success("Order placed successfully! We will contact you shortly.");
+      logQuoteHistory(customer.company, firm, staff);
     } catch (err) {
       console.error("Place order failed:", err);
       sonnerToast.error("Failed to send order. Please try WhatsApp or call us.");
@@ -499,6 +553,47 @@ export default function QuotationModal({ open, onClose }: Props) {
                   onChange={(v) => setCustomer({ company: v })}
                   error={errors.company}
                 />
+                <div className="relative -mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !historyOpen;
+                      setHistoryOpen(next);
+                      if (next && historyRows.length === 0) loadHistory();
+                    }}
+                    className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <History size={12} /> Quote History
+                  </button>
+                  {historyOpen && (
+                    <div className="absolute z-10 mt-2 left-0 right-0 sm:right-auto sm:w-[480px] max-h-72 overflow-y-auto bg-background border hairline-strong shadow-card">
+                      {historyLoading ? (
+                        <div className="px-4 py-3 text-xs text-muted-foreground">Loading…</div>
+                      ) : historyRows.length === 0 ? (
+                        <div className="px-4 py-3 text-xs text-muted-foreground">No history yet.</div>
+                      ) : (
+                        <ul className="divide-y hairline">
+                          {historyRows.map((r) => (
+                            <li
+                              key={r.id}
+                              onClick={() => {
+                                setCustomer({ company: r.company_name });
+                                setHistoryOpen(false);
+                              }}
+                              className="grid grid-cols-[1fr_auto_auto] gap-3 items-center px-3 py-2 text-xs hover:bg-surface cursor-pointer"
+                            >
+                              <span className="truncate font-medium">{r.company_name}</span>
+                              <span className="text-muted-foreground tabular-nums">
+                                {new Date(r.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                              </span>
+                              <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">{r.firm}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </div>
                 <p className="text-xs text-muted-foreground">
                   {t("quote_useDetailsNote")}
                 </p>

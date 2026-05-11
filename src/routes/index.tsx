@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
+import { OfferBanner } from "@/components/OfferBanner";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { hasSavedQuote, requestRestoreLastQuote } from "@/components/QuotationModal";
@@ -46,6 +47,8 @@ function HomePage() {
         <div className="absolute inset-0 grid-overlay opacity-60" />
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary to-transparent opacity-40" />
         <div className="relative ne-container py-20 md:py-32">
+          <div className="flex flex-col lg:flex-row lg:items-start gap-10 lg:gap-12">
+            <div className="flex-1 min-w-0">
           <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-3">
             <span className="h-px w-8 bg-primary" />
             {t("hero_eyebrow")}
@@ -105,6 +108,11 @@ function HomePage() {
           {/* Live Taparia price-list search results — appears as user types */}
           <div className="max-w-4xl">
             <TapariaPriceResults query={q} />
+          </div>
+            </div>
+            <div className="lg:pt-2 self-center lg:self-start">
+              <OfferBanner />
+            </div>
           </div>
         </div>
       </section>
