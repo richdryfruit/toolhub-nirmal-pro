@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Search, Trash2, Phone, MessageCircle, Mail, FileText, ArrowRight, Loader2, ShoppingCart } from "lucide-react";
+import { X, Search, Trash2, Phone, MessageCircle, Mail, FileText, ArrowRight, Loader2, ShoppingCart, History } from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
