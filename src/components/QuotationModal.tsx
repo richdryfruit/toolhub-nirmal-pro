@@ -437,6 +437,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       firm: FIRMS[firm],
       firmId: firm,
     });
+    logQuoteHistory(customer.company, firm, staff);
   };
 
   const handlePlaceOrder = async () => {
