@@ -49,7 +49,7 @@ function HomePage() {
         <div className="relative ne-container py-20 md:py-32">
           <div className="flex flex-col lg:flex-row lg:items-start gap-10 lg:gap-12">
             <div className="flex-1 min-w-0">
-          {/* eslint-disable-next-line @typescript-eslint/no-empty-function */}
+          <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-3">
             <span className="h-px w-8 bg-primary" />
             {t("hero_eyebrow")}
           </div>
