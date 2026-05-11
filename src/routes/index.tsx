@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
+import { OfferBanner } from "@/components/OfferBanner";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { hasSavedQuote, requestRestoreLastQuote } from "@/components/QuotationModal";
