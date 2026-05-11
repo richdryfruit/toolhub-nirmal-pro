@@ -109,6 +109,11 @@ function HomePage() {
           <div className="max-w-4xl">
             <TapariaPriceResults query={q} />
           </div>
+            </div>
+            <div className="lg:pt-2 self-center lg:self-start">
+              <OfferBanner />
+            </div>
+          </div>
         </div>
       </section>
 
