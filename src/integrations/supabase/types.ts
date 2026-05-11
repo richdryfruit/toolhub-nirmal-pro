@@ -143,6 +143,48 @@ export type Database = {
         }
         Relationships: []
       }
+      quote_history: {
+        Row: {
+          company_name: string
+          created_at: string
+          firm: string
+          id: string
+          mode: string
+        }
+        Insert: {
+          company_name: string
+          created_at?: string
+          firm: string
+          id?: string
+          mode: string
+        }
+        Update: {
+          company_name?: string
+          created_at?: string
+          firm?: string
+          id?: string
+          mode?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       stanley_products: {
         Row: {
           brand: string
