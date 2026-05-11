@@ -177,6 +177,28 @@ export function requestRestoreLastQuote() {
   _restoreRequested = true;
 }
 
+interface QuoteHistoryRow {
+  id: string;
+  company_name: string;
+  firm: string;
+  mode: string;
+  created_at: string;
+}
+
+async function logQuoteHistory(companyName: string, firmId: FirmId, staff: boolean) {
+  const name = companyName.trim();
+  if (!name) return;
+  try {
+    await supabase.from("quote_history").insert({
+      company_name: name,
+      firm: firmId === "techno" ? "Techno" : "Nirmal",
+      mode: staff ? "staff" : "client",
+    });
+  } catch (e) {
+    console.error("logQuoteHistory failed", e);
+  }
+}
+
 export default function QuotationModal({ open, onClose }: Props) {
   const t = useT();
   const staff = useStaffMode();
