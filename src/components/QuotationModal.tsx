@@ -1263,7 +1263,7 @@ function printQuotation({
   .cust { display:grid; grid-template-columns:1fr 1fr; gap:6px 24px; font-size:13px; }
   .cust div span { color:#666; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; display:block; }
   table { width:100%; border-collapse:collapse; margin-top:8px; font-size:10px; }
-  th, td { padding:7px 9px; border-bottom:1px solid #e5e5e5; text-align:left; vertical-align:top; }
+  th, td { padding:5px 6px; border-bottom:1px solid #e5e5e5; text-align:left; vertical-align:top; }
   th { background:#f6f6f6; font-size:10px; text-transform:uppercase; letter-spacing:0.15em; color:#444; }
   .num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; }
