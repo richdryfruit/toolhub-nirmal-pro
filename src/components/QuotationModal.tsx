@@ -30,6 +30,8 @@ interface LineItem {
   qty: number;
   /** Marks manually-added (not-from-DB) items. Hidden in PDFs. */
   source?: "custom";
+  /** Per-item override (used by custom items). When set, takes precedence over brand discount. */
+  customDiscount?: number;
 }
 
 const KNOWN_BRANDS: BrandName[] = ["Taparia", "Stanley", "Bosch", "Kristeel"];
@@ -101,9 +103,28 @@ function brandPct(brand: string, tapariaPct: number, stanleyPct: number, boschPc
   return 0;
 }
 
+function effectiveDiscountPct(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+  if (l.source === "custom" && typeof l.customDiscount === "number") {
+    return Math.max(0, Math.min(100, l.customDiscount));
+  }
+  return brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
+}
+
 function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
-  const pct = brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
+  const pct = effectiveDiscountPct(l, tapariaPct, stanleyPct, boschPct, kristeelPct);
   return l.price * l.qty * (1 - pct / 100);
+}
+
+/** GST rate (% total) for a given line. Taparia OC/BGP/BGPT = 5%, otherwise 18%. */
+function gstRateFor(brand: string, model_no: string): number {
+  const c = KNOWN_BRANDS.includes(brand as BrandName) ? (brand as BrandName) : canonicalBrand(brand);
+  const m = (model_no || "").trim().toUpperCase();
+  if (c === "Taparia") {
+    if (m.startsWith("OC")) return 5;
+    if (m.startsWith("BGPT") || m.startsWith("BGP")) return 5;
+    return 18;
+  }
+  return 18;
 }
 
 function brandSubtotal(items: LineItem[], brand: BrandName) {
@@ -222,7 +243,7 @@ export default function QuotationModal({ open, onClose }: Props) {
 
   // Custom-product form state
   const [customOpen, setCustomOpen] = useState(false);
-  const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
+  const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "", discount: "0" });
   const [customError, setCustomError] = useState<string | null>(null);
 
   // Quote History dropdown
@@ -337,7 +358,19 @@ export default function QuotationModal({ open, onClose }: Props) {
       (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
       0,
     );
-    return { tapariaSub, stanleySub, boschSub, kristeelSub, tapariaDisc, stanleyDisc, boschDisc, kristeelDisc, grandTotal };
+    // GST aggregation
+    let sub5 = 0, gst5 = 0, sub18 = 0, gst18 = 0;
+    for (const l of items) {
+      const lineTotal = lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const rate = gstRateFor(l.brand, l.model_no);
+      const gstAmt = lineTotal * (rate / 100);
+      if (rate === 5) { sub5 += lineTotal; gst5 += gstAmt; }
+      else { sub18 += lineTotal; gst18 += gstAmt; }
+    }
+    const totalGst = gst5 + gst18;
+    const grandTotalIncl = grandTotal + totalGst;
+    const mixed = sub5 > 0 && sub18 > 0;
+    return { tapariaSub, stanleySub, boschSub, kristeelSub, tapariaDisc, stanleyDisc, boschDisc, kristeelDisc, grandTotal, sub5, gst5, sub18, gst18, totalGst, grandTotalIncl, mixed };
   }, [items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
 
   if (!open) return null;
@@ -398,6 +431,8 @@ export default function QuotationModal({ open, onClose }: Props) {
     }
     const canonical = canonicalBrand(brandRaw);
     const finalBrand = canonical ?? brandRaw;
+    const discRaw = Number(customForm.discount);
+    const customDiscount = staff && Number.isFinite(discRaw) ? Math.max(0, Math.min(100, discRaw)) : 0;
     const newItem: LineItem = {
       id: newId(),
       brand: finalBrand,
@@ -407,9 +442,10 @@ export default function QuotationModal({ open, onClose }: Props) {
       price: priceNum,
       qty: 1,
       source: "custom",
+      customDiscount,
     };
     setItems((prev) => [newItem, ...prev]);
-    setCustomForm({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
+    setCustomForm({ brand: "", model_no: "", description: "", hsn_code: "", price: "", discount: "0" });
     setCustomError(null);
   };
 
@@ -457,15 +493,25 @@ export default function QuotationModal({ open, onClose }: Props) {
         firm: FIRMS[firm],
         firmId: firm,
       });
-      const orderItems = items.map((l) => ({
-        brand: l.brand,
-        modelNo: l.model_no,
-        description: l.description,
-        qty: l.qty,
-        unitPrice: l.price,
-        lineTotal: l.price * l.qty,
-      }));
+      const orderItems = items.map((l) => {
+        const lineTotal = l.price * l.qty;
+        const gstPct = gstRateFor(l.brand, l.model_no);
+        const gstAmt = lineTotal * (gstPct / 100);
+        return {
+          brand: l.brand,
+          modelNo: l.model_no,
+          description: l.description,
+          qty: l.qty,
+          unitPrice: l.price,
+          lineTotal,
+          gstRate: gstPct,
+          gstAmount: gstAmt,
+          totalInclGst: lineTotal + gstAmt,
+        };
+      });
       const grandTotal = items.reduce((s, l) => s + l.price * l.qty, 0);
+      const totalGst = orderItems.reduce((s, i) => s + i.gstAmount, 0);
+      const grandTotalIncl = grandTotal + totalGst;
       const { data, error } = await supabase.functions.invoke("send-order-email", {
         body: {
           customerEmail: "",
@@ -473,6 +519,8 @@ export default function QuotationModal({ open, onClose }: Props) {
           selectedFirm: FIRMS[firm].name,
           orderItems,
           grandTotal,
+          totalGst,
+          grandTotalIncl,
           pdfBase64,
         },
       });
@@ -696,6 +744,18 @@ export default function QuotationModal({ open, onClose }: Props) {
                         placeholder="Unit Price ₹"
                         className="ne-qty-input bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
                       />
+                      {staff && (
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          max={100}
+                          value={customForm.discount}
+                          onChange={(e) => setCustomForm((f) => ({ ...f, discount: e.target.value }))}
+                          placeholder="Discount %"
+                          className="ne-qty-input w-20 bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
+                        />
+                      )}
                       <button
                         type="button"
                         onClick={addCustomItem}
@@ -718,7 +778,7 @@ export default function QuotationModal({ open, onClose }: Props) {
               ) : (
                 <div className="border hairline-strong">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm min-w-[760px]">
+                    <table className="w-full text-sm min-w-[900px]">
                       <thead>
                         <tr className="bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                           <th className="text-left px-3 py-2.5">Brand</th>
@@ -729,15 +789,21 @@ export default function QuotationModal({ open, onClose }: Props) {
                           <th className="text-right px-3 py-2.5">{t("quote_th_qty")}</th>
                           <th className="text-right px-3 py-2.5">Discount</th>
                           <th className="text-right px-3 py-2.5">{t("quote_th_lineTotal")}</th>
+                          <th className="text-right px-3 py-2.5">GST %</th>
+                          <th className="text-right px-3 py-2.5">GST ₹</th>
+                          <th className="text-right px-3 py-2.5">Total incl. GST</th>
                           <th className="px-2 py-2.5"></th>
                         </tr>
                       </thead>
                       <tbody>
                         {items.map((l) => {
                           const pct = staff
-                            ? brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount)
-                            : 0;
+                            ? effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount)
+                            : (l.source === "custom" ? (l.customDiscount ?? 0) : 0);
                           const lineTotal = l.price * l.qty * (1 - pct / 100);
+                          const gstPct = gstRateFor(l.brand, l.model_no);
+                          const gstAmt = lineTotal * (gstPct / 100);
+                          const totalIncl = lineTotal + gstAmt;
                           return (
                             <tr key={l.id} className="border-t hairline">
                               <td className="px-3 py-2.5 whitespace-nowrap">
@@ -762,6 +828,9 @@ export default function QuotationModal({ open, onClose }: Props) {
                               </td>
                               <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{pct}%</td>
                               <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{formatINR(lineTotal)}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{gstPct}%</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{formatINR(gstAmt)}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{formatINR(totalIncl)}</td>
                               <td className="px-2 py-2.5 text-right">
                                 <button
                                   onClick={() => removeItem(l.id)}
@@ -850,12 +919,36 @@ export default function QuotationModal({ open, onClose }: Props) {
                         )}
                       </>
                     )}
+                    <div className="flex items-center justify-between border-t hairline pt-2 text-sm">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                        Subtotal (before GST)
+                      </span>
+                      <span className="tabular-nums">{formatINR(summary.grandTotal)}</span>
+                    </div>
+                    {summary.mixed ? (
+                      <>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">Items @ 5% GST</span>
+                          <span className="tabular-nums">{formatINR(summary.sub5)} · GST {formatINR(summary.gst5)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">Items @ 18% GST</span>
+                          <span className="tabular-nums">{formatINR(summary.sub18)} · GST {formatINR(summary.gst18)}</span>
+                        </div>
+                      </>
+                    ) : null}
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                        Total GST
+                      </span>
+                      <span className="tabular-nums">{formatINR(summary.totalGst)}</span>
+                    </div>
                     <div className="flex items-center justify-between border-t hairline pt-2">
                       <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                        {t("quote_grandTotal")}
+                        Grand Total incl. GST
                       </span>
                       <span className="font-display text-xl font-bold tabular-nums">
-                        {formatINR(summary.grandTotal)}
+                        {formatINR(summary.grandTotalIncl)}
                       </span>
                     </div>
                   </div>
@@ -1114,73 +1207,57 @@ function printQuotation({
     .replace(/^_+|_+$/g, "") || "customer";
   const fileTitle = `quotation_${safeCompany}_${dateStamp}`;
 
+  let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
   const rowsHtml = items
     .map((l, i) => {
-      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
+      const gstPct = gstRateFor(l.brand, l.model_no);
+      const gstAmt = lineTotal * (gstPct / 100);
+      const totalIncl = lineTotal + gstAmt;
+      if (gstPct === 5) { pdfSub5 += lineTotal; pdfGst5 += gstAmt; }
+      else { pdfSub18 += lineTotal; pdfGst18 += gstAmt; }
       return `
       <tr>
         <td>${i + 1}</td>
-        <td>${escapeHtml(l.brand)}</td>
         <td class="mono">${escapeHtml(l.model_no)}</td>
         <td>${escapeHtml(l.description)}</td>
         <td class="mono">${escapeHtml(l.hsn_code || "-")}</td>
+        <td>${escapeHtml(l.brand)}</td>
         <td class="num">${l.qty}</td>
         <td class="num">${formatINR(l.price)}</td>
         <td class="num">${pct}%</td>
         <td class="num">${formatINR(lineTotal)}</td>
+        <td class="num">${gstPct}%</td>
+        <td class="num">${formatINR(gstAmt)}</td>
+        <td class="num">${formatINR(totalIncl)}</td>
       </tr>`;
     })
     .join("");
 
+  const totalGstPdf = pdfGst5 + pdfGst18;
+  const grandTotalIncl = grandTotal + totalGstPdf;
+  const mixedPdf = pdfSub5 > 0 && pdfSub18 > 0;
+
   const addressHtml = firm.addressLines.map((l) => escapeHtml(l)).join("<br/>");
 
   const summaryRows: string[] = [];
-  if (hasTaparia) {
+  summaryRows.push(
+    `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Subtotal (before GST)</span><span class="num">${formatINR(grandTotal)}</span></div>`,
+  );
+  if (mixedPdf) {
     summaryRows.push(
-      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Taparia Subtotal</span><span class="num">${formatINR(tapariaSub)}</span></div>`,
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:12px;color:#555;"><span>5% GST on ${formatINR(pdfSub5)}</span><span class="num">${formatINR(pdfGst5)}</span></div>`,
     );
-    if (tapariaDiscount > 0) {
-      summaryRows.push(
-        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Taparia Discount (${tapariaDiscount}%)</span><span class="num">− ${formatINR(tapariaDiscAmt)}</span></div>`,
-      );
-    }
-  }
-  if (hasStanley) {
     summaryRows.push(
-      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Stanley Subtotal</span><span class="num">${formatINR(stanleySub)}</span></div>`,
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:12px;color:#555;"><span>18% GST on ${formatINR(pdfSub18)}</span><span class="num">${formatINR(pdfGst18)}</span></div>`,
     );
-    if (stanleyDiscount > 0) {
-      summaryRows.push(
-        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Stanley Discount (${stanleyDiscount}%)</span><span class="num">− ${formatINR(stanleyDiscAmt)}</span></div>`,
-      );
-    }
-  }
-  if (hasBosch) {
-    summaryRows.push(
-      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Bosch Subtotal</span><span class="num">${formatINR(boschSub)}</span></div>`,
-    );
-    if (boschDiscount > 0) {
-      summaryRows.push(
-        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Bosch Discount (${boschDiscount}%)</span><span class="num">− ${formatINR(boschDiscAmt)}</span></div>`,
-      );
-    }
-  }
-  if (hasKristeel) {
-    summaryRows.push(
-      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Kristeel Subtotal</span><span class="num">${formatINR(kristeelSub)}</span></div>`,
-    );
-    if (kristeelDiscount > 0) {
-      summaryRows.push(
-        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Kristeel Discount (${kristeelDiscount}%)</span><span class="num">− ${formatINR(kristeelDiscAmt)}</span></div>`,
-      );
-    }
   }
   summaryRows.push(
-    `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`,
+    `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Total GST</span><span class="num">${formatINR(totalGstPdf)}</span></div>`,
   );
   summaryRows.push(
-    `<div style="margin-top:8px;font-size:12px;color:#999;font-style:italic;font-weight:bold;">* Additional GST rates applicable depending on individual item</div>`,
+    `<div class="grand"><span>Grand Total (incl. GST)</span><span class="num">${formatINR(grandTotalIncl)}</span></div>`,
   );
 
   const html = `<!doctype html>
@@ -1197,8 +1274,8 @@ function printQuotation({
   h2 { font-size:11px; letter-spacing:0.25em; text-transform:uppercase; color:#666; margin:24px 0 8px; }
   .cust { display:grid; grid-template-columns:1fr 1fr; gap:6px 24px; font-size:13px; }
   .cust div span { color:#666; font-size:11px; text-transform:uppercase; letter-spacing:0.15em; display:block; }
-  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }
-  th, td { padding:7px 9px; border-bottom:1px solid #e5e5e5; text-align:left; vertical-align:top; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:10px; }
+  th, td { padding:5px 6px; border-bottom:1px solid #e5e5e5; text-align:left; vertical-align:top; }
   th { background:#f6f6f6; font-size:10px; text-transform:uppercase; letter-spacing:0.15em; color:#444; }
   .num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; }
@@ -1233,8 +1310,8 @@ function printQuotation({
   <h2>Items</h2>
   <table>
     <thead><tr>
-      <th>#</th><th>Brand</th><th>Model</th><th>Description</th><th>HSN Code</th>
-      <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Discount</th><th class="num">Line Total</th>
+      <th>#</th><th>Model</th><th>Description</th><th>HSN Code</th><th>Brand</th>
+      <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Discount %</th><th class="num">Discounted Price</th><th class="num">GST %</th><th class="num">GST Amount</th><th class="num">Total incl. GST</th>
     </tr></thead>
     <tbody>
       ${rowsHtml}
@@ -1352,31 +1429,43 @@ function buildOrderPdfBase64({
   doc.text(`Company: ${customer.company}`, 40, y + 14);
   y += 36;
 
+  let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
   autoTable(doc, {
     startY: y,
-    head: [["#", "Brand", "Model", "Description", "HSN Code", "Qty", "Unit Price", "Discount", "Line Total"]],
+    head: [["#", "Model", "Description", "HSN Code", "Brand", "Qty", "Unit Price", "Disc %", "Disc. Price", "GST %", "GST ₹", "Total incl. GST"]],
     body: items.map((l, i) => {
-      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
+      const gstPct = gstRateFor(l.brand, l.model_no);
+      const gstAmt = lineTotal * (gstPct / 100);
+      const totalIncl = lineTotal + gstAmt;
+      if (gstPct === 5) { pdfSub5 += lineTotal; pdfGst5 += gstAmt; }
+      else { pdfSub18 += lineTotal; pdfGst18 += gstAmt; }
       return [
         String(i + 1),
-        l.brand,
         l.model_no,
         l.description,
         l.hsn_code || "-",
+        l.brand,
         String(l.qty),
         formatINR(l.price),
         `${pct}%`,
         formatINR(lineTotal),
+        `${gstPct}%`,
+        formatINR(gstAmt),
+        formatINR(totalIncl),
       ];
     }),
-    styles: { fontSize: 9, cellPadding: 5 },
-    headStyles: { fillColor: accentRgb, textColor: 255 },
+    styles: { fontSize: 7, cellPadding: 3 },
+    headStyles: { fillColor: accentRgb, textColor: 255, fontSize: 7 },
     columnStyles: {
       5: { halign: "right" },
       6: { halign: "right" },
       7: { halign: "right" },
       8: { halign: "right" },
+      9: { halign: "right" },
+      10: { halign: "right" },
+      11: { halign: "right" },
     },
     margin: { left: 40, right: 40 },
   });
@@ -1384,60 +1473,31 @@ function buildOrderPdfBase64({
   // @ts-ignore
   let endY = (doc as any).lastAutoTable.finalY + 16;
   const rightX = pageWidth - 40;
+  const totalGstPdf = pdfGst5 + pdfGst18;
+  const grandTotalIncl = grandTotal + totalGstPdf;
+  const mixedPdf = pdfSub5 > 0 && pdfSub18 > 0;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(0);
-  if (hasTaparia) {
-    doc.text(`Taparia Subtotal: ${formatINR(tapariaSub)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    if (tapariaDiscount > 0) {
-      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-      doc.text(`Taparia Discount (${tapariaDiscount}%): − ${formatINR(tapariaDiscAmt)}`, rightX, endY, { align: "right" });
-      doc.setTextColor(0);
-      endY += 14;
-    }
+  doc.text(`Subtotal (before GST): ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+  endY += 14;
+  if (mixedPdf) {
+    doc.setFontSize(9);
+    doc.setTextColor(85);
+    doc.text(`5% GST on ${formatINR(pdfSub5)}: ${formatINR(pdfGst5)}`, rightX, endY, { align: "right" });
+    endY += 12;
+    doc.text(`18% GST on ${formatINR(pdfSub18)}: ${formatINR(pdfGst18)}`, rightX, endY, { align: "right" });
+    endY += 12;
+    doc.setFontSize(10);
+    doc.setTextColor(0);
   }
-  if (hasStanley) {
-    doc.text(`Stanley Subtotal: ${formatINR(stanleySub)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    if (stanleyDiscount > 0) {
-      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-      doc.text(`Stanley Discount (${stanleyDiscount}%): − ${formatINR(stanleyDiscAmt)}`, rightX, endY, { align: "right" });
-      doc.setTextColor(0);
-      endY += 14;
-    }
-  }
-  if (hasBosch) {
-    doc.text(`Bosch Subtotal: ${formatINR(boschSub)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    if (boschDiscount > 0) {
-      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-      doc.text(`Bosch Discount (${boschDiscount}%): − ${formatINR(boschDiscAmt)}`, rightX, endY, { align: "right" });
-      doc.setTextColor(0);
-      endY += 14;
-    }
-  }
-  if (hasKristeel) {
-    doc.text(`Kristeel Subtotal: ${formatINR(kristeelSub)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    if (kristeelDiscount > 0) {
-      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-      doc.text(`Kristeel Discount (${kristeelDiscount}%): − ${formatINR(kristeelDiscAmt)}`, rightX, endY, { align: "right" });
-      doc.setTextColor(0);
-      endY += 14;
-    }
-  }
+  doc.text(`Total GST: ${formatINR(totalGstPdf)}`, rightX, endY, { align: "right" });
+  endY += 14;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text(`Grand Total: ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+  doc.text(`Grand Total (incl. GST): ${formatINR(grandTotalIncl)}`, rightX, endY, { align: "right" });
   endY += 14;
-
-  doc.setFont("helvetica", "bolditalic");
-  doc.setFontSize(10);
-  doc.setTextColor(150);
-  doc.text("* Additional GST rates applicable depending on individual item", rightX, endY, { align: "right" });
-  doc.setTextColor(0);
 
   endY += 30;
   doc.setFont("helvetica", "normal");
