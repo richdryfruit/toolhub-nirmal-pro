@@ -493,15 +493,25 @@ export default function QuotationModal({ open, onClose }: Props) {
         firm: FIRMS[firm],
         firmId: firm,
       });
-      const orderItems = items.map((l) => ({
-        brand: l.brand,
-        modelNo: l.model_no,
-        description: l.description,
-        qty: l.qty,
-        unitPrice: l.price,
-        lineTotal: l.price * l.qty,
-      }));
+      const orderItems = items.map((l) => {
+        const lineTotal = l.price * l.qty;
+        const gstPct = gstRateFor(l.brand, l.model_no);
+        const gstAmt = lineTotal * (gstPct / 100);
+        return {
+          brand: l.brand,
+          modelNo: l.model_no,
+          description: l.description,
+          qty: l.qty,
+          unitPrice: l.price,
+          lineTotal,
+          gstRate: gstPct,
+          gstAmount: gstAmt,
+          totalInclGst: lineTotal + gstAmt,
+        };
+      });
       const grandTotal = items.reduce((s, l) => s + l.price * l.qty, 0);
+      const totalGst = orderItems.reduce((s, i) => s + i.gstAmount, 0);
+      const grandTotalIncl = grandTotal + totalGst;
       const { data, error } = await supabase.functions.invoke("send-order-email", {
         body: {
           customerEmail: "",
@@ -509,6 +519,8 @@ export default function QuotationModal({ open, onClose }: Props) {
           selectedFirm: FIRMS[firm].name,
           orderItems,
           grandTotal,
+          totalGst,
+          grandTotalIncl,
           pdfBase64,
         },
       });
