@@ -12,6 +12,9 @@ interface OrderItem {
   qty: number;
   unitPrice: number;
   lineTotal: number;
+  gstRate?: number;
+  gstAmount?: number;
+  totalInclGst?: number;
 }
 
 interface Payload {
@@ -21,6 +24,8 @@ interface Payload {
   orderItems: OrderItem[];
   grandTotal: number;
   discountedTotal?: number;
+  totalGst?: number;
+  grandTotalIncl?: number;
   pdfBase64: string;
 }
 
