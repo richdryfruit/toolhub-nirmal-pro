@@ -1417,31 +1417,43 @@ function buildOrderPdfBase64({
   doc.text(`Company: ${customer.company}`, 40, y + 14);
   y += 36;
 
+  let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
   autoTable(doc, {
     startY: y,
-    head: [["#", "Brand", "Model", "Description", "HSN Code", "Qty", "Unit Price", "Discount", "Line Total"]],
+    head: [["#", "Model", "Description", "HSN Code", "Brand", "Qty", "Unit Price", "Disc %", "Disc. Price", "GST %", "GST ₹", "Total incl. GST"]],
     body: items.map((l, i) => {
-      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
+      const gstPct = gstRateFor(l.brand, l.model_no);
+      const gstAmt = lineTotal * (gstPct / 100);
+      const totalIncl = lineTotal + gstAmt;
+      if (gstPct === 5) { pdfSub5 += lineTotal; pdfGst5 += gstAmt; }
+      else { pdfSub18 += lineTotal; pdfGst18 += gstAmt; }
       return [
         String(i + 1),
-        l.brand,
         l.model_no,
         l.description,
         l.hsn_code || "-",
+        l.brand,
         String(l.qty),
         formatINR(l.price),
         `${pct}%`,
         formatINR(lineTotal),
+        `${gstPct}%`,
+        formatINR(gstAmt),
+        formatINR(totalIncl),
       ];
     }),
-    styles: { fontSize: 9, cellPadding: 5 },
-    headStyles: { fillColor: accentRgb, textColor: 255 },
+    styles: { fontSize: 7, cellPadding: 3 },
+    headStyles: { fillColor: accentRgb, textColor: 255, fontSize: 7 },
     columnStyles: {
       5: { halign: "right" },
       6: { halign: "right" },
       7: { halign: "right" },
       8: { halign: "right" },
+      9: { halign: "right" },
+      10: { halign: "right" },
+      11: { halign: "right" },
     },
     margin: { left: 40, right: 40 },
   });
@@ -1449,60 +1461,31 @@ function buildOrderPdfBase64({
   // @ts-ignore
   let endY = (doc as any).lastAutoTable.finalY + 16;
   const rightX = pageWidth - 40;
+  const totalGstPdf = pdfGst5 + pdfGst18;
+  const grandTotalIncl = grandTotal + totalGstPdf;
+  const mixedPdf = pdfSub5 > 0 && pdfSub18 > 0;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(0);
-  if (hasTaparia) {
-    doc.text(`Taparia Subtotal: ${formatINR(tapariaSub)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    if (tapariaDiscount > 0) {
-      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-      doc.text(`Taparia Discount (${tapariaDiscount}%): − ${formatINR(tapariaDiscAmt)}`, rightX, endY, { align: "right" });
-      doc.setTextColor(0);
-      endY += 14;
-    }
+  doc.text(`Subtotal (before GST): ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+  endY += 14;
+  if (mixedPdf) {
+    doc.setFontSize(9);
+    doc.setTextColor(85);
+    doc.text(`5% GST on ${formatINR(pdfSub5)}: ${formatINR(pdfGst5)}`, rightX, endY, { align: "right" });
+    endY += 12;
+    doc.text(`18% GST on ${formatINR(pdfSub18)}: ${formatINR(pdfGst18)}`, rightX, endY, { align: "right" });
+    endY += 12;
+    doc.setFontSize(10);
+    doc.setTextColor(0);
   }
-  if (hasStanley) {
-    doc.text(`Stanley Subtotal: ${formatINR(stanleySub)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    if (stanleyDiscount > 0) {
-      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-      doc.text(`Stanley Discount (${stanleyDiscount}%): − ${formatINR(stanleyDiscAmt)}`, rightX, endY, { align: "right" });
-      doc.setTextColor(0);
-      endY += 14;
-    }
-  }
-  if (hasBosch) {
-    doc.text(`Bosch Subtotal: ${formatINR(boschSub)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    if (boschDiscount > 0) {
-      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-      doc.text(`Bosch Discount (${boschDiscount}%): − ${formatINR(boschDiscAmt)}`, rightX, endY, { align: "right" });
-      doc.setTextColor(0);
-      endY += 14;
-    }
-  }
-  if (hasKristeel) {
-    doc.text(`Kristeel Subtotal: ${formatINR(kristeelSub)}`, rightX, endY, { align: "right" });
-    endY += 14;
-    if (kristeelDiscount > 0) {
-      doc.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-      doc.text(`Kristeel Discount (${kristeelDiscount}%): − ${formatINR(kristeelDiscAmt)}`, rightX, endY, { align: "right" });
-      doc.setTextColor(0);
-      endY += 14;
-    }
-  }
+  doc.text(`Total GST: ${formatINR(totalGstPdf)}`, rightX, endY, { align: "right" });
+  endY += 14;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text(`Grand Total: ${formatINR(grandTotal)}`, rightX, endY, { align: "right" });
+  doc.text(`Grand Total (incl. GST): ${formatINR(grandTotalIncl)}`, rightX, endY, { align: "right" });
   endY += 14;
-
-  doc.setFont("helvetica", "bolditalic");
-  doc.setFontSize(10);
-  doc.setTextColor(150);
-  doc.text("* Additional GST rates applicable depending on individual item", rightX, endY, { align: "right" });
-  doc.setTextColor(0);
 
   endY += 30;
   doc.setFont("helvetica", "normal");
