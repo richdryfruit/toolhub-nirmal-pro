@@ -1195,73 +1195,57 @@ function printQuotation({
     .replace(/^_+|_+$/g, "") || "customer";
   const fileTitle = `quotation_${safeCompany}_${dateStamp}`;
 
+  let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
   const rowsHtml = items
     .map((l, i) => {
-      const pct = brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
+      const gstPct = gstRateFor(l.brand, l.model_no);
+      const gstAmt = lineTotal * (gstPct / 100);
+      const totalIncl = lineTotal + gstAmt;
+      if (gstPct === 5) { pdfSub5 += lineTotal; pdfGst5 += gstAmt; }
+      else { pdfSub18 += lineTotal; pdfGst18 += gstAmt; }
       return `
       <tr>
         <td>${i + 1}</td>
-        <td>${escapeHtml(l.brand)}</td>
         <td class="mono">${escapeHtml(l.model_no)}</td>
         <td>${escapeHtml(l.description)}</td>
         <td class="mono">${escapeHtml(l.hsn_code || "-")}</td>
+        <td>${escapeHtml(l.brand)}</td>
         <td class="num">${l.qty}</td>
         <td class="num">${formatINR(l.price)}</td>
         <td class="num">${pct}%</td>
         <td class="num">${formatINR(lineTotal)}</td>
+        <td class="num">${gstPct}%</td>
+        <td class="num">${formatINR(gstAmt)}</td>
+        <td class="num">${formatINR(totalIncl)}</td>
       </tr>`;
     })
     .join("");
 
+  const totalGstPdf = pdfGst5 + pdfGst18;
+  const grandTotalIncl = grandTotal + totalGstPdf;
+  const mixedPdf = pdfSub5 > 0 && pdfSub18 > 0;
+
   const addressHtml = firm.addressLines.map((l) => escapeHtml(l)).join("<br/>");
 
   const summaryRows: string[] = [];
-  if (hasTaparia) {
+  summaryRows.push(
+    `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Subtotal (before GST)</span><span class="num">${formatINR(grandTotal)}</span></div>`,
+  );
+  if (mixedPdf) {
     summaryRows.push(
-      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Taparia Subtotal</span><span class="num">${formatINR(tapariaSub)}</span></div>`,
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:12px;color:#555;"><span>5% GST on ${formatINR(pdfSub5)}</span><span class="num">${formatINR(pdfGst5)}</span></div>`,
     );
-    if (tapariaDiscount > 0) {
-      summaryRows.push(
-        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Taparia Discount (${tapariaDiscount}%)</span><span class="num">− ${formatINR(tapariaDiscAmt)}</span></div>`,
-      );
-    }
-  }
-  if (hasStanley) {
     summaryRows.push(
-      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Stanley Subtotal</span><span class="num">${formatINR(stanleySub)}</span></div>`,
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:12px;color:#555;"><span>18% GST on ${formatINR(pdfSub18)}</span><span class="num">${formatINR(pdfGst18)}</span></div>`,
     );
-    if (stanleyDiscount > 0) {
-      summaryRows.push(
-        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Stanley Discount (${stanleyDiscount}%)</span><span class="num">− ${formatINR(stanleyDiscAmt)}</span></div>`,
-      );
-    }
-  }
-  if (hasBosch) {
-    summaryRows.push(
-      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Bosch Subtotal</span><span class="num">${formatINR(boschSub)}</span></div>`,
-    );
-    if (boschDiscount > 0) {
-      summaryRows.push(
-        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Bosch Discount (${boschDiscount}%)</span><span class="num">− ${formatINR(boschDiscAmt)}</span></div>`,
-      );
-    }
-  }
-  if (hasKristeel) {
-    summaryRows.push(
-      `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Kristeel Subtotal</span><span class="num">${formatINR(kristeelSub)}</span></div>`,
-    );
-    if (kristeelDiscount > 0) {
-      summaryRows.push(
-        `<div style="display:flex;justify-content:space-between;padding:4px 0;color:${accent};"><span>Kristeel Discount (${kristeelDiscount}%)</span><span class="num">− ${formatINR(kristeelDiscAmt)}</span></div>`,
-      );
-    }
   }
   summaryRows.push(
-    `<div class="grand"><span>Grand Total</span><span class="num">${formatINR(grandTotal)}</span></div>`,
+    `<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Total GST</span><span class="num">${formatINR(totalGstPdf)}</span></div>`,
   );
   summaryRows.push(
-    `<div style="margin-top:8px;font-size:12px;color:#999;font-style:italic;font-weight:bold;">* Additional GST rates applicable depending on individual item</div>`,
+    `<div class="grand"><span>Grand Total (incl. GST)</span><span class="num">${formatINR(grandTotalIncl)}</span></div>`,
   );
 
   const html = `<!doctype html>
