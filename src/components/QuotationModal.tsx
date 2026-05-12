@@ -103,9 +103,28 @@ function brandPct(brand: string, tapariaPct: number, stanleyPct: number, boschPc
   return 0;
 }
 
+function effectiveDiscountPct(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+  if (l.source === "custom" && typeof l.customDiscount === "number") {
+    return Math.max(0, Math.min(100, l.customDiscount));
+  }
+  return brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
+}
+
 function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
-  const pct = brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
+  const pct = effectiveDiscountPct(l, tapariaPct, stanleyPct, boschPct, kristeelPct);
   return l.price * l.qty * (1 - pct / 100);
+}
+
+/** GST rate (% total) for a given line. Taparia OC/BGP/BGPT = 5%, otherwise 18%. */
+function gstRateFor(brand: string, model_no: string): number {
+  const c = KNOWN_BRANDS.includes(brand as BrandName) ? (brand as BrandName) : canonicalBrand(brand);
+  const m = (model_no || "").trim().toUpperCase();
+  if (c === "Taparia") {
+    if (m.startsWith("OC")) return 5;
+    if (m.startsWith("BGPT") || m.startsWith("BGP")) return 5;
+    return 18;
+  }
+  return 18;
 }
 
 function brandSubtotal(items: LineItem[], brand: BrandName) {
