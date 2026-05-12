@@ -720,6 +720,18 @@ export default function QuotationModal({ open, onClose }: Props) {
                         placeholder="Unit Price ₹"
                         className="ne-qty-input bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
                       />
+                      {staff && (
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min={0}
+                          max={100}
+                          value={customForm.discount}
+                          onChange={(e) => setCustomForm((f) => ({ ...f, discount: e.target.value }))}
+                          placeholder="Discount %"
+                          className="ne-qty-input w-20 bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
+                        />
+                      )}
                       <button
                         type="button"
                         onClick={addCustomItem}
