@@ -243,7 +243,7 @@ export default function QuotationModal({ open, onClose }: Props) {
 
   // Custom-product form state
   const [customOpen, setCustomOpen] = useState(false);
-  const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
+  const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "", discount: "0" });
   const [customError, setCustomError] = useState<string | null>(null);
 
   // Quote History dropdown
