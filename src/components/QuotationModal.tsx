@@ -1298,8 +1298,8 @@ function printQuotation({
   <h2>Items</h2>
   <table>
     <thead><tr>
-      <th>#</th><th>Brand</th><th>Model</th><th>Description</th><th>HSN Code</th>
-      <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Discount</th><th class="num">Line Total</th>
+      <th>#</th><th>Model</th><th>Description</th><th>HSN Code</th><th>Brand</th>
+      <th class="num">Qty</th><th class="num">Unit Price</th><th class="num">Discount %</th><th class="num">Discounted Price</th><th class="num">GST %</th><th class="num">GST Amount</th><th class="num">Total incl. GST</th>
     </tr></thead>
     <tbody>
       ${rowsHtml}
