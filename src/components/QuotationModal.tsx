@@ -754,7 +754,7 @@ export default function QuotationModal({ open, onClose }: Props) {
               ) : (
                 <div className="border hairline-strong">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm min-w-[760px]">
+                    <table className="w-full text-sm min-w-[900px]">
                       <thead>
                         <tr className="bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                           <th className="text-left px-3 py-2.5">Brand</th>
@@ -765,15 +765,21 @@ export default function QuotationModal({ open, onClose }: Props) {
                           <th className="text-right px-3 py-2.5">{t("quote_th_qty")}</th>
                           <th className="text-right px-3 py-2.5">Discount</th>
                           <th className="text-right px-3 py-2.5">{t("quote_th_lineTotal")}</th>
+                          <th className="text-right px-3 py-2.5">GST %</th>
+                          <th className="text-right px-3 py-2.5">GST ₹</th>
+                          <th className="text-right px-3 py-2.5">Total incl. GST</th>
                           <th className="px-2 py-2.5"></th>
                         </tr>
                       </thead>
                       <tbody>
                         {items.map((l) => {
                           const pct = staff
-                            ? brandPct(l.brand, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount)
-                            : 0;
+                            ? effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount)
+                            : (l.source === "custom" ? (l.customDiscount ?? 0) : 0);
                           const lineTotal = l.price * l.qty * (1 - pct / 100);
+                          const gstPct = gstRateFor(l.brand, l.model_no);
+                          const gstAmt = lineTotal * (gstPct / 100);
+                          const totalIncl = lineTotal + gstAmt;
                           return (
                             <tr key={l.id} className="border-t hairline">
                               <td className="px-3 py-2.5 whitespace-nowrap">
@@ -798,6 +804,9 @@ export default function QuotationModal({ open, onClose }: Props) {
                               </td>
                               <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{pct}%</td>
                               <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{formatINR(lineTotal)}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{gstPct}%</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{formatINR(gstAmt)}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{formatINR(totalIncl)}</td>
                               <td className="px-2 py-2.5 text-right">
                                 <button
                                   onClick={() => removeItem(l.id)}
