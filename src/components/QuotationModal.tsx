@@ -30,6 +30,8 @@ interface LineItem {
   qty: number;
   /** Marks manually-added (not-from-DB) items. Hidden in PDFs. */
   source?: "custom";
+  /** Per-item override (used by custom items). When set, takes precedence over brand discount. */
+  customDiscount?: number;
 }
 
 const KNOWN_BRANDS: BrandName[] = ["Taparia", "Stanley", "Bosch", "Kristeel"];
