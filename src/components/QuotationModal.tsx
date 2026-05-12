@@ -907,12 +907,36 @@ export default function QuotationModal({ open, onClose }: Props) {
                         )}
                       </>
                     )}
+                    <div className="flex items-center justify-between border-t hairline pt-2 text-sm">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                        Subtotal (before GST)
+                      </span>
+                      <span className="tabular-nums">{formatINR(summary.grandTotal)}</span>
+                    </div>
+                    {summary.mixed ? (
+                      <>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">Items @ 5% GST</span>
+                          <span className="tabular-nums">{formatINR(summary.sub5)} · GST {formatINR(summary.gst5)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">Items @ 18% GST</span>
+                          <span className="tabular-nums">{formatINR(summary.sub18)} · GST {formatINR(summary.gst18)}</span>
+                        </div>
+                      </>
+                    ) : null}
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                        Total GST
+                      </span>
+                      <span className="tabular-nums">{formatINR(summary.totalGst)}</span>
+                    </div>
                     <div className="flex items-center justify-between border-t hairline pt-2">
                       <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                        {t("quote_grandTotal")}
+                        Grand Total incl. GST
                       </span>
                       <span className="font-display text-xl font-bold tabular-nums">
-                        {formatINR(summary.grandTotal)}
+                        {formatINR(summary.grandTotalIncl)}
                       </span>
                     </div>
                   </div>
