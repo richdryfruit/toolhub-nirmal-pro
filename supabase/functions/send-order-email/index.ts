@@ -61,6 +61,8 @@ Deno.serve(async (req) => {
       orderItems,
       grandTotal,
       discountedTotal,
+      totalGst,
+      grandTotalIncl,
       pdfBase64,
     } = body;
 
@@ -69,15 +71,37 @@ Deno.serve(async (req) => {
 
     const itemLines = orderItems
       .map(
-        (i) =>
-          `  [${i.brand ?? "-"}] ${i.modelNo} | ${i.description} | Qty ${i.qty} | ${fmtINR(i.unitPrice)} | ${fmtINR(i.lineTotal)}`,
+        (i) => {
+          const gstStr = i.gstRate != null && i.gstAmount != null
+            ? ` | GST ${i.gstRate}% (${fmtINR(i.gstAmount)}) | Total incl. GST ${fmtINR(i.totalInclGst ?? i.lineTotal + i.gstAmount)}`
+            : "";
+          return `  [${i.brand ?? "-"}] ${i.modelNo} | ${i.description} | Qty ${i.qty} | ${fmtINR(i.unitPrice)} | ${fmtINR(i.lineTotal)}${gstStr}`;
+        },
       )
       .join("\n");
 
-    const totalLine =
-      discountedTotal != null && discountedTotal !== grandTotal
-        ? `Grand Total: ${fmtINR(grandTotal)}\nFinal (after discount): ${fmtINR(discountedTotal)}`
-        : `Grand Total: ${fmtINR(grandTotal)}`;
+    // GST breakdown
+    let sub5 = 0, gst5 = 0, sub18 = 0, gst18 = 0;
+    for (const i of orderItems) {
+      if (i.gstRate === 5) { sub5 += i.lineTotal; gst5 += i.gstAmount ?? 0; }
+      else if (i.gstRate === 18) { sub18 += i.lineTotal; gst18 += i.gstAmount ?? 0; }
+    }
+    const breakdownLines: string[] = [];
+    if (sub5 > 0 && sub18 > 0) {
+      breakdownLines.push(`  5% GST on ${fmtINR(sub5)}: ${fmtINR(gst5)}`);
+      breakdownLines.push(`  18% GST on ${fmtINR(sub18)}: ${fmtINR(gst18)}`);
+    }
+
+    const totalLines: string[] = [];
+    totalLines.push(`Subtotal (before GST): ${fmtINR(grandTotal)}`);
+    if (discountedTotal != null && discountedTotal !== grandTotal) {
+      totalLines.push(`After discount: ${fmtINR(discountedTotal)}`);
+    }
+    if (breakdownLines.length) totalLines.push(...breakdownLines);
+    if (totalGst != null) totalLines.push(`Total GST: ${fmtINR(totalGst)}`);
+    if (grandTotalIncl != null) totalLines.push(`Grand Total (incl. GST): ${fmtINR(grandTotalIncl)}`);
+    else totalLines.push(`Grand Total: ${fmtINR(grandTotal)}`);
+    const totalLine = totalLines.join("\n");
 
     const text = `Dear ${selectedFirm} Team,
 
