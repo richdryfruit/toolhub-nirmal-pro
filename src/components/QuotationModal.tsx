@@ -419,6 +419,8 @@ export default function QuotationModal({ open, onClose }: Props) {
     }
     const canonical = canonicalBrand(brandRaw);
     const finalBrand = canonical ?? brandRaw;
+    const discRaw = Number(customForm.discount);
+    const customDiscount = staff && Number.isFinite(discRaw) ? Math.max(0, Math.min(100, discRaw)) : 0;
     const newItem: LineItem = {
       id: newId(),
       brand: finalBrand,
@@ -428,9 +430,10 @@ export default function QuotationModal({ open, onClose }: Props) {
       price: priceNum,
       qty: 1,
       source: "custom",
+      customDiscount,
     };
     setItems((prev) => [newItem, ...prev]);
-    setCustomForm({ brand: "", model_no: "", description: "", hsn_code: "", price: "" });
+    setCustomForm({ brand: "", model_no: "", description: "", hsn_code: "", price: "", discount: "0" });
     setCustomError(null);
   };
 
