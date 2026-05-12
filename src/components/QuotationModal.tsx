@@ -358,7 +358,19 @@ export default function QuotationModal({ open, onClose }: Props) {
       (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
       0,
     );
-    return { tapariaSub, stanleySub, boschSub, kristeelSub, tapariaDisc, stanleyDisc, boschDisc, kristeelDisc, grandTotal };
+    // GST aggregation
+    let sub5 = 0, gst5 = 0, sub18 = 0, gst18 = 0;
+    for (const l of items) {
+      const lineTotal = lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const rate = gstRateFor(l.brand, l.model_no);
+      const gstAmt = lineTotal * (rate / 100);
+      if (rate === 5) { sub5 += lineTotal; gst5 += gstAmt; }
+      else { sub18 += lineTotal; gst18 += gstAmt; }
+    }
+    const totalGst = gst5 + gst18;
+    const grandTotalIncl = grandTotal + totalGst;
+    const mixed = sub5 > 0 && sub18 > 0;
+    return { tapariaSub, stanleySub, boschSub, kristeelSub, tapariaDisc, stanleyDisc, boschDisc, kristeelDisc, grandTotal, sub5, gst5, sub18, gst18, totalGst, grandTotalIncl, mixed };
   }, [items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
 
   if (!open) return null;
