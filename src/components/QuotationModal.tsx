@@ -1402,7 +1402,7 @@ function buildOrderPdfBase64({
   {
     const part1 = firmId === "techno" ? "TECHNO ELECTRICAL" : "NIRMAL";
     const part2 = firmId === "techno" ? " TRADING ENGINEERS" : " ENTERPRISES";
-    const part2Rgb: [number, number, number] = firmId === "techno" ? [41, 50, 65] : [232, 130, 12];
+    const part2Rgb: [number, number, number] = firmId === "techno" ? [46, 39, 135] : [232, 130, 12];
     doc.setTextColor(0, 0, 0);
     doc.text(part1, 40, y);
     const w1 = doc.getTextWidth(part1);
