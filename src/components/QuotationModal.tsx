@@ -1299,7 +1299,7 @@ function printQuotation({
     <div>
       <div class="brand">${
         firmId === "techno"
-          ? `<span style="color:#1a1a1a;">TECHNO ELECTRICAL</span> <span style="color:#293241;">TRADING ENGINEERS</span>`
+          ? `<span style="color:#1a1a1a;">TECHNO ELECTRICAL</span> <span style="color:#2e2787;">TRADING ENGINEERS</span>`
           : `<span style="color:#1a1a1a;">NIRMAL</span> <span style="color:#E8820C;">ENTERPRISES</span>`
       }</div>
       <div class="firm-addr">${addressHtml}</div>
