@@ -1006,6 +1006,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         const v = Number(e.target.value);
                         setBoschDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
                       }}
+                      onFocus={(e) => e.target.select()}
                       className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
                     />
                   </div>
