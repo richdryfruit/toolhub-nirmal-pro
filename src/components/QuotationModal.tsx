@@ -1261,6 +1261,13 @@ function printQuotation({
   summaryRows.push(
     `<div class="grand"><span>Grand Total (incl. GST)</span><span class="num">${formatINR(grandTotalIncl)}</span></div>`,
   );
+  const grossTotalPdf = items.reduce((s, l) => s + l.price * l.qty, 0);
+  const totalSavedPdf = grossTotalPdf - grandTotal;
+  if (totalSavedPdf > 0) {
+    summaryRows.push(
+      `<div style="display:flex;justify-content:flex-end;padding:8px 0 0;font-weight:700;color:${savedColor};">You saved ${formatINR(totalSavedPdf)} on this order.</div>`,
+    );
+  }
 
   const html = `<!doctype html>
 <html><head><meta charset="utf-8"><title>${fileTitle}</title>
