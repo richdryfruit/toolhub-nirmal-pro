@@ -752,6 +752,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                           max={100}
                           value={customForm.discount}
                           onChange={(e) => setCustomForm((f) => ({ ...f, discount: e.target.value }))}
+                          onFocus={(e) => e.target.select()}
                           placeholder="Discount %"
                           className="ne-qty-input w-20 bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
                         />
