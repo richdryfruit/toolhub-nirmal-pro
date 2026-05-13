@@ -822,6 +822,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                                   min={1}
                                   value={l.qty}
                                   onChange={(e) => updateQty(l.id, Number(e.target.value))}
+                                  onFocus={(e) => e.target.select()}
                                   className="ne-qty-input w-16 bg-background text-foreground border hairline-strong px-2 py-1 text-right text-sm focus:outline-none focus:border-primary"
                                   aria-label={`Quantity for ${l.model_no}`}
                                 />
@@ -1176,7 +1177,8 @@ function printQuotation({
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
 
-  const accent = firmId === "techno" ? "#1A4FA0" : "#E05A00";
+  const accent = firmId === "techno" ? "#2e2787" : "#E05A00";
+  const savedColor = firmId === "techno" ? "#2e2787" : "#E8820C";
 
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
@@ -1259,6 +1261,13 @@ function printQuotation({
   summaryRows.push(
     `<div class="grand"><span>Grand Total (incl. GST)</span><span class="num">${formatINR(grandTotalIncl)}</span></div>`,
   );
+  const grossTotalPdf = items.reduce((s, l) => s + l.price * l.qty, 0);
+  const totalSavedPdf = grossTotalPdf - grandTotal;
+  if (totalSavedPdf > 0) {
+    summaryRows.push(
+      `<div style="display:flex;justify-content:flex-end;padding:8px 0 0;font-weight:700;color:${savedColor};">You saved ${formatINR(totalSavedPdf)} on this order.</div>`,
+    );
+  }
 
   const html = `<!doctype html>
 <html><head><meta charset="utf-8"><title>${fileTitle}</title>
@@ -1290,7 +1299,7 @@ function printQuotation({
     <div>
       <div class="brand">${
         firmId === "techno"
-          ? `<span style="color:#1a1a1a;">TECHNO ELECTRICAL</span> <span style="color:#293241;">TRADING ENGINEERS</span>`
+          ? `<span style="color:#1a1a1a;">TECHNO ELECTRICAL</span> <span style="color:#2e2787;">TRADING ENGINEERS</span>`
           : `<span style="color:#1a1a1a;">NIRMAL</span> <span style="color:#E8820C;">ENTERPRISES</span>`
       }</div>
       <div class="firm-addr">${addressHtml}</div>
@@ -1364,7 +1373,9 @@ function buildOrderPdfBase64({
   const doc = new jsPDF({ unit: "pt", format: "a4" });
 
   const accentRgb: [number, number, number] =
-    firmId === "techno" ? [26, 79, 160] : [224, 90, 0];
+    firmId === "techno" ? [46, 39, 135] : [224, 90, 0];
+  const savedRgb: [number, number, number] =
+    firmId === "techno" ? [46, 39, 135] : [232, 130, 12];
 
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
@@ -1391,7 +1402,7 @@ function buildOrderPdfBase64({
   {
     const part1 = firmId === "techno" ? "TECHNO ELECTRICAL" : "NIRMAL";
     const part2 = firmId === "techno" ? " TRADING ENGINEERS" : " ENTERPRISES";
-    const part2Rgb: [number, number, number] = firmId === "techno" ? [41, 50, 65] : [232, 130, 12];
+    const part2Rgb: [number, number, number] = firmId === "techno" ? [46, 39, 135] : [232, 130, 12];
     doc.setTextColor(0, 0, 0);
     doc.text(part1, 40, y);
     const w1 = doc.getTextWidth(part1);
@@ -1498,6 +1509,17 @@ function buildOrderPdfBase64({
   doc.setFontSize(12);
   doc.text(`Grand Total (incl. GST): ${formatINR(grandTotalIncl)}`, rightX, endY, { align: "right" });
   endY += 14;
+
+  const grossTotalPdf = items.reduce((s, l) => s + l.price * l.qty, 0);
+  const totalSavedPdf = grossTotalPdf - grandTotal;
+  if (totalSavedPdf > 0) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(savedRgb[0], savedRgb[1], savedRgb[2]);
+    doc.text(`You saved ${formatINR(totalSavedPdf)} on this order.`, rightX, endY, { align: "right" });
+    doc.setTextColor(0);
+    endY += 16;
+  }
 
   endY += 30;
   doc.setFont("helvetica", "normal");
