@@ -752,6 +752,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                           max={100}
                           value={customForm.discount}
                           onChange={(e) => setCustomForm((f) => ({ ...f, discount: e.target.value }))}
+                          onFocus={(e) => e.target.select()}
                           placeholder="Discount %"
                           className="ne-qty-input w-20 bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
                         />
@@ -971,6 +972,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         const v = Number(e.target.value);
                         setTapariaDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
                       }}
+                      onFocus={(e) => e.target.select()}
                       className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
                     />
                   </div>
@@ -987,6 +989,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         const v = Number(e.target.value);
                         setStanleyDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
                       }}
+                      onFocus={(e) => e.target.select()}
                       className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
                     />
                   </div>
@@ -1003,6 +1006,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         const v = Number(e.target.value);
                         setBoschDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
                       }}
+                      onFocus={(e) => e.target.select()}
                       className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
                     />
                   </div>
@@ -1019,6 +1023,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         const v = Number(e.target.value);
                         setKristeelDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
                       }}
+                      onFocus={(e) => e.target.select()}
                       className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
                     />
                   </div>
