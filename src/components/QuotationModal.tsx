@@ -1373,7 +1373,9 @@ function buildOrderPdfBase64({
   const doc = new jsPDF({ unit: "pt", format: "a4" });
 
   const accentRgb: [number, number, number] =
-    firmId === "techno" ? [26, 79, 160] : [224, 90, 0];
+    firmId === "techno" ? [46, 39, 135] : [224, 90, 0];
+  const savedRgb: [number, number, number] =
+    firmId === "techno" ? [46, 39, 135] : [232, 130, 12];
 
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
