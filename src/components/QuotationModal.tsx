@@ -1510,6 +1510,17 @@ function buildOrderPdfBase64({
   doc.text(`Grand Total (incl. GST): ${formatINR(grandTotalIncl)}`, rightX, endY, { align: "right" });
   endY += 14;
 
+  const grossTotalPdf = items.reduce((s, l) => s + l.price * l.qty, 0);
+  const totalSavedPdf = grossTotalPdf - grandTotal;
+  if (totalSavedPdf > 0) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(savedRgb[0], savedRgb[1], savedRgb[2]);
+    doc.text(`You saved ${formatINR(totalSavedPdf)} on this order.`, rightX, endY, { align: "right" });
+    doc.setTextColor(0);
+    endY += 16;
+  }
+
   endY += 30;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
