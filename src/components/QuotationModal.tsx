@@ -1177,7 +1177,8 @@ function printQuotation({
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
 
-  const accent = firmId === "techno" ? "#1A4FA0" : "#E05A00";
+  const accent = firmId === "techno" ? "#2e2787" : "#E05A00";
+  const savedColor = firmId === "techno" ? "#2e2787" : "#E8820C";
 
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
