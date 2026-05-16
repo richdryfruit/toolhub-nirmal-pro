@@ -18,6 +18,10 @@ export const Route = createFileRoute("/catalogues")({
       },
       { property: "og:title", content: "Tool Price Lists — Nirmal Enterprises" },
       { property: "og:description", content: "Live price lists from 50+ brands. Filter by hand tools, power tools, measuring & accessories." },
+      { property: "og:url", content: "https://nirmalenterprises.lovable.app/catalogues" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://nirmalenterprises.lovable.app/catalogues" },
     ],
   }),
   component: CataloguesPage,

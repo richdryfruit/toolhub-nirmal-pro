@@ -9,10 +9,14 @@ export const Route = createFileRoute("/brands")({
       {
         name: "description",
         content:
-          "Authorised distributor for Bosch, Stanley Black & Decker, Taparia, DeWalt, HiKOKI, Taparia, Jhalani, Multitec, Meco and 50+ premium tool brands.",
+          "Authorised distributor for Bosch, Stanley Black & Decker, Taparia, DeWalt, HiKOKI, Jhalani, Multitec, Meco and 50+ premium tool brands.",
       },
       { property: "og:title", content: "Tool Brands We Distribute — Nirmal Enterprises" },
       { property: "og:description", content: "50+ premium hand tool, power tool and measurement brands available pan-India." },
+      { property: "og:url", content: "https://nirmalenterprises.lovable.app/brands" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://nirmalenterprises.lovable.app/brands" },
     ],
   }),
   component: BrandsPage,

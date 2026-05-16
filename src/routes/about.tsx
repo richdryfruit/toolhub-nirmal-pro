@@ -11,7 +11,11 @@ export const Route = createFileRoute("/about")({
           "35+ years distributing professional hand tools, power tools and measuring instruments to retailers, contractors and procurement teams across India.",
       },
       { property: "og:title", content: "About Nirmal Enterprises" },
-      { property: "og:description", content: "Trusted B2B distributor of professional tools across India for 25+ years." },
+      { property: "og:description", content: "Trusted B2B distributor of professional tools across India for 35+ years." },
+      { property: "og:url", content: "https://nirmalenterprises.lovable.app/about" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://nirmalenterprises.lovable.app/about" },
     ],
   }),
   component: AboutPage,
