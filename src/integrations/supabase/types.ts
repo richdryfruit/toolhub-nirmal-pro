@@ -1,411 +1,403 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
+    PostgrestVersion: "14.5";
+  };
   public: {
     Tables: {
       bosch_products: {
         Row: {
-          brand: string
-          created_at: string
-          description: string
-          hsn_code: string | null
-          id: string
-          model_no: string
-          price: number | null
-        }
+          brand: string;
+          created_at: string;
+          description: string;
+          hsn_code: string | null;
+          id: string;
+          model_no: string;
+          price: number | null;
+        };
         Insert: {
-          brand?: string
-          created_at?: string
-          description?: string
-          hsn_code?: string | null
-          id?: string
-          model_no: string
-          price?: number | null
-        }
+          brand?: string;
+          created_at?: string;
+          description?: string;
+          hsn_code?: string | null;
+          id?: string;
+          model_no: string;
+          price?: number | null;
+        };
         Update: {
-          brand?: string
-          created_at?: string
-          description?: string
-          hsn_code?: string | null
-          id?: string
-          model_no?: string
-          price?: number | null
-        }
-        Relationships: []
-      }
+          brand?: string;
+          created_at?: string;
+          description?: string;
+          hsn_code?: string | null;
+          id?: string;
+          model_no?: string;
+          price?: number | null;
+        };
+        Relationships: [];
+      };
       catalogues: {
         Row: {
-          brand: string
-          category: string
-          created_at: string
-          description: string
-          id: string
-          pdf_path: string
-          sort_order: number
-          title: string
-          updated_at: string
-          year: string | null
-        }
+          brand: string;
+          category: string;
+          created_at: string;
+          description: string;
+          id: string;
+          pdf_path: string;
+          sort_order: number;
+          title: string;
+          updated_at: string;
+          year: string | null;
+        };
         Insert: {
-          brand: string
-          category: string
-          created_at?: string
-          description?: string
-          id?: string
-          pdf_path: string
-          sort_order?: number
-          title: string
-          updated_at?: string
-          year?: string | null
-        }
+          brand: string;
+          category: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          pdf_path: string;
+          sort_order?: number;
+          title: string;
+          updated_at?: string;
+          year?: string | null;
+        };
         Update: {
-          brand?: string
-          category?: string
-          created_at?: string
-          description?: string
-          id?: string
-          pdf_path?: string
-          sort_order?: number
-          title?: string
-          updated_at?: string
-          year?: string | null
-        }
-        Relationships: []
-      }
+          brand?: string;
+          category?: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          pdf_path?: string;
+          sort_order?: number;
+          title?: string;
+          updated_at?: string;
+          year?: string | null;
+        };
+        Relationships: [];
+      };
       kristeel_products: {
         Row: {
-          brand: string
-          created_at: string
-          description: string
-          hsn_code: string | null
-          id: string
-          model_no: string
-          price: number | null
-        }
+          brand: string;
+          created_at: string;
+          description: string;
+          hsn_code: string | null;
+          id: string;
+          model_no: string;
+          price: number | null;
+        };
         Insert: {
-          brand?: string
-          created_at?: string
-          description?: string
-          hsn_code?: string | null
-          id?: string
-          model_no: string
-          price?: number | null
-        }
+          brand?: string;
+          created_at?: string;
+          description?: string;
+          hsn_code?: string | null;
+          id?: string;
+          model_no: string;
+          price?: number | null;
+        };
         Update: {
-          brand?: string
-          created_at?: string
-          description?: string
-          hsn_code?: string | null
-          id?: string
-          model_no?: string
-          price?: number | null
-        }
-        Relationships: []
-      }
+          brand?: string;
+          created_at?: string;
+          description?: string;
+          hsn_code?: string | null;
+          id?: string;
+          model_no?: string;
+          price?: number | null;
+        };
+        Relationships: [];
+      };
       price_list: {
         Row: {
-          brand: string
-          company: string
-          created_at: string
-          id: string
-          model_no: string
-          price: string | null
-          standard_qty: string | null
-        }
+          brand: string;
+          company: string;
+          created_at: string;
+          id: string;
+          model_no: string;
+          price: string | null;
+          standard_qty: string | null;
+        };
         Insert: {
-          brand: string
-          company: string
-          created_at?: string
-          id?: string
-          model_no: string
-          price?: string | null
-          standard_qty?: string | null
-        }
+          brand: string;
+          company: string;
+          created_at?: string;
+          id?: string;
+          model_no: string;
+          price?: string | null;
+          standard_qty?: string | null;
+        };
         Update: {
-          brand?: string
-          company?: string
-          created_at?: string
-          id?: string
-          model_no?: string
-          price?: string | null
-          standard_qty?: string | null
-        }
-        Relationships: []
-      }
+          brand?: string;
+          company?: string;
+          created_at?: string;
+          id?: string;
+          model_no?: string;
+          price?: string | null;
+          standard_qty?: string | null;
+        };
+        Relationships: [];
+      };
       quote_history: {
         Row: {
-          company_name: string
-          created_at: string
-          firm: string
-          id: string
-          mode: string
-        }
+          company_name: string;
+          created_at: string;
+          firm: string;
+          id: string;
+          mode: string;
+        };
         Insert: {
-          company_name: string
-          created_at?: string
-          firm: string
-          id?: string
-          mode: string
-        }
+          company_name: string;
+          created_at?: string;
+          firm: string;
+          id?: string;
+          mode: string;
+        };
         Update: {
-          company_name?: string
-          created_at?: string
-          firm?: string
-          id?: string
-          mode?: string
-        }
-        Relationships: []
-      }
+          company_name?: string;
+          created_at?: string;
+          firm?: string;
+          id?: string;
+          mode?: string;
+        };
+        Relationships: [];
+      };
       site_settings: {
         Row: {
-          key: string
-          updated_at: string
-          value: string
-        }
+          key: string;
+          updated_at: string;
+          value: string;
+        };
         Insert: {
-          key: string
-          updated_at?: string
-          value: string
-        }
+          key: string;
+          updated_at?: string;
+          value: string;
+        };
         Update: {
-          key?: string
-          updated_at?: string
-          value?: string
-        }
-        Relationships: []
-      }
+          key?: string;
+          updated_at?: string;
+          value?: string;
+        };
+        Relationships: [];
+      };
       stanley_products: {
         Row: {
-          brand: string
-          created_at: string
-          description: string
-          hsn_code: string | null
-          id: string
-          model_no: string
-          price: number | null
-        }
+          brand: string;
+          created_at: string;
+          description: string;
+          hsn_code: string | null;
+          id: string;
+          model_no: string;
+          price: number | null;
+        };
         Insert: {
-          brand?: string
-          created_at?: string
-          description?: string
-          hsn_code?: string | null
-          id?: string
-          model_no: string
-          price?: number | null
-        }
+          brand?: string;
+          created_at?: string;
+          description?: string;
+          hsn_code?: string | null;
+          id?: string;
+          model_no: string;
+          price?: number | null;
+        };
         Update: {
-          brand?: string
-          created_at?: string
-          description?: string
-          hsn_code?: string | null
-          id?: string
-          model_no?: string
-          price?: number | null
-        }
-        Relationships: []
-      }
+          brand?: string;
+          created_at?: string;
+          description?: string;
+          hsn_code?: string | null;
+          id?: string;
+          model_no?: string;
+          price?: number | null;
+        };
+        Relationships: [];
+      };
       taparia_products: {
         Row: {
-          category: string | null
-          created_at: string
-          description: string
-          id: string
-          model_no: string
-          price: number | null
-          sheet: string
-        }
+          category: string | null;
+          created_at: string;
+          description: string;
+          id: string;
+          model_no: string;
+          price: number | null;
+          sheet: string;
+        };
         Insert: {
-          category?: string | null
-          created_at?: string
-          description?: string
-          id?: string
-          model_no: string
-          price?: number | null
-          sheet: string
-        }
+          category?: string | null;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          model_no: string;
+          price?: number | null;
+          sheet: string;
+        };
         Update: {
-          category?: string | null
-          created_at?: string
-          description?: string
-          id?: string
-          model_no?: string
-          price?: number | null
-          sheet?: string
-        }
-        Relationships: []
-      }
+          category?: string | null;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          model_no?: string;
+          price?: number | null;
+          sheet?: string;
+        };
+        Relationships: [];
+      };
       user_roles: {
         Row: {
-          created_at: string
-          id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
+          created_at: string;
+          id: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
         Insert: {
-          created_at?: string
-          id?: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
+          created_at?: string;
+          id?: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        };
         Update: {
-          created_at?: string
-          id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
-        }
-        Relationships: []
-      }
-    }
+          created_at?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["app_role"];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+    };
     Views: {
-      [_ in never]: never
-    }
+      [_ in never]: never;
+    };
     Functions: {
       has_role: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
-      }
-      show_limit: { Args: never; Returns: number }
-      show_trgm: { Args: { "": string }; Returns: string[] }
-    }
+          _role: Database["public"]["Enums"]["app_role"];
+          _user_id: string;
+        };
+        Returns: boolean;
+      };
+      show_limit: { Args: never; Returns: number };
+      show_trgm: { Args: { "": string }; Returns: string[] };
+    };
     Enums: {
-      app_role: "admin" | "user"
-    }
+      app_role: "admin" | "user";
+    };
     CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
+      [_ in never]: never;
+    };
+  };
+};
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
+      Row: infer R;
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
       }
       ? R
       : never
-    : never
+    : never;
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
+      Insert: infer I;
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+        Insert: infer I;
       }
       ? I
       : never
-    : never
+    : never;
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
+      Update: infer U;
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+        Update: infer U;
       }
       ? U
       : never
-    : never
+    : never;
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+    : never;
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  schema: keyof DatabaseWithoutInternals;
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+    : never;
 
 export const Constants = {
   public: {
@@ -413,4 +405,4 @@ export const Constants = {
       app_role: ["admin", "user"],
     },
   },
-} as const
+} as const;

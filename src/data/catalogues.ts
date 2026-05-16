@@ -24,8 +24,7 @@ export const catalogues: Catalogue[] = [
     id: "stanley-2026",
     brand: "Stanley Black & Decker",
     title: "Stanley Hand Tools & Storage Price List",
-    description:
-      "Complete range of Stanley professional hand tools and storage solutions.",
+    description: "Complete range of Stanley professional hand tools and storage solutions.",
     category: "Hand Tools",
     pdf: "/catalogues/stanley-hand-tools-storage-2026.pdf",
     year: "2026",
@@ -44,8 +43,7 @@ export const catalogues: Catalogue[] = [
     id: "jhalani-2025",
     brand: "Jhalani Expert",
     title: "Jhalani Expert Price List",
-    description:
-      "Wrenches, pliers, screwdrivers, automotive tools and industrial hand tools.",
+    description: "Wrenches, pliers, screwdrivers, automotive tools and industrial hand tools.",
     category: "Hand Tools",
     pdf: "/catalogues/jhalani-expert-price-list-2025.pdf",
     year: "2025",
@@ -54,8 +52,7 @@ export const catalogues: Catalogue[] = [
     id: "multitec-screwdrivers",
     brand: "Multitec",
     title: "Multitec Screwdrivers",
-    description:
-      "Precision and engineer screwdrivers, insulated drivers, and bit sets.",
+    description: "Precision and engineer screwdrivers, insulated drivers, and bit sets.",
     category: "Hand Tools",
     pdf: "/catalogues/multitec-screwdrivers.pdf",
   },
@@ -63,8 +60,7 @@ export const catalogues: Catalogue[] = [
     id: "multitec-cutters",
     brand: "Multitec",
     title: "Multitec Cutters & Pliers",
-    description:
-      "Side cutters, nose pliers, crimping tools and electrical pliers.",
+    description: "Side cutters, nose pliers, crimping tools and electrical pliers.",
     category: "Hand Tools",
     pdf: "/catalogues/multitec-cutters.pdf",
   },
@@ -72,8 +68,7 @@ export const catalogues: Catalogue[] = [
     id: "rabro-tools",
     brand: "Rabro",
     title: "Rabro Tools Price List",
-    description:
-      "Industrial punches, chisels, hammers, and forging tools for workshops.",
+    description: "Industrial punches, chisels, hammers, and forging tools for workshops.",
     category: "Hand Tools",
     pdf: "/catalogues/rabro-tools.pdf",
   },
@@ -81,8 +76,7 @@ export const catalogues: Catalogue[] = [
     id: "rabro-punches-2022",
     brand: "Rabro",
     title: "Rabro Punches Price List",
-    description:
-      "Letter, number, hollow and pin punches with detailed pricing.",
+    description: "Letter, number, hollow and pin punches with detailed pricing.",
     category: "Hand Tools",
     pdf: "/catalogues/rabro-punches-price-list-2022.pdf",
     year: "2022",
@@ -101,8 +95,7 @@ export const catalogues: Catalogue[] = [
     id: "apex-price-list",
     brand: "Apex",
     title: "Apex Tools Price List",
-    description:
-      "Sockets, impact tools and professional automotive tooling range.",
+    description: "Sockets, impact tools and professional automotive tooling range.",
     category: "Power Tools",
     pdf: "/catalogues/apex-price-list.pdf",
   },
@@ -110,8 +103,7 @@ export const catalogues: Catalogue[] = [
     id: "navkaar",
     brand: "Navkaar",
     title: "Navkaar Industrial Price List",
-    description:
-      "Industrial accessories, fasteners and workshop consumables.",
+    description: "Industrial accessories, fasteners and workshop consumables.",
     category: "Accessories",
     pdf: "/catalogues/navkaar.pdf",
   },
@@ -119,8 +111,7 @@ export const catalogues: Catalogue[] = [
     id: "navkaar-2",
     brand: "Navkaar",
     title: "Navkaar Price List — Vol. 2",
-    description:
-      "Extended range of industrial accessories, fasteners and workshop consumables.",
+    description: "Extended range of industrial accessories, fasteners and workshop consumables.",
     category: "Accessories",
     pdf: "/catalogues/navkaar-2.pdf",
   },
@@ -138,8 +129,7 @@ export const catalogues: Catalogue[] = [
     id: "jainson-2024",
     brand: "Jainson",
     title: "Jainson Tools Price List",
-    description:
-      "Professional locks, hand tools and hardware — complete dealer price list.",
+    description: "Professional locks, hand tools and hardware — complete dealer price list.",
     category: "Hand Tools",
     pdf: "/catalogues/jainson-pricelist-june-2024.pdf",
     year: "June 2024",
@@ -148,8 +138,7 @@ export const catalogues: Catalogue[] = [
     id: "kristeel-2025",
     brand: "Kristeel",
     title: "Kristeel Measuring Instruments",
-    description:
-      "Steel rules, measuring tapes, try squares and precision measuring instruments.",
+    description: "Steel rules, measuring tapes, try squares and precision measuring instruments.",
     category: "Measuring",
     pdf: "/catalogues/kristeel-pricelist-2025.pdf",
     year: "2025",

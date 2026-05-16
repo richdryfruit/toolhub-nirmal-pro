@@ -17,9 +17,12 @@ export function StaffToggle() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3000);
   };
 
-  useEffect(() => () => {
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    },
+    [],
+  );
 
   const handleClick = () => {
     if (on) {
@@ -120,9 +123,7 @@ export function StaffToggle() {
               placeholder="Password"
               className="w-full bg-surface border hairline-strong px-4 py-3 text-sm focus:outline-none focus:border-primary"
             />
-            {err && (
-              <div className="mt-2 text-xs text-destructive">{err}</div>
-            )}
+            {err && <div className="mt-2 text-xs text-destructive">{err}</div>}
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"

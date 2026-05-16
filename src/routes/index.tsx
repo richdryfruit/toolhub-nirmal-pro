@@ -11,7 +11,6 @@ import { hasSavedQuote, requestRestoreLastQuote } from "@/components/QuotationMo
 import { toast as sonnerToast } from "sonner";
 import { useT } from "@/lib/i18n";
 
-
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -29,9 +28,7 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:url", content: "https://nirmalenterprises.lovable.app/" },
     ],
-    links: [
-      { rel: "canonical", href: "https://nirmalenterprises.lovable.app/" },
-    ],
+    links: [{ rel: "canonical", href: "https://nirmalenterprises.lovable.app/" }],
   }),
   component: HomePage,
 });
@@ -59,66 +56,69 @@ function HomePage() {
         <div className="relative ne-container py-20 md:py-32">
           <div className="flex flex-col lg:flex-row lg:items-start gap-10 lg:gap-12">
             <div className="flex-1 min-w-0">
-          <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-3">
-            <span className="h-px w-8 bg-primary" />
-            {t("hero_eyebrow")}
-          </div>
-          <h1 className="font-display text-5xl sm:text-6xl md:text-8xl font-bold uppercase leading-[0.95] tracking-tight text-balance max-w-5xl">
-            Nirmal <span className="text-primary">Enterprises</span>
-          </h1>
-          <p className="mt-6 text-lg md:text-2xl font-display font-medium uppercase tracking-wide text-foreground/90 max-w-3xl">
-            {t("hero_tagline")}
-          </p>
-          <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-2xl">
-            {t("hero_subline")}
-          </p>
+              <div className="font-mono text-[11px] uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-3">
+                <span className="h-px w-8 bg-primary" />
+                {t("hero_eyebrow")}
+              </div>
+              <h1 className="font-display text-5xl sm:text-6xl md:text-8xl font-bold uppercase leading-[0.95] tracking-tight text-balance max-w-5xl">
+                Nirmal <span className="text-primary">Enterprises</span>
+              </h1>
+              <p className="mt-6 text-lg md:text-2xl font-display font-medium uppercase tracking-wide text-foreground/90 max-w-3xl">
+                {t("hero_tagline")}
+              </p>
+              <p className="mt-3 text-sm md:text-base text-muted-foreground max-w-2xl">
+                {t("hero_subline")}
+              </p>
 
-          <div className="mt-6 inline-flex items-center gap-3 border hairline-strong bg-surface/80 pl-3 pr-4 py-2">
-            <span className="bg-primary text-primary-foreground font-mono text-[10px] uppercase tracking-[0.2em] px-2 py-1 bg-amber-300">
-              {t("hero_categoryChampions")}
-            </span>
-            <span className="text-sm font-display font-semibold uppercase tracking-wide">
-              {t("hero_handToolsLine")}
-            </span>
-          </div>
+              <div className="mt-6 inline-flex items-center gap-3 border hairline-strong bg-surface/80 pl-3 pr-4 py-2">
+                <span className="bg-primary text-primary-foreground font-mono text-[10px] uppercase tracking-[0.2em] px-2 py-1 bg-amber-300">
+                  {t("hero_categoryChampions")}
+                </span>
+                <span className="text-sm font-display font-semibold uppercase tracking-wide">
+                  {t("hero_handToolsLine")}
+                </span>
+              </div>
 
-          <form onSubmit={submit} className="mt-12 max-w-3xl mx-auto md:mx-0 md:w-[70%]">
-            <div className="group relative flex border hairline-strong bg-surface focus-within:border-primary focus-within:shadow-glow transition-all">
-              <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={t("hero_searchPlaceholder")}
-                className="flex-1 bg-transparent pl-14 pr-4 py-5 text-base placeholder:text-muted-foreground focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="bg-primary text-primary-foreground px-6 md:px-8 text-xs md:text-sm font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors flex items-center gap-2 shrink-0"
-              >
-                <span className="hidden sm:inline">{t("hero_searchBtn")}</span>
-                <span className="sm:hidden">{t("hero_searchBtnShort")}</span>
-                <ArrowRight size={16} />
-              </button>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span className="font-mono uppercase tracking-[0.2em]">{t("hero_try")}</span>
-              {["Stanley", "Taparia", "Power Tools", "Multimeter", "Screwdrivers"].map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => navigate({ to: "/catalogues", search: { q: s } })}
-                  className="hover:text-primary transition-colors"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </form>
+              <form onSubmit={submit} className="mt-12 max-w-3xl mx-auto md:mx-0 md:w-[70%]">
+                <div className="group relative flex border hairline-strong bg-surface focus-within:border-primary focus-within:shadow-glow transition-all">
+                  <Search
+                    size={20}
+                    className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder={t("hero_searchPlaceholder")}
+                    className="flex-1 bg-transparent pl-14 pr-4 py-5 text-base placeholder:text-muted-foreground focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="bg-primary text-primary-foreground px-6 md:px-8 text-xs md:text-sm font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors flex items-center gap-2 shrink-0"
+                  >
+                    <span className="hidden sm:inline">{t("hero_searchBtn")}</span>
+                    <span className="sm:hidden">{t("hero_searchBtnShort")}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <span className="font-mono uppercase tracking-[0.2em]">{t("hero_try")}</span>
+                  {["Stanley", "Taparia", "Power Tools", "Multimeter", "Screwdrivers"].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => navigate({ to: "/catalogues", search: { q: s } })}
+                      className="hover:text-primary transition-colors"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </form>
 
-          {/* Live Taparia price-list search results — appears as user types */}
-          <div className="max-w-4xl">
-            <TapariaPriceResults query={q} />
-          </div>
+              {/* Live Taparia price-list search results — appears as user types */}
+              <div className="max-w-4xl">
+                <TapariaPriceResults query={q} />
+              </div>
             </div>
             <div className="lg:pt-2 self-center lg:self-start">
               <OfferBanner />
@@ -157,7 +157,10 @@ function HomePage() {
                   {b.name}
                 </div>
                 <div className="mt-1.5 text-xs text-muted-foreground">{b.tagline}</div>
-                <ArrowRight size={14} className="absolute top-6 right-6 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:text-primary transition-all" />
+                <ArrowRight
+                  size={14}
+                  className="absolute top-6 right-6 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:text-primary transition-all"
+                />
               </div>
             ))}
           </div>
@@ -209,9 +212,7 @@ function HomePage() {
               <h2 className="font-display text-4xl md:text-5xl font-bold uppercase leading-tight text-balance">
                 {t("cta_title")}
               </h2>
-              <p className="mt-4 text-muted-foreground max-w-xl">
-                {t("cta_desc")}
-              </p>
+              <p className="mt-4 text-muted-foreground max-w-xl">{t("cta_desc")}</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
                   type="button"
@@ -245,7 +246,6 @@ function HomePage() {
           </div>
         </div>
       </section>
-
     </>
   );
 }

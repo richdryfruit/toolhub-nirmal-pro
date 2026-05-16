@@ -31,12 +31,9 @@ export function OfferBanner() {
       const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
       const path = `${FILE_NAME}.${ext}`;
       // Remove any previous file extensions to ensure single source
-      await supabase.storage.from("banners").remove([
-        `${FILE_NAME}.jpg`,
-        `${FILE_NAME}.jpeg`,
-        `${FILE_NAME}.png`,
-        `${FILE_NAME}.webp`,
-      ]);
+      await supabase.storage
+        .from("banners")
+        .remove([`${FILE_NAME}.jpg`, `${FILE_NAME}.jpeg`, `${FILE_NAME}.png`, `${FILE_NAME}.webp`]);
       const { error: upErr } = await supabase.storage
         .from("banners")
         .upload(path, file, { upsert: true, contentType: file.type });
