@@ -30,6 +30,26 @@ function NotFoundComponent() {
   );
 }
 
+const OG_IMAGE = "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c7cca5ad-05c6-424e-bca2-913e2b31567f/id-preview-9931f22e--65adb06d-6359-4924-9b10-924c4547ba07.lovable.app-1777480312187.png";
+
+const ORG_JSONLD = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Nirmal Enterprises",
+  url: "https://nirmalenterprises.lovable.app",
+  logo: "https://nirmalenterprises.lovable.app/favicon.ico",
+  description:
+    "Authorised distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands across India.",
+  sameAs: [],
+};
+
+const WEBSITE_JSONLD = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Nirmal Enterprises",
+  url: "https://nirmalenterprises.lovable.app",
+};
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -39,18 +59,26 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Authorised distributor & wholesaler of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands. Hand tools, power tools and measuring instruments for retailers, contractors and procurement.",
+          "India's trusted B2B distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium hand tool, power tool and measuring instrument brands.",
       },
       { name: "author", content: "Nirmal Enterprises" },
-      { property: "og:title", content: "Nirmal Enterprises" },
-      { property: "og:description", content: "Tools for India" },
+      { property: "og:site_name", content: "Nirmal Enterprises" },
+      { property: "og:title", content: "Nirmal Enterprises — Trusted Distributor of Engineering Tools" },
+      {
+        property: "og:description",
+        content:
+          "Authorised B2B distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands across India.",
+      },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: OG_IMAGE },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Nirmal Enterprises" },
-      { name: "description", content: "Tools for India" },
-      { name: "twitter:description", content: "Tools for India" },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c7cca5ad-05c6-424e-bca2-913e2b31567f/id-preview-9931f22e--65adb06d-6359-4924-9b10-924c4547ba07.lovable.app-1777480312187.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c7cca5ad-05c6-424e-bca2-913e2b31567f/id-preview-9931f22e--65adb06d-6359-4924-9b10-924c4547ba07.lovable.app-1777480312187.png" },
+      { name: "twitter:title", content: "Nirmal Enterprises — Trusted Distributor of Engineering Tools" },
+      {
+        name: "twitter:description",
+        content:
+          "Authorised B2B distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands across India.",
+      },
+      { name: "twitter:image", content: OG_IMAGE },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -59,6 +87,16 @@ export const Route = createRootRoute({
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
+      },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(ORG_JSONLD),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(WEBSITE_JSONLD),
       },
     ],
   }),
