@@ -1,0 +1,11 @@
+# Nirmal Enterprises
+
+> India's trusted B2B distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium hand tool, power tool and measuring instrument brands. Serving retailers, contractors and procurement teams since 1989.
+
+## Pages
+
+- [Home](/): Overview, live Taparia price search, featured brands and catalogues.
+- [Brands](/brands): Full directory of 50+ tool brands we distribute.
+- [Price Lists](/catalogues): Browse and download brand price lists for hand tools, power tools, measuring instruments and accessories.
+- [About](/about): Company history, distribution coverage and B2B value proposition.
+- [Contact](/contact): Trade desk for enquiries, quotations, dealership and bulk orders. Pune branch addresses, phone numbers and email.
