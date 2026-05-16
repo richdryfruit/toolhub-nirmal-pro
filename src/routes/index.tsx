@@ -15,12 +15,22 @@ import { useT } from "@/lib/i18n";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Nirmal Enterprises — India's Trusted Distributor of Engineering Tools" },
+      { title: "Nirmal Enterprises — Distributor of Engineering Tools" },
       {
         name: "description",
         content:
-          "Authorised distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands. Browse price lists for hand tools, power tools and measuring instruments.",
+          "Authorised distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands. Live price lists for hand tools, power tools and measuring instruments.",
       },
+      { property: "og:title", content: "Nirmal Enterprises — Distributor of Engineering Tools" },
+      {
+        property: "og:description",
+        content:
+          "Authorised distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands across India.",
+      },
+      { property: "og:url", content: "https://nirmalenterprises.lovable.app/" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://nirmalenterprises.lovable.app/" },
     ],
   }),
   component: HomePage,
