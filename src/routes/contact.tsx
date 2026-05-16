@@ -13,6 +13,35 @@ const enquirySchema = z.object({
   message: z.string().trim().min(5, "Please add a brief message").max(1000),
 });
 
+const LOCAL_BUSINESS_JSONLD = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: "Nirmal Enterprises",
+  url: "https://nirmalenterprises.lovable.app",
+  description:
+    "Authorised B2B distributor of Bosch, Stanley, Taparia, DeWalt, HiKOKI and 50+ premium tool brands across India.",
+  address: [
+    {
+      "@type": "PostalAddress",
+      streetAddress: "30, Kalyan Chambers, Satranjiwala Chowk, 811/2, Kapad Ganj, Raviwar Peth",
+      addressLocality: "Pune",
+      addressRegion: "Maharashtra",
+      postalCode: "411002",
+      addressCountry: "IN",
+    },
+    {
+      "@type": "PostalAddress",
+      streetAddress: "Plot No. 133, Shivraj Industrial Premises, F-11, Sector 7 Rd, PCNTDA, MIDC, Bhosari",
+      addressLocality: "Pune",
+      addressRegion: "Maharashtra",
+      postalCode: "411026",
+      addressCountry: "IN",
+    },
+  ],
+  telephone: ["+91-93733-33331", "+91-98347-75529"],
+  email: ["nirmal.ent@gmail.com", "tete.pimpri@gmail.com"],
+};
+
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
@@ -24,6 +53,16 @@ export const Route = createFileRoute("/contact")({
       },
       { property: "og:title", content: "Contact Nirmal Enterprises" },
       { property: "og:description", content: "B2B trade desk for tool retailers, contractors and procurement teams across India." },
+      { property: "og:url", content: "https://nirmalenterprises.lovable.app/contact" },
+    ],
+    links: [
+      { rel: "canonical", href: "https://nirmalenterprises.lovable.app/contact" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(LOCAL_BUSINESS_JSONLD),
+      },
     ],
   }),
   component: ContactPage,
