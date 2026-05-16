@@ -31,7 +31,8 @@ const LOCAL_BUSINESS_JSONLD = {
     },
     {
       "@type": "PostalAddress",
-      streetAddress: "Plot No. 133, Shivraj Industrial Premises, F-11, Sector 7 Rd, PCNTDA, MIDC, Bhosari",
+      streetAddress:
+        "Plot No. 133, Shivraj Industrial Premises, F-11, Sector 7 Rd, PCNTDA, MIDC, Bhosari",
       addressLocality: "Pune",
       addressRegion: "Maharashtra",
       postalCode: "411026",
@@ -52,12 +53,14 @@ export const Route = createFileRoute("/contact")({
           "Trade enquiries, quotations, dealership and bulk order requests. Reach the Nirmal Enterprises trade desk by phone, email or our online enquiry form.",
       },
       { property: "og:title", content: "Contact Nirmal Enterprises" },
-      { property: "og:description", content: "B2B trade desk for tool retailers, contractors and procurement teams across India." },
+      {
+        property: "og:description",
+        content:
+          "B2B trade desk for tool retailers, contractors and procurement teams across India.",
+      },
       { property: "og:url", content: "https://nirmalenterprises.lovable.app/contact" },
     ],
-    links: [
-      { rel: "canonical", href: "https://nirmalenterprises.lovable.app/contact" },
-    ],
+    links: [{ rel: "canonical", href: "https://nirmalenterprises.lovable.app/contact" }],
     scripts: [
       {
         type: "application/ld+json",
@@ -108,9 +111,7 @@ function ContactPage() {
         <h1 className="font-display text-4xl md:text-6xl font-bold uppercase leading-tight">
           {t("contact_title")}
         </h1>
-        <p className="mt-4 text-muted-foreground">
-          {t("contact_desc")}
-        </p>
+        <p className="mt-4 text-muted-foreground">{t("contact_desc")}</p>
       </div>
 
       <div className="grid gap-10 lg:grid-cols-12">
@@ -127,7 +128,13 @@ function ContactPage() {
             <form onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2" noValidate>
               <Field label={t("contact_name")} name="name" error={errors.name} required />
               <Field label={t("contact_company")} name="company" error={errors.company} />
-              <Field label={t("contact_phone")} name="phone" type="tel" error={errors.phone} required />
+              <Field
+                label={t("contact_phone")}
+                name="phone"
+                type="tel"
+                error={errors.phone}
+                required
+              />
               <Field label={t("contact_city")} name="city" error={errors.city} />
               <div className="sm:col-span-2">
                 <Label>{t("contact_interest")}</Label>
@@ -137,12 +144,19 @@ function ContactPage() {
                   className="w-full bg-background border hairline-strong px-4 py-3 text-sm focus:outline-none focus:border-primary transition-colors"
                 >
                   {INTERESTS.map((i) => (
-                    <option key={i} value={i}>{i}</option>
+                    <option key={i} value={i}>
+                      {i}
+                    </option>
                   ))}
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <Label>{t("contact_message")} {errors.message && <span className="text-destructive ml-2">{errors.message}</span>}</Label>
+                <Label>
+                  {t("contact_message")}{" "}
+                  {errors.message && (
+                    <span className="text-destructive ml-2">{errors.message}</span>
+                  )}
+                </Label>
                 <textarea
                   name="message"
                   rows={5}
@@ -163,10 +177,35 @@ function ContactPage() {
 
         <aside className="lg:col-span-5 space-y-px bg-border-strong border hairline-strong">
           {[
-            { icon: MapPin, title: "HQ · Pune", lines: ["30, Kalyan Chambers, Satranjiwala Chowk", "811/2, Kapad Ganj, Raviwar Peth", "Pune, Maharashtra 411002"] },
-            { icon: MapPin, title: "Bhosari Branch", lines: ["Techno Electrical Trading Engineers", "Plot No. 133, Shivraj Industrial Premises", "F-11, Sector 7 Rd, PCNTDA, MIDC", "Bhosari, Pune, Maharashtra 411026"] },
-            { icon: Phone, title: "Phone", lines: ["+91 93733 33331 (HQ)", "+91 9834775529 (Bhosari)"] },
-            { icon: Mail, title: "Email", lines: ["nirmal.ent@gmail.com", "tete.pimpri@gmail.com"] },
+            {
+              icon: MapPin,
+              title: "HQ · Pune",
+              lines: [
+                "30, Kalyan Chambers, Satranjiwala Chowk",
+                "811/2, Kapad Ganj, Raviwar Peth",
+                "Pune, Maharashtra 411002",
+              ],
+            },
+            {
+              icon: MapPin,
+              title: "Bhosari Branch",
+              lines: [
+                "Techno Electrical Trading Engineers",
+                "Plot No. 133, Shivraj Industrial Premises",
+                "F-11, Sector 7 Rd, PCNTDA, MIDC",
+                "Bhosari, Pune, Maharashtra 411026",
+              ],
+            },
+            {
+              icon: Phone,
+              title: "Phone",
+              lines: ["+91 93733 33331 (HQ)", "+91 9834775529 (Bhosari)"],
+            },
+            {
+              icon: Mail,
+              title: "Email",
+              lines: ["nirmal.ent@gmail.com", "tete.pimpri@gmail.com"],
+            },
             { icon: Clock, title: "Hours", lines: ["Mon – Sat · 10:00 – 19:00", "Sunday closed"] },
           ].map((b) => (
             <div key={b.title} className="bg-surface p-6 flex gap-4">
@@ -178,7 +217,9 @@ function ContactPage() {
                   {b.title}
                 </div>
                 <div className="mt-1.5 text-sm leading-relaxed">
-                  {b.lines.map((l) => <div key={l}>{l}</div>)}
+                  {b.lines.map((l) => (
+                    <div key={l}>{l}</div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -215,7 +256,9 @@ function Field({
       <Label>
         {label}
         {required && <span className="text-primary ml-1">*</span>}
-        {error && <span className="text-destructive ml-2 normal-case tracking-normal">{error}</span>}
+        {error && (
+          <span className="text-destructive ml-2 normal-case tracking-normal">{error}</span>
+        )}
       </Label>
       <input
         name={name}

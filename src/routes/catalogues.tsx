@@ -17,12 +17,14 @@ export const Route = createFileRoute("/catalogues")({
           "Browse and download price lists from Stanley, Bosch, Taparia, Multitec, Meco, Jhalani, Rabro and more.",
       },
       { property: "og:title", content: "Tool Price Lists — Nirmal Enterprises" },
-      { property: "og:description", content: "Live price lists from 50+ brands. Filter by hand tools, power tools, measuring & accessories." },
+      {
+        property: "og:description",
+        content:
+          "Live price lists from 50+ brands. Filter by hand tools, power tools, measuring & accessories.",
+      },
       { property: "og:url", content: "https://nirmalenterprises.lovable.app/catalogues" },
     ],
-    links: [
-      { rel: "canonical", href: "https://nirmalenterprises.lovable.app/catalogues" },
-    ],
+    links: [{ rel: "canonical", href: "https://nirmalenterprises.lovable.app/catalogues" }],
   }),
   component: CataloguesPage,
 });
@@ -39,7 +41,8 @@ function CataloguesPage() {
           Product Price Lists
         </h1>
         <p className="mt-4 text-muted-foreground">
-          Up-to-date PDF price lists from our authorised brand partners. Click to view in browser or download for offline reference.
+          Up-to-date PDF price lists from our authorised brand partners. Click to view in browser or
+          download for offline reference.
         </p>
       </div>
       <CatalogueGrid initialQuery={q ?? ""} />

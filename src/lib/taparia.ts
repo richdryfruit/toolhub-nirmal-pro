@@ -13,10 +13,7 @@ export interface TapariaProduct {
  * Search taparia_products by partial match on model_no OR description.
  * Returns up to `limit` rows. Empty query returns [].
  */
-export async function searchTapariaProducts(
-  query: string,
-  limit = 20,
-): Promise<TapariaProduct[]> {
+export async function searchTapariaProducts(query: string, limit = 20): Promise<TapariaProduct[]> {
   const q = query.trim();
   if (!q) return [];
   // Escape % and , for PostgREST or-filter

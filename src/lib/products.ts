@@ -45,10 +45,7 @@ async function searchBrandProducts(
 }
 
 /** Search Taparia + Stanley + Bosch + Kristeel in parallel. Up to `limit` per brand. */
-export async function searchAllProducts(
-  query: string,
-  limit = 20,
-): Promise<UnifiedProduct[]> {
+export async function searchAllProducts(query: string, limit = 20): Promise<UnifiedProduct[]> {
   const [taparia, stanley, bosch, kristeel] = await Promise.all([
     searchTapariaProducts(query, limit),
     searchBrandProducts("stanley_products", query, limit),

@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Search, Trash2, Phone, MessageCircle, Mail, FileText, ArrowRight, Loader2, ShoppingCart, History } from "lucide-react";
+import {
+  X,
+  Search,
+  Trash2,
+  Phone,
+  MessageCircle,
+  Mail,
+  FileText,
+  ArrowRight,
+  Loader2,
+  ShoppingCart,
+  History,
+} from "lucide-react";
 import { toast as sonnerToast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -65,7 +77,10 @@ type FirmId = "nirmal" | "techno";
 
 const LS_KEY = "nirmal_last_quote";
 
-const FIRMS: Record<FirmId, { name: string; addressLines: string[]; phone: string; email: string }> = {
+const FIRMS: Record<
+  FirmId,
+  { name: string; addressLines: string[]; phone: string; email: string }
+> = {
   nirmal: {
     name: "Nirmal Enterprises",
     addressLines: [
@@ -94,8 +109,16 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function brandPct(brand: string, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
-  const c = KNOWN_BRANDS.includes(brand as BrandName) ? (brand as BrandName) : canonicalBrand(brand);
+function brandPct(
+  brand: string,
+  tapariaPct: number,
+  stanleyPct: number,
+  boschPct: number,
+  kristeelPct: number,
+) {
+  const c = KNOWN_BRANDS.includes(brand as BrandName)
+    ? (brand as BrandName)
+    : canonicalBrand(brand);
   if (c === "Taparia") return tapariaPct;
   if (c === "Stanley") return stanleyPct;
   if (c === "Bosch") return boschPct;
@@ -103,21 +126,35 @@ function brandPct(brand: string, tapariaPct: number, stanleyPct: number, boschPc
   return 0;
 }
 
-function effectiveDiscountPct(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+function effectiveDiscountPct(
+  l: LineItem,
+  tapariaPct: number,
+  stanleyPct: number,
+  boschPct: number,
+  kristeelPct: number,
+) {
   if (l.source === "custom" && typeof l.customDiscount === "number") {
     return Math.max(0, Math.min(100, l.customDiscount));
   }
   return brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
 }
 
-function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+function lineDiscountedTotal(
+  l: LineItem,
+  tapariaPct: number,
+  stanleyPct: number,
+  boschPct: number,
+  kristeelPct: number,
+) {
   const pct = effectiveDiscountPct(l, tapariaPct, stanleyPct, boschPct, kristeelPct);
   return l.price * l.qty * (1 - pct / 100);
 }
 
 /** GST rate (% total) for a given line. Taparia OC/BGP/BGPT = 5%, otherwise 18%. */
 function gstRateFor(brand: string, model_no: string): number {
-  const c = KNOWN_BRANDS.includes(brand as BrandName) ? (brand as BrandName) : canonicalBrand(brand);
+  const c = KNOWN_BRANDS.includes(brand as BrandName)
+    ? (brand as BrandName)
+    : canonicalBrand(brand);
   const m = (model_no || "").trim().toUpperCase();
   if (c === "Taparia") {
     if (m.startsWith("OC")) return 5;
@@ -243,7 +280,14 @@ export default function QuotationModal({ open, onClose }: Props) {
 
   // Custom-product form state
   const [customOpen, setCustomOpen] = useState(false);
-  const [customForm, setCustomForm] = useState({ brand: "", model_no: "", description: "", hsn_code: "", price: "", discount: "0" });
+  const [customForm, setCustomForm] = useState({
+    brand: "",
+    model_no: "",
+    description: "",
+    hsn_code: "",
+    price: "",
+    discount: "0",
+  });
   const [customError, setCustomError] = useState<string | null>(null);
 
   // Quote History dropdown
@@ -320,12 +364,29 @@ export default function QuotationModal({ open, onClose }: Props) {
   useEffect(() => {
     if (!open || !hydrated.current) return;
     try {
-      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount };
+      const payload: SavedQuote = {
+        firm,
+        customer,
+        items,
+        tapariaDiscount,
+        stanleyDiscount,
+        boschDiscount,
+        kristeelDiscount,
+      };
       window.localStorage.setItem(LS_KEY, JSON.stringify(payload));
     } catch {
       /* ignore */
     }
-  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
+  }, [
+    open,
+    firm,
+    customer,
+    items,
+    tapariaDiscount,
+    stanleyDiscount,
+    boschDiscount,
+    kristeelDiscount,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -355,22 +416,55 @@ export default function QuotationModal({ open, onClose }: Props) {
     const boschDisc = boschSub * (boschDiscount / 100);
     const kristeelDisc = kristeelSub * (kristeelDiscount / 100);
     const grandTotal = items.reduce(
-      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
+      (s, l) =>
+        s +
+        lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
       0,
     );
     // GST aggregation
-    let sub5 = 0, gst5 = 0, sub18 = 0, gst18 = 0;
+    let sub5 = 0,
+      gst5 = 0,
+      sub18 = 0,
+      gst18 = 0;
     for (const l of items) {
-      const lineTotal = lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const lineTotal = lineDiscountedTotal(
+        l,
+        tapariaDiscount,
+        stanleyDiscount,
+        boschDiscount,
+        kristeelDiscount,
+      );
       const rate = gstRateFor(l.brand, l.model_no);
       const gstAmt = lineTotal * (rate / 100);
-      if (rate === 5) { sub5 += lineTotal; gst5 += gstAmt; }
-      else { sub18 += lineTotal; gst18 += gstAmt; }
+      if (rate === 5) {
+        sub5 += lineTotal;
+        gst5 += gstAmt;
+      } else {
+        sub18 += lineTotal;
+        gst18 += gstAmt;
+      }
     }
     const totalGst = gst5 + gst18;
     const grandTotalIncl = grandTotal + totalGst;
     const mixed = sub5 > 0 && sub18 > 0;
-    return { tapariaSub, stanleySub, boschSub, kristeelSub, tapariaDisc, stanleyDisc, boschDisc, kristeelDisc, grandTotal, sub5, gst5, sub18, gst18, totalGst, grandTotalIncl, mixed };
+    return {
+      tapariaSub,
+      stanleySub,
+      boschSub,
+      kristeelSub,
+      tapariaDisc,
+      stanleyDisc,
+      boschDisc,
+      kristeelDisc,
+      grandTotal,
+      sub5,
+      gst5,
+      sub18,
+      gst18,
+      totalGst,
+      grandTotalIncl,
+      mixed,
+    };
   }, [items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
 
   if (!open) return null;
@@ -425,14 +519,21 @@ export default function QuotationModal({ open, onClose }: Props) {
     const desc = customForm.description.trim();
     const hsn = customForm.hsn_code.trim();
     const priceNum = Number(customForm.price);
-    if (!brandRaw || !model || !customForm.price.trim() || !Number.isFinite(priceNum) || priceNum < 0) {
+    if (
+      !brandRaw ||
+      !model ||
+      !customForm.price.trim() ||
+      !Number.isFinite(priceNum) ||
+      priceNum < 0
+    ) {
       setCustomError("Brand, Model No, and a valid Unit Price are required.");
       return;
     }
     const canonical = canonicalBrand(brandRaw);
     const finalBrand = canonical ?? brandRaw;
     const discRaw = Number(customForm.discount);
-    const customDiscount = staff && Number.isFinite(discRaw) ? Math.max(0, Math.min(100, discRaw)) : 0;
+    const customDiscount =
+      staff && Number.isFinite(discRaw) ? Math.max(0, Math.min(100, discRaw)) : 0;
     const newItem: LineItem = {
       id: newId(),
       brand: finalBrand,
@@ -445,7 +546,14 @@ export default function QuotationModal({ open, onClose }: Props) {
       customDiscount,
     };
     setItems((prev) => [newItem, ...prev]);
-    setCustomForm({ brand: "", model_no: "", description: "", hsn_code: "", price: "", discount: "0" });
+    setCustomForm({
+      brand: "",
+      model_no: "",
+      description: "",
+      hsn_code: "",
+      price: "",
+      discount: "0",
+    });
     setCustomError(null);
   };
 
@@ -619,7 +727,9 @@ export default function QuotationModal({ open, onClose }: Props) {
                         {historyLoading ? (
                           <div className="px-4 py-3 text-xs text-muted-foreground">Loading…</div>
                         ) : historyRows.length === 0 ? (
-                          <div className="px-4 py-3 text-xs text-muted-foreground">No history yet.</div>
+                          <div className="px-4 py-3 text-xs text-muted-foreground">
+                            No history yet.
+                          </div>
                         ) : (
                           <ul className="divide-y hairline">
                             {historyRows.map((r) => (
@@ -633,9 +743,15 @@ export default function QuotationModal({ open, onClose }: Props) {
                               >
                                 <span className="truncate font-medium">{r.company_name}</span>
                                 <span className="text-muted-foreground tabular-nums">
-                                  {new Date(r.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                                  {new Date(r.created_at).toLocaleDateString("en-IN", {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                  })}
                                 </span>
-                                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">{r.firm}</span>
+                                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+                                  {r.firm}
+                                </span>
                               </li>
                             ))}
                           </ul>
@@ -644,9 +760,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                     )}
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground">
-                  {t("quote_useDetailsNote")}
-                </p>
+                <p className="text-xs text-muted-foreground">{t("quote_useDetailsNote")}</p>
               </div>
             </div>
           )}
@@ -669,9 +783,13 @@ export default function QuotationModal({ open, onClose }: Props) {
               {query.trim().length >= 2 && (
                 <div className="border hairline-strong bg-surface mb-6 max-h-64 overflow-y-auto">
                   {searching ? (
-                    <div className="px-4 py-3 text-xs text-muted-foreground">{t("live_searching")}</div>
+                    <div className="px-4 py-3 text-xs text-muted-foreground">
+                      {t("live_searching")}
+                    </div>
                   ) : results.length === 0 ? (
-                    <div className="px-4 py-3 text-xs text-muted-foreground">{t("quote_noMatches")}</div>
+                    <div className="px-4 py-3 text-xs text-muted-foreground">
+                      {t("quote_noMatches")}
+                    </div>
                   ) : (
                     <ul className="divide-y hairline">
                       {results.map((r) => (
@@ -682,7 +800,11 @@ export default function QuotationModal({ open, onClose }: Props) {
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(r.brand)}`}>{r.brand}</span>
+                              <span
+                                className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(r.brand)}`}
+                              >
+                                {r.brand}
+                              </span>
                               <span className="font-mono text-xs">{r.model_no}</span>
                             </div>
                             <div className="text-sm truncate">{r.description}</div>
@@ -727,7 +849,9 @@ export default function QuotationModal({ open, onClose }: Props) {
                       />
                       <input
                         value={customForm.description}
-                        onChange={(e) => setCustomForm((f) => ({ ...f, description: e.target.value }))}
+                        onChange={(e) =>
+                          setCustomForm((f) => ({ ...f, description: e.target.value }))
+                        }
                         placeholder="Description"
                         className="bg-background border hairline-strong px-2 py-1.5 text-sm focus:outline-none focus:border-primary"
                       />
@@ -753,7 +877,9 @@ export default function QuotationModal({ open, onClose }: Props) {
                           min={0}
                           max={100}
                           value={customForm.discount}
-                          onChange={(e) => setCustomForm((f) => ({ ...f, discount: e.target.value }))}
+                          onChange={(e) =>
+                            setCustomForm((f) => ({ ...f, discount: e.target.value }))
+                          }
                           onFocus={(e) => e.target.select()}
                           placeholder="Discount %"
                           className="ne-qty-input w-20 bg-background border hairline-strong px-2 py-1.5 text-sm tabular-nums focus:outline-none focus:border-primary"
@@ -767,9 +893,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                         Add to Order
                       </button>
                     </div>
-                    {customError && (
-                      <div className="text-xs text-destructive">{customError}</div>
-                    )}
+                    {customError && <div className="text-xs text-destructive">{customError}</div>}
                   </div>
                 )}
               </div>
@@ -801,8 +925,16 @@ export default function QuotationModal({ open, onClose }: Props) {
                       <tbody>
                         {items.map((l) => {
                           const pct = staff
-                            ? effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount)
-                            : (l.source === "custom" ? (l.customDiscount ?? 0) : 0);
+                            ? effectiveDiscountPct(
+                                l,
+                                tapariaDiscount,
+                                stanleyDiscount,
+                                boschDiscount,
+                                kristeelDiscount,
+                              )
+                            : l.source === "custom"
+                              ? (l.customDiscount ?? 0)
+                              : 0;
                           const lineTotal = l.price * l.qty * (1 - pct / 100);
                           const gstPct = gstRateFor(l.brand, l.model_no);
                           const gstAmt = lineTotal * (gstPct / 100);
@@ -810,15 +942,29 @@ export default function QuotationModal({ open, onClose }: Props) {
                           return (
                             <tr key={l.id} className="border-t hairline">
                               <td className="px-3 py-2.5 whitespace-nowrap">
-                                <span className={`inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(l.brand)}`}>{l.brand}</span>
+                                <span
+                                  className={`inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(l.brand)}`}
+                                >
+                                  {l.brand}
+                                </span>
                                 {l.source === "custom" && (
-                                  <span className="ml-1 inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 bg-muted text-muted-foreground border border-border">custom</span>
+                                  <span className="ml-1 inline-block font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 bg-muted text-muted-foreground border border-border">
+                                    custom
+                                  </span>
                                 )}
                               </td>
-                              <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
-                              <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
-                              <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.hsn_code || "-"}</td>
-                              <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(l.price)}</td>
+                              <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">
+                                {l.model_no}
+                              </td>
+                              <td className="px-3 py-2.5 max-w-[260px] truncate">
+                                {l.description}
+                              </td>
+                              <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">
+                                {l.hsn_code || "-"}
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
+                                {formatINR(l.price)}
+                              </td>
                               <td className="px-3 py-2.5 text-right">
                                 <input
                                   type="number"
@@ -830,11 +976,21 @@ export default function QuotationModal({ open, onClose }: Props) {
                                   aria-label={`Quantity for ${l.model_no}`}
                                 />
                               </td>
-                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{pct}%</td>
-                              <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{formatINR(lineTotal)}</td>
-                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{gstPct}%</td>
-                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">{formatINR(gstAmt)}</td>
-                              <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">{formatINR(totalIncl)}</td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">
+                                {pct}%
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">
+                                {formatINR(lineTotal)}
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">
+                                {gstPct}%
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums text-xs whitespace-nowrap">
+                                {formatINR(gstAmt)}
+                              </td>
+                              <td className="px-3 py-2.5 text-right tabular-nums font-semibold whitespace-nowrap">
+                                {formatINR(totalIncl)}
+                              </td>
                               <td className="px-2 py-2.5 text-right">
                                 <button
                                   onClick={() => removeItem(l.id)}
@@ -918,7 +1074,9 @@ export default function QuotationModal({ open, onClose }: Props) {
                             <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
                               Kristeel Discount ({kristeelDiscount}%)
                             </span>
-                            <span className="tabular-nums">− {formatINR(summary.kristeelDisc)}</span>
+                            <span className="tabular-nums">
+                              − {formatINR(summary.kristeelDisc)}
+                            </span>
                           </div>
                         )}
                       </>
@@ -932,12 +1090,20 @@ export default function QuotationModal({ open, onClose }: Props) {
                     {summary.mixed ? (
                       <>
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">Items @ 5% GST</span>
-                          <span className="tabular-nums">{formatINR(summary.sub5)} · GST {formatINR(summary.gst5)}</span>
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
+                            Items @ 5% GST
+                          </span>
+                          <span className="tabular-nums">
+                            {formatINR(summary.sub5)} · GST {formatINR(summary.gst5)}
+                          </span>
                         </div>
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">Items @ 18% GST</span>
-                          <span className="tabular-nums">{formatINR(summary.sub18)} · GST {formatINR(summary.gst18)}</span>
+                          <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
+                            Items @ 18% GST
+                          </span>
+                          <span className="tabular-nums">
+                            {formatINR(summary.sub18)} · GST {formatINR(summary.gst18)}
+                          </span>
                         </div>
                       </>
                     ) : null}
@@ -1081,7 +1247,11 @@ export default function QuotationModal({ open, onClose }: Props) {
                     disabled={items.length === 0 || placing}
                     className="flex-1 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {placing ? <Loader2 size={14} className="animate-spin" /> : <ShoppingCart size={14} />}
+                    {placing ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <ShoppingCart size={14} />
+                    )}
                     {placing ? "Sending…" : "Place Order"}
                   </button>
                 )}
@@ -1142,7 +1312,9 @@ function Field({
     <div>
       <label className="block font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-2">
         {label} <span className="text-primary">*</span>
-        {error && <span className="text-destructive ml-2 normal-case tracking-normal">{error}</span>}
+        {error && (
+          <span className="text-destructive ml-2 normal-case tracking-normal">{error}</span>
+        )}
       </label>
       <input
         type={type}
@@ -1157,8 +1329,9 @@ function Field({
 /* ========== Print-based PDF generation ========== */
 
 function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
   );
 }
 
@@ -1196,7 +1369,8 @@ function printQuotation({
   const boschDiscAmt = boschSub * (boschDiscount / 100);
   const kristeelDiscAmt = kristeelSub * (kristeelDiscount / 100);
   const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
+    (s, l) =>
+      s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
     0,
   );
   const hasTaparia = items.some((l) => l.brand === "Taparia");
@@ -1209,23 +1383,38 @@ function printQuotation({
   const mm = String(now.getMonth() + 1).padStart(2, "0");
   const yyyy = now.getFullYear();
   const dateStamp = `${dd}-${mm}-${yyyy}`;
-  const safeCompany = (customer.company || "customer")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "") || "customer";
+  const safeCompany =
+    (customer.company || "customer")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "customer";
   const fileTitle = `quotation_${safeCompany}_${dateStamp}`;
 
-  let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
+  let pdfSub5 = 0,
+    pdfGst5 = 0,
+    pdfSub18 = 0,
+    pdfGst18 = 0;
   const rowsHtml = items
     .map((l, i) => {
-      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(
+        l,
+        tapariaDiscount,
+        stanleyDiscount,
+        boschDiscount,
+        kristeelDiscount,
+      );
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       const gstPct = gstRateFor(l.brand, l.model_no);
       const gstAmt = lineTotal * (gstPct / 100);
       const totalIncl = lineTotal + gstAmt;
-      if (gstPct === 5) { pdfSub5 += lineTotal; pdfGst5 += gstAmt; }
-      else { pdfSub18 += lineTotal; pdfGst18 += gstAmt; }
+      if (gstPct === 5) {
+        pdfSub5 += lineTotal;
+        pdfGst5 += gstAmt;
+      } else {
+        pdfSub18 += lineTotal;
+        pdfGst18 += gstAmt;
+      }
       return `
       <tr>
         <td>${i + 1}</td>
@@ -1379,10 +1568,8 @@ function buildOrderPdfBase64({
 }): string {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
 
-  const accentRgb: [number, number, number] =
-    firmId === "techno" ? [46, 39, 135] : [224, 90, 0];
-  const savedRgb: [number, number, number] =
-    firmId === "techno" ? [46, 39, 135] : [232, 130, 12];
+  const accentRgb: [number, number, number] = firmId === "techno" ? [46, 39, 135] : [224, 90, 0];
+  const savedRgb: [number, number, number] = firmId === "techno" ? [46, 39, 135] : [232, 130, 12];
 
   const tapariaSub = brandSubtotal(items, "Taparia");
   const stanleySub = brandSubtotal(items, "Stanley");
@@ -1393,7 +1580,8 @@ function buildOrderPdfBase64({
   const boschDiscAmt = boschSub * (boschDiscount / 100);
   const kristeelDiscAmt = kristeelSub * (kristeelDiscount / 100);
   const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
+    (s, l) =>
+      s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
     0,
   );
   const hasTaparia = items.some((l) => l.brand === "Taparia");
@@ -1447,18 +1635,47 @@ function buildOrderPdfBase64({
   doc.text(`Company: ${customer.company}`, 40, y + 14);
   y += 36;
 
-  let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
+  let pdfSub5 = 0,
+    pdfGst5 = 0,
+    pdfSub18 = 0,
+    pdfGst18 = 0;
   autoTable(doc, {
     startY: y,
-    head: [["#", "Model", "Description", "HSN Code", "Brand", "Qty", "Unit Price", "Disc %", "Disc. Price", "GST %", "GST ₹", "Total incl. GST"]],
+    head: [
+      [
+        "#",
+        "Model",
+        "Description",
+        "HSN Code",
+        "Brand",
+        "Qty",
+        "Unit Price",
+        "Disc %",
+        "Disc. Price",
+        "GST %",
+        "GST ₹",
+        "Total incl. GST",
+      ],
+    ],
     body: items.map((l, i) => {
-      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(
+        l,
+        tapariaDiscount,
+        stanleyDiscount,
+        boschDiscount,
+        kristeelDiscount,
+      );
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       const gstPct = gstRateFor(l.brand, l.model_no);
       const gstAmt = lineTotal * (gstPct / 100);
       const totalIncl = lineTotal + gstAmt;
-      if (gstPct === 5) { pdfSub5 += lineTotal; pdfGst5 += gstAmt; }
-      else { pdfSub18 += lineTotal; pdfGst18 += gstAmt; }
+      if (gstPct === 5) {
+        pdfSub5 += lineTotal;
+        pdfGst5 += gstAmt;
+      } else {
+        pdfSub18 += lineTotal;
+        pdfGst18 += gstAmt;
+      }
       return [
         String(i + 1),
         l.model_no,
@@ -1503,9 +1720,13 @@ function buildOrderPdfBase64({
   if (mixedPdf) {
     doc.setFontSize(9);
     doc.setTextColor(85);
-    doc.text(`5% GST on ${formatINR(pdfSub5)}: ${formatINR(pdfGst5)}`, rightX, endY, { align: "right" });
+    doc.text(`5% GST on ${formatINR(pdfSub5)}: ${formatINR(pdfGst5)}`, rightX, endY, {
+      align: "right",
+    });
     endY += 12;
-    doc.text(`18% GST on ${formatINR(pdfSub18)}: ${formatINR(pdfGst18)}`, rightX, endY, { align: "right" });
+    doc.text(`18% GST on ${formatINR(pdfSub18)}: ${formatINR(pdfGst18)}`, rightX, endY, {
+      align: "right",
+    });
     endY += 12;
     doc.setFontSize(10);
     doc.setTextColor(0);
@@ -1514,7 +1735,9 @@ function buildOrderPdfBase64({
   endY += 14;
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text(`Grand Total (incl. GST): ${formatINR(grandTotalIncl)}`, rightX, endY, { align: "right" });
+  doc.text(`Grand Total (incl. GST): ${formatINR(grandTotalIncl)}`, rightX, endY, {
+    align: "right",
+  });
   endY += 14;
 
   const grossTotalPdf = items.reduce((s, l) => s + l.price * l.qty, 0);
@@ -1523,7 +1746,9 @@ function buildOrderPdfBase64({
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     doc.setTextColor(savedRgb[0], savedRgb[1], savedRgb[2]);
-    doc.text(`You saved ${formatINR(totalSavedPdf)} on this order.`, rightX, endY, { align: "right" });
+    doc.text(`You saved ${formatINR(totalSavedPdf)} on this order.`, rightX, endY, {
+      align: "right",
+    });
     doc.setTextColor(0);
     endY += 16;
   }

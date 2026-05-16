@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { Toaster } from "sonner";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -30,7 +31,8 @@ function NotFoundComponent() {
   );
 }
 
-const OG_IMAGE = "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c7cca5ad-05c6-424e-bca2-913e2b31567f/id-preview-9931f22e--65adb06d-6359-4924-9b10-924c4547ba07.lovable.app-1777480312187.png";
+const OG_IMAGE =
+  "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c7cca5ad-05c6-424e-bca2-913e2b31567f/id-preview-9931f22e--65adb06d-6359-4924-9b10-924c4547ba07.lovable.app-1777480312187.png";
 
 const ORG_JSONLD = {
   "@context": "https://schema.org",
@@ -63,7 +65,10 @@ export const Route = createRootRoute({
       },
       { name: "author", content: "Nirmal Enterprises" },
       { property: "og:site_name", content: "Nirmal Enterprises" },
-      { property: "og:title", content: "Nirmal Enterprises — Trusted Distributor of Engineering Tools" },
+      {
+        property: "og:title",
+        content: "Nirmal Enterprises — Trusted Distributor of Engineering Tools",
+      },
       {
         property: "og:description",
         content:
@@ -72,7 +77,10 @@ export const Route = createRootRoute({
       { property: "og:type", content: "website" },
       { property: "og:image", content: OG_IMAGE },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Nirmal Enterprises — Trusted Distributor of Engineering Tools" },
+      {
+        name: "twitter:title",
+        content: "Nirmal Enterprises — Trusted Distributor of Engineering Tools",
+      },
       {
         name: "twitter:description",
         content:
@@ -137,6 +145,7 @@ function RootComponent() {
         </Suspense>
       )}
       <Toaster position="top-center" theme="dark" richColors />
+      <SpeedInsights />
     </div>
   );
 }

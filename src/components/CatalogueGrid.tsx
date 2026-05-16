@@ -105,9 +105,7 @@ function CatalogueCard({ item }: { item: Catalogue }) {
         )}
       </div>
 
-      <h3 className="font-display text-lg font-semibold leading-tight mb-2">
-        {item.title}
-      </h3>
+      <h3 className="font-display text-lg font-semibold leading-tight mb-2">{item.title}</h3>
       <p className="text-sm text-muted-foreground leading-relaxed mb-6 flex-1">
         {item.description}
       </p>

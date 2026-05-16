@@ -61,16 +61,13 @@ export function TapariaPriceResults({ query }: Props) {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr
-                key={r.id}
-                className="border-t hairline hover:bg-background/40 transition-colors"
-              >
-                <td className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary">{r.brand}</td>
+              <tr key={r.id} className="border-t hairline hover:bg-background/40 transition-colors">
+                <td className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary">
+                  {r.brand}
+                </td>
                 <td className="px-4 py-2.5 font-mono text-xs">{r.model_no}</td>
                 <td className="px-4 py-2.5">{r.description}</td>
-                <td className="px-4 py-2.5 text-muted-foreground text-xs">
-                  {r.category ?? "—"}
-                </td>
+                <td className="px-4 py-2.5 text-muted-foreground text-xs">{r.category ?? "—"}</td>
                 <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
                   {formatINR(r.price)}
                 </td>
