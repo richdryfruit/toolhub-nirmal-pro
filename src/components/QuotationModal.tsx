@@ -564,7 +564,8 @@ export default function QuotationModal({ open, onClose }: Props) {
       firm: FIRMS[firm],
       firmId: firm,
     });
-    logQuoteHistory(customer.company, firm, staff);
+    const snap = buildSnapshot({ customer, items, tapariaDiscount: tD, stanleyDiscount: sD, boschDiscount: bD, kristeelDiscount: kD, firmId: firm });
+    logQuoteHistory(customer.company, firm, staff, snap);
   };
 
   const handlePlaceOrder = async () => {
