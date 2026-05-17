@@ -144,7 +144,7 @@ function StatusPage() {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     const dbPatch: Record<string, unknown> = { ...patch };
     if (patch.status) dbPatch.status_manually_set = true;
-    await supabase.from("quote_history").update(dbPatch).eq("id", id);
+    await supabase.from("quote_history").update(dbPatch as never).eq("id", id);
   };
 
   const filtered = useMemo(() => {
