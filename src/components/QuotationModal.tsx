@@ -206,7 +206,96 @@ interface QuoteHistoryRow {
   created_at: string;
 }
 
-async function logQuoteHistory(companyName: string, firmId: FirmId, staff: boolean) {
+interface SnapshotItem {
+  brand: string;
+  model_no: string;
+  description: string;
+  hsn_code: string | null;
+  qty: number;
+  unit_price: number;
+  discount_pct: number;
+  gst_rate: number;
+  line_total: number;
+  line_total_incl_gst: number;
+  source?: "custom";
+}
+interface QuotationSnapshot {
+  firm: string;
+  firm_id: FirmId;
+  company_name: string;
+  created_at: string;
+  items: SnapshotItem[];
+  taparia_discount: number;
+  stanley_discount: number;
+  bosch_discount: number;
+  kristeel_discount: number;
+  subtotal_before_discount: number;
+  subtotal_after_discount: number;
+  total_gst: number;
+  grand_total_incl_gst: number;
+  savings: number;
+}
+
+function buildSnapshot(args: {
+  customer: Customer;
+  items: LineItem[];
+  tapariaDiscount: number;
+  stanleyDiscount: number;
+  boschDiscount: number;
+  kristeelDiscount: number;
+  firmId: FirmId;
+}): QuotationSnapshot {
+  const { customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount, firmId } = args;
+  let subBefore = 0;
+  let subAfter = 0;
+  let totalGst = 0;
+  const snapItems: SnapshotItem[] = items.map((l) => {
+    const gross = l.price * l.qty;
+    const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+    const lineTotal = gross * (1 - pct / 100);
+    const gstRate = gstRateFor(l.brand, l.model_no);
+    const gstAmt = lineTotal * (gstRate / 100);
+    subBefore += gross;
+    subAfter += lineTotal;
+    totalGst += gstAmt;
+    return {
+      brand: l.brand,
+      model_no: l.model_no,
+      description: l.description,
+      hsn_code: l.hsn_code ?? null,
+      qty: l.qty,
+      unit_price: l.price,
+      discount_pct: pct,
+      gst_rate: gstRate,
+      line_total: lineTotal,
+      line_total_incl_gst: lineTotal + gstAmt,
+      source: l.source,
+    };
+  });
+  return {
+    firm: firmId === "techno" ? "Techno" : "Nirmal",
+    firm_id: firmId,
+    company_name: customer.company.trim(),
+    created_at: new Date().toISOString(),
+    items: snapItems,
+    taparia_discount: tapariaDiscount,
+    stanley_discount: stanleyDiscount,
+    bosch_discount: boschDiscount,
+    kristeel_discount: kristeelDiscount,
+    subtotal_before_discount: subBefore,
+    subtotal_after_discount: subAfter,
+    total_gst: totalGst,
+    grand_total_incl_gst: subAfter + totalGst,
+    savings: subBefore - subAfter,
+  };
+}
+
+async function logQuoteHistory(
+  companyName: string,
+  firmId: FirmId,
+  staff: boolean,
+  snapshot?: QuotationSnapshot,
+) {
   const name = companyName.trim();
   if (!name) return;
   try {
@@ -214,6 +303,8 @@ async function logQuoteHistory(companyName: string, firmId: FirmId, staff: boole
       company_name: name,
       firm: firmId === "techno" ? "Techno" : "Nirmal",
       mode: staff ? "staff" : "client",
+      quotation_snapshot: snapshot ?? null,
+      grand_total: snapshot?.grand_total_incl_gst ?? null,
     });
   } catch (e) {
     console.error("logQuoteHistory failed", e);
