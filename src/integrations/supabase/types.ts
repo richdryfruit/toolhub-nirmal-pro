@@ -148,22 +148,43 @@ export type Database = {
           company_name: string
           created_at: string
           firm: string
+          follow_up_due_at: string | null
+          grand_total: number | null
           id: string
           mode: string
+          notes: string | null
+          quotation_snapshot: Json | null
+          status: string
+          status_manually_set: boolean
+          status_updated_at: string
         }
         Insert: {
           company_name: string
           created_at?: string
           firm: string
+          follow_up_due_at?: string | null
+          grand_total?: number | null
           id?: string
           mode: string
+          notes?: string | null
+          quotation_snapshot?: Json | null
+          status?: string
+          status_manually_set?: boolean
+          status_updated_at?: string
         }
         Update: {
           company_name?: string
           created_at?: string
           firm?: string
+          follow_up_due_at?: string | null
+          grand_total?: number | null
           id?: string
           mode?: string
+          notes?: string | null
+          quotation_snapshot?: Json | null
+          status?: string
+          status_manually_set?: boolean
+          status_updated_at?: string
         }
         Relationships: []
       }
