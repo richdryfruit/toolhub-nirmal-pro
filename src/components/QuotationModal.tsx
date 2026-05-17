@@ -303,7 +303,7 @@ async function logQuoteHistory(
       company_name: name,
       firm: firmId === "techno" ? "Techno" : "Nirmal",
       mode: staff ? "staff" : "client",
-      quotation_snapshot: snapshot ?? null,
+      quotation_snapshot: (snapshot ?? null) as never,
       grand_total: snapshot?.grand_total_incl_gst ?? null,
     });
   } catch (e) {
