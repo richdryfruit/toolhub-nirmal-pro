@@ -5,12 +5,14 @@ import { openQuoteModal } from "@/lib/quoteModal";
 import { useTheme } from "@/lib/theme";
 import { useLang, useT, toggleLang } from "@/lib/i18n";
 import { StaffToggle } from "@/components/StaffToggle";
+import { useStaffMode } from "@/lib/staffMode";
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useTheme();
   const [lang] = useLang();
   const t = useT();
+  const staff = useStaffMode();
   const isLight = theme === "light";
 
   const NAV = [
@@ -19,6 +21,7 @@ export function SiteHeader() {
     { to: "/brands", label: t("nav_brands") },
     { to: "/about", label: t("nav_about") },
     { to: "/contact", label: t("nav_contact") },
+    ...(staff ? [{ to: "/status" as const, label: "Status" }] : []),
   ] as const;
 
   return (
