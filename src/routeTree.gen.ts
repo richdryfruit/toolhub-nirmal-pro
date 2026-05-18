@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CataloguesRouteImport } from './routes/catalogues'
 import { Route as BrandsRouteImport } from './routes/brands'
@@ -25,6 +26,11 @@ const StatusRoute = StatusRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/brands': typeof BrandsRoute
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
+  '/dashboard': typeof DashboardRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/brands': typeof BrandsRoute
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
+  '/dashboard': typeof DashboardRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/brands': typeof BrandsRoute
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
+  '/dashboard': typeof DashboardRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/status': typeof StatusRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/brands'
     | '/catalogues'
     | '/contact'
+    | '/dashboard'
     | '/sitemap.xml'
     | '/status'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/brands'
     | '/catalogues'
     | '/contact'
+    | '/dashboard'
     | '/sitemap.xml'
     | '/status'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/brands'
     | '/catalogues'
     | '/contact'
+    | '/dashboard'
     | '/sitemap.xml'
     | '/status'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   BrandsRoute: typeof BrandsRoute
   CataloguesRoute: typeof CataloguesRoute
   ContactRoute: typeof ContactRoute
+  DashboardRoute: typeof DashboardRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatusRoute: typeof StatusRoute
 }
@@ -135,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   BrandsRoute: BrandsRoute,
   CataloguesRoute: CataloguesRoute,
   ContactRoute: ContactRoute,
+  DashboardRoute: DashboardRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatusRoute: StatusRoute,
 }
