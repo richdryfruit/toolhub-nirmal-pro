@@ -1264,6 +1264,7 @@ function printQuotation({
   kristeelDiscount,
   firm,
   firmId,
+  docType = "Quotation",
 }: {
   customer: Customer;
   items: LineItem[];
@@ -1273,7 +1274,10 @@ function printQuotation({
   kristeelDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
+  docType?: "Quotation" | "Proforma Invoice";
 }) {
+  const docUpper = docType.toUpperCase();
+  const fileSlug = docType === "Proforma Invoice" ? "proforma_invoice" : "quotation";
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
 
@@ -1307,7 +1311,7 @@ function printQuotation({
     .trim()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "") || "customer";
-  const fileTitle = `quotation_${safeCompany}_${dateStamp}`;
+  const fileTitle = `${fileSlug}_${safeCompany}_${dateStamp}`;
 
   let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
   const rowsHtml = items
@@ -1405,7 +1409,7 @@ function printQuotation({
       <div class="firm-addr">${addressHtml}</div>
     </div>
     <div class="meta">
-      <strong>QUOTATION</strong>
+      <strong>${docUpper}</strong>
       No: ${quoteNo()}<br/>
       Date: ${todayStr()}
     </div>
@@ -1435,7 +1439,7 @@ function printQuotation({
     <strong>${escapeHtml(firm.name)}</strong><br/>
     ${addressHtml}<br/>
     ${escapeHtml(firm.phone)} · ${escapeHtml(firm.email)}<br/><br/>
-    Prices are indicative ex-Pune. Quotation valid for 7 days from issue date.
+    Prices are indicative ex-Pune. ${docType} valid for 7 days from issue date.
   </footer>
 
   <div class="no-print" style="margin-top:24px;text-align:center;">
@@ -1447,6 +1451,48 @@ function printQuotation({
   w.document.open();
   w.document.write(html);
   w.document.close();
+}
+
+/* ========== Public: print a stored snapshot (used by Status page) ========== */
+
+export interface PrintableSnapshot {
+  firm_id: FirmId;
+  company_name: string;
+  items: SnapshotItem[];
+  taparia_discount: number;
+  stanley_discount: number;
+  bosch_discount: number;
+  kristeel_discount: number;
+}
+
+export function printQuotationFromSnapshot(
+  snap: PrintableSnapshot,
+  docType: "Quotation" | "Proforma Invoice" = "Quotation",
+) {
+  const firmId = snap.firm_id;
+  const firm = FIRMS[firmId];
+  const items: LineItem[] = snap.items.map((it) => ({
+    id: Math.random().toString(36).slice(2),
+    brand: it.brand,
+    model_no: it.model_no,
+    description: it.description,
+    hsn_code: it.hsn_code,
+    price: it.unit_price,
+    qty: it.qty,
+    source: it.source,
+    customDiscount: it.source === "custom" ? it.discount_pct : undefined,
+  }));
+  printQuotation({
+    customer: { company: snap.company_name },
+    items,
+    tapariaDiscount: snap.taparia_discount,
+    stanleyDiscount: snap.stanley_discount,
+    boschDiscount: snap.bosch_discount,
+    kristeelDiscount: snap.kristeel_discount,
+    firm,
+    firmId,
+    docType,
+  });
 }
 
 /* ========== jsPDF-based PDF for email attachment ========== */
