@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useStaffMode, getStaffMode } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 import { openQuoteModal } from "@/lib/quoteModal";
-import { requestRestoreLastQuote } from "@/components/QuotationModal";
+import { requestRestoreLastQuote, printQuotationFromSnapshot } from "@/components/QuotationModal";
 import { ChevronDown, ChevronRight, Pencil, Check, Search, AlertTriangle, TrendingUp } from "lucide-react";
 
 type Status = "Quoted" | "Follow-up Due" | "Converted" | "Lost";
