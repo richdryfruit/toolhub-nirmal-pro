@@ -1409,7 +1409,7 @@ function printQuotation({
       <div class="firm-addr">${addressHtml}</div>
     </div>
     <div class="meta">
-      <strong>QUOTATION</strong>
+      <strong>${docUpper}</strong>
       No: ${quoteNo()}<br/>
       Date: ${todayStr()}
     </div>
