@@ -1493,6 +1493,7 @@ export function printQuotationFromSnapshot(
     firmId,
     docType,
   });
+}
 
 /* ========== jsPDF-based PDF for email attachment ========== */
 
