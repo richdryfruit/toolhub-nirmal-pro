@@ -613,12 +613,33 @@ function SnapshotView({
             className="mt-1 w-full bg-background border hairline-strong px-2 py-1.5 text-xs focus:outline-none focus:border-primary resize-none"
           />
         </div>
-        <button
-          onClick={() => onOpenInModal(snap)}
-          className="bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90"
-        >
-          Open in Quotation Modal
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => onOpenInModal(snap)}
+            className="bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90"
+          >
+            Open in Quotation Modal
+          </button>
+          <button
+            onClick={() =>
+              printQuotationFromSnapshot(
+                {
+                  firm_id: snap.firm_id,
+                  company_name: snap.company_name,
+                  items: snap.items,
+                  taparia_discount: snap.taparia_discount,
+                  stanley_discount: snap.stanley_discount,
+                  bosch_discount: snap.bosch_discount,
+                  kristeel_discount: snap.kristeel_discount,
+                },
+                "Proforma Invoice",
+              )
+            }
+            className="bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90"
+          >
+            Convert to Proforma Invoice
+          </button>
+        </div>
       </div>
     </div>
   );
