@@ -21,7 +21,12 @@ export function SiteHeader() {
     { to: "/brands", label: t("nav_brands") },
     { to: "/about", label: t("nav_about") },
     { to: "/contact", label: t("nav_contact") },
-    ...(staff ? [{ to: "/status" as const, label: "Status" }] : []),
+    ...(staff
+      ? [
+          { to: "/status" as const, label: "Status" },
+          { to: "/dashboard" as const, label: "Dashboard" },
+        ]
+      : []),
   ] as const;
 
   return (
