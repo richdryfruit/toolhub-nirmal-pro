@@ -1453,6 +1453,47 @@ function printQuotation({
   w.document.close();
 }
 
+/* ========== Public: print a stored snapshot (used by Status page) ========== */
+
+export interface PrintableSnapshot {
+  firm_id: FirmId;
+  company_name: string;
+  items: SnapshotItem[];
+  taparia_discount: number;
+  stanley_discount: number;
+  bosch_discount: number;
+  kristeel_discount: number;
+}
+
+export function printQuotationFromSnapshot(
+  snap: PrintableSnapshot,
+  docType: "Quotation" | "Proforma Invoice" = "Quotation",
+) {
+  const firmId = snap.firm_id;
+  const firm = FIRMS[firmId];
+  const items: LineItem[] = snap.items.map((it) => ({
+    id: Math.random().toString(36).slice(2),
+    brand: it.brand,
+    model_no: it.model_no,
+    description: it.description,
+    hsn_code: it.hsn_code,
+    price: it.unit_price,
+    qty: it.qty,
+    source: it.source,
+    customDiscount: it.source === "custom" ? it.discount_pct : undefined,
+  }));
+  printQuotation({
+    customer: { company: snap.company_name },
+    items,
+    tapariaDiscount: snap.taparia_discount,
+    stanleyDiscount: snap.stanley_discount,
+    boschDiscount: snap.bosch_discount,
+    kristeelDiscount: snap.kristeel_discount,
+    firm,
+    firmId,
+    docType,
+  });
+
 /* ========== jsPDF-based PDF for email attachment ========== */
 
 function buildOrderPdfBase64({
