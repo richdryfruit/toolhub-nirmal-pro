@@ -1439,7 +1439,7 @@ function printQuotation({
     <strong>${escapeHtml(firm.name)}</strong><br/>
     ${addressHtml}<br/>
     ${escapeHtml(firm.phone)} · ${escapeHtml(firm.email)}<br/><br/>
-    Prices are indicative ex-Pune. Quotation valid for 7 days from issue date.
+    Prices are indicative ex-Pune. ${docType} valid for 7 days from issue date.
   </footer>
 
   <div class="no-print" style="margin-top:24px;text-align:center;">
