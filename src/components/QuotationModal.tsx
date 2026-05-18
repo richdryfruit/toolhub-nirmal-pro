@@ -1311,7 +1311,7 @@ function printQuotation({
     .trim()
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "") || "customer";
-  const fileTitle = `quotation_${safeCompany}_${dateStamp}`;
+  const fileTitle = `${fileSlug}_${safeCompany}_${dateStamp}`;
 
   let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
   const rowsHtml = items
