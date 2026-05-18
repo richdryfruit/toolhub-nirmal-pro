@@ -1264,6 +1264,7 @@ function printQuotation({
   kristeelDiscount,
   firm,
   firmId,
+  docType = "Quotation",
 }: {
   customer: Customer;
   items: LineItem[];
@@ -1273,7 +1274,10 @@ function printQuotation({
   kristeelDiscount: number;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
+  docType?: "Quotation" | "Proforma Invoice";
 }) {
+  const docUpper = docType.toUpperCase();
+  const fileSlug = docType === "Proforma Invoice" ? "proforma_invoice" : "quotation";
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
 
