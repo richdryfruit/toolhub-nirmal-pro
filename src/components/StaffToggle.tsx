@@ -2,14 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useStaffMode, setStaffMode } from "@/lib/staffMode";
 
+const STAFF_EMAIL = "nirmal.ent@gmail.com";
+const RESEND_SECONDS = 30;
+
 export function StaffToggle() {
   const on = useStaffMode();
   const [prompting, setPrompting] = useState(false);
-  const [pwd, setPwd] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
   const toastTimer = useRef<number | null>(null);
+  const cooldownTimer = useRef<number | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -17,50 +23,87 @@ export function StaffToggle() {
     toastTimer.current = window.setTimeout(() => setToast(null), 3000);
   };
 
-  useEffect(() => () => {
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+      if (cooldownTimer.current) window.clearInterval(cooldownTimer.current);
+    },
+    [],
+  );
 
-  const handleClick = () => {
+  const startCooldown = () => {
+    setCooldown(RESEND_SECONDS);
+    if (cooldownTimer.current) window.clearInterval(cooldownTimer.current);
+    cooldownTimer.current = window.setInterval(() => {
+      setCooldown((c) => {
+        if (c <= 1) {
+          if (cooldownTimer.current) window.clearInterval(cooldownTimer.current);
+          return 0;
+        }
+        return c - 1;
+      });
+    }, 1000);
+  };
+
+  const sendOtp = async () => {
+    setSending(true);
+    setErr(null);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: STAFF_EMAIL,
+        options: { shouldCreateUser: false },
+      });
+      if (error) throw error;
+      startCooldown();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Failed to send code";
+      setErr(msg);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleClick = async () => {
     if (on) {
-      setStaffMode(false);
+      await setStaffMode(false);
+      showToast("Staff mode disabled");
       return;
     }
-    setPwd("");
+    // Double-check for an existing session before opening the modal
+    const { data } = await supabase.auth.getSession();
+    if (data.session) {
+      // Session restored automatically by listener
+      return;
+    }
+    setCode("");
     setErr(null);
     setPrompting(true);
+    sendOtp();
   };
 
   const handleCancel = () => {
     setPrompting(false);
-    setPwd("");
+    setCode("");
     setErr(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || code.length !== 6) return;
     setBusy(true);
     setErr(null);
     try {
-      const { data, error } = await supabase.functions.invoke("verify-staff-password", {
-        body: { password: pwd },
+      const { error } = await supabase.auth.verifyOtp({
+        email: STAFF_EMAIL,
+        token: code,
+        type: "email",
       });
       if (error) throw error;
-      if (data?.success) {
-        setStaffMode(true);
-        setPrompting(false);
-        setPwd("");
-        showToast("Staff mode enabled");
-      } else {
-        setStaffMode(false);
-        setErr("Incorrect password");
-        showToast("Incorrect password");
-      }
+      setPrompting(false);
+      setCode("");
+      showToast("Staff mode enabled");
     } catch {
-      setStaffMode(false);
-      setErr("Verification failed. Try again.");
-      showToast("Verification failed");
+      setErr("Invalid or expired code. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -109,20 +152,38 @@ export function StaffToggle() {
             <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary mb-1">
               Restricted
             </div>
-            <div className="font-display text-lg font-bold uppercase tracking-wide mb-4">
-              Enter Staff Password
+            <div className="font-display text-lg font-bold uppercase tracking-wide mb-2">
+              Staff Verification
             </div>
+            <p className="text-xs text-muted-foreground mb-4">
+              A verification code has been sent to {STAFF_EMAIL}
+            </p>
             <input
               autoFocus
-              type="password"
-              value={pwd}
-              onChange={(e) => setPwd(e.target.value)}
-              placeholder="Password"
-              className="w-full bg-surface border hairline-strong px-4 py-3 text-sm focus:outline-none focus:border-primary"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="6-digit code"
+              className="w-full bg-surface border hairline-strong px-4 py-3 text-sm tracking-[0.4em] text-center focus:outline-none focus:border-primary"
             />
-            {err && (
-              <div className="mt-2 text-xs text-destructive">{err}</div>
-            )}
+            {err && <div className="mt-2 text-xs text-destructive">{err}</div>}
+            <div className="mt-3 text-[11px] text-muted-foreground">
+              {sending ? (
+                "Sending code…"
+              ) : cooldown > 0 ? (
+                <span>Resend available in {cooldown}s</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={sendOtp}
+                  className="underline hover:text-foreground"
+                >
+                  Resend Code
+                </button>
+              )}
+            </div>
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
@@ -133,7 +194,7 @@ export function StaffToggle() {
               </button>
               <button
                 type="submit"
-                disabled={busy || !pwd}
+                disabled={busy || code.length !== 6}
                 className="bg-primary text-primary-foreground px-5 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 disabled:opacity-50"
               >
                 {busy ? "Verifying…" : "Verify"}
