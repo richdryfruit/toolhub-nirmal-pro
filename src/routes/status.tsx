@@ -87,6 +87,7 @@ function statusBadge(s: Status) {
 
 function StatusPage() {
   const staff = useStaffMode();
+  const staffHydrated = useStaffHydrated();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,8 +99,8 @@ function StatusPage() {
   const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!staff) navigate({ to: "/" });
-  }, [staff, navigate]);
+    if (staffHydrated && !staff) navigate({ to: "/" });
+  }, [staff, staffHydrated, navigate]);
 
   const applyAutoRules = useCallback(async () => {
     const now = new Date();
