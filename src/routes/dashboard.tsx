@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import {
   BarChart,
@@ -28,7 +28,7 @@ import {
   Inbox,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, getStaffMode } from "@/lib/staffMode";
+import { useStaffMode, useStaffHydrated } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 
 type Status = "Quoted" | "Follow-up Due" | "Converted" | "Lost";
@@ -75,11 +75,6 @@ export const Route = createFileRoute("/dashboard")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  beforeLoad: () => {
-    if (typeof window !== "undefined" && !getStaffMode()) {
-      throw redirect({ to: "/" });
-    }
-  },
   component: DashboardPage,
 });
 
@@ -102,6 +97,7 @@ function pctChange(curr: number, prev: number) {
 
 function DashboardPage() {
   const staff = useStaffMode();
+  const staffHydrated = useStaffHydrated();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,8 +108,8 @@ function DashboardPage() {
   const [brandFilter, setBrandFilter] = useState<BrandFilter>("All");
 
   useEffect(() => {
-    if (!staff) navigate({ to: "/" });
-  }, [staff, navigate]);
+    if (staffHydrated && !staff) navigate({ to: "/" });
+  }, [staff, staffHydrated, navigate]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -361,7 +357,7 @@ function DashboardPage() {
   const currTopBrand = useMemo(() => mostQuotedBrand(curr.rows), [curr.rows]);
   const prevTopBrand = useMemo(() => mostQuotedBrand(prev.rows), [prev.rows]);
 
-  if (!staff) return null;
+  if (!staffHydrated || !staff) return null;
 
   const stepMonth = (delta: number) => {
     const d = new Date(year, month + delta, 1);

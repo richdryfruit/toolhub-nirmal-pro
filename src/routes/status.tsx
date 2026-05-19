@@ -1,7 +1,7 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, getStaffMode } from "@/lib/staffMode";
+import { useStaffMode, useStaffHydrated } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { requestRestoreLastQuote, printQuotationFromSnapshot } from "@/components/QuotationModal";
@@ -62,11 +62,6 @@ export const Route = createFileRoute("/status")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  beforeLoad: () => {
-    if (typeof window !== "undefined" && !getStaffMode()) {
-      throw redirect({ to: "/" });
-    }
-  },
   component: StatusPage,
 });
 
@@ -92,6 +87,7 @@ function statusBadge(s: Status) {
 
 function StatusPage() {
   const staff = useStaffMode();
+  const staffHydrated = useStaffHydrated();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,8 +99,8 @@ function StatusPage() {
   const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!staff) navigate({ to: "/" });
-  }, [staff, navigate]);
+    if (staffHydrated && !staff) navigate({ to: "/" });
+  }, [staff, staffHydrated, navigate]);
 
   const applyAutoRules = useCallback(async () => {
     const now = new Date();
@@ -220,7 +216,7 @@ function StatusPage() {
     }
   };
 
-  if (!staff) return null;
+  if (!staffHydrated || !staff) return null;
 
   return (
     <div className="ne-container py-8 space-y-6">
