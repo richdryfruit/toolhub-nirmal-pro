@@ -97,6 +97,7 @@ function pctChange(curr: number, prev: number) {
 
 function DashboardPage() {
   const staff = useStaffMode();
+  const staffHydrated = useStaffHydrated();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,8 +108,8 @@ function DashboardPage() {
   const [brandFilter, setBrandFilter] = useState<BrandFilter>("All");
 
   useEffect(() => {
-    if (!staff) navigate({ to: "/" });
-  }, [staff, navigate]);
+    if (staffHydrated && !staff) navigate({ to: "/" });
+  }, [staff, staffHydrated, navigate]);
 
   const load = useCallback(async () => {
     setLoading(true);
