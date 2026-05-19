@@ -357,7 +357,7 @@ function DashboardPage() {
   const currTopBrand = useMemo(() => mostQuotedBrand(curr.rows), [curr.rows]);
   const prevTopBrand = useMemo(() => mostQuotedBrand(prev.rows), [prev.rows]);
 
-  if (!staff) return null;
+  if (!staffHydrated || !staff) return null;
 
   const stepMonth = (delta: number) => {
     const d = new Date(year, month + delta, 1);
