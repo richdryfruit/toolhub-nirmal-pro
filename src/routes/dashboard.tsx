@@ -75,11 +75,6 @@ export const Route = createFileRoute("/dashboard")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  beforeLoad: () => {
-    if (typeof window !== "undefined" && !getStaffMode()) {
-      throw redirect({ to: "/" });
-    }
-  },
   component: DashboardPage,
 });
 
