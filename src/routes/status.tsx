@@ -62,11 +62,6 @@ export const Route = createFileRoute("/status")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  beforeLoad: () => {
-    if (typeof window !== "undefined" && !getStaffMode()) {
-      throw redirect({ to: "/" });
-    }
-  },
   component: StatusPage,
 });
 
