@@ -216,7 +216,7 @@ function StatusPage() {
     }
   };
 
-  if (!staff) return null;
+  if (!staffHydrated || !staff) return null;
 
   return (
     <div className="ne-container py-8 space-y-6">
