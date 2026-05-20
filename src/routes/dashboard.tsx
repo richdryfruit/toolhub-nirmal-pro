@@ -75,10 +75,10 @@ export const Route = createFileRoute("/dashboard")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  beforeLoad: () => {
-    if (typeof window !== "undefined" && !getStaffMode()) {
-      throw redirect({ to: "/" });
-    }
+  beforeLoad: async () => {
+    if (typeof window === "undefined") return;
+    const ok = await getStaffModeAsync();
+    if (!ok) throw redirect({ to: "/" });
   },
   component: DashboardPage,
 });
