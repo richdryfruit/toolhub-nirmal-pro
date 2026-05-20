@@ -28,7 +28,7 @@ import {
   Inbox,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, getStaffMode } from "@/lib/staffMode";
+import { useStaffMode, getStaffModeAsync } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 
 type Status = "Quoted" | "Follow-up Due" | "Converted" | "Lost";
