@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, getStaffMode } from "@/lib/staffMode";
+import { useStaffMode, getStaffModeAsync } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { requestRestoreLastQuote, printQuotationFromSnapshot } from "@/components/QuotationModal";
@@ -62,10 +62,10 @@ export const Route = createFileRoute("/status")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  beforeLoad: () => {
-    if (typeof window !== "undefined" && !getStaffMode()) {
-      throw redirect({ to: "/" });
-    }
+  beforeLoad: async () => {
+    if (typeof window === "undefined") return;
+    const ok = await getStaffModeAsync();
+    if (!ok) throw redirect({ to: "/" });
   },
   component: StatusPage,
 });
