@@ -28,7 +28,7 @@ import {
   Inbox,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, getStaffModeAsync } from "@/lib/staffMode";
+import { useStaffMode, getStaffMode } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 
 type Status = "Quoted" | "Follow-up Due" | "Converted" | "Lost";
@@ -75,10 +75,10 @@ export const Route = createFileRoute("/dashboard")({
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  beforeLoad: async () => {
-    if (typeof window === "undefined") return;
-    const ok = await getStaffModeAsync();
-    if (!ok) throw redirect({ to: "/" });
+  beforeLoad: () => {
+    if (typeof window !== "undefined" && !getStaffMode()) {
+      throw redirect({ to: "/" });
+    }
   },
   component: DashboardPage,
 });
