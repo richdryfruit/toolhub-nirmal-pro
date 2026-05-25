@@ -1,4 +1,5 @@
-// Verify staff password edge function
+// Check staff password edge function.
+// Reads STAFF_PASSWORD from Supabase secrets — password never appears in the client bundle.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

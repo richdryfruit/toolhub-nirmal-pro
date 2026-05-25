@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const KEY = "ne-staff-mode";
+const KEY = "isStaffMode";
 type Listener = (on: boolean) => void;
 const listeners = new Set<Listener>();
 let current = false;
