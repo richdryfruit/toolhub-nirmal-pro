@@ -43,7 +43,7 @@ export function StaffToggle() {
     setBusy(true);
     setErr(null);
     try {
-      const { data, error } = await supabase.functions.invoke("verify-staff-password", {
+      const { data, error } = await supabase.functions.invoke("check-staff-password", {
         body: { password: pwd },
       });
       if (error) throw error;
