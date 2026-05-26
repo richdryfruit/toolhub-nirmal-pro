@@ -26,6 +26,8 @@ import {
   ArrowUp,
   ArrowDown,
   Inbox,
+  Clock,
+
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useStaffMode, getStaffMode } from "@/lib/staffMode";
@@ -104,8 +106,10 @@ function DashboardPage() {
   const staff = useStaffMode();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
+  const [followupsDueCount, setFollowupsDueCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -119,17 +123,25 @@ function DashboardPage() {
     setLoading(true);
     // pull 7 months of history for trend charts
     const sevenMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 6, 1).toISOString();
-    const { data, error } = await supabase
-      .from("quote_history")
-      .select("id, company_name, created_at, status, status_updated_at, grand_total, quotation_snapshot")
-      .gte("created_at", sevenMonthsAgo)
-      .order("created_at", { ascending: false })
-      .limit(2000);
+    const [{ data, error }, { count: fuCount }] = await Promise.all([
+      supabase
+        .from("quote_history")
+        .select("id, company_name, created_at, status, status_updated_at, grand_total, quotation_snapshot")
+        .gte("created_at", sevenMonthsAgo)
+        .order("created_at", { ascending: false })
+        .limit(2000),
+      supabase
+        .from("quote_history")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Follow-up Due"),
+    ]);
     if (!error && data) setRows(data as unknown as Row[]);
+    setFollowupsDueCount(fuCount ?? 0);
     setLastUpdated(new Date());
     setLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   useEffect(() => {
     if (staff) load();
@@ -428,7 +440,7 @@ function DashboardPage() {
       {!isEmpty && (
         <>
           {/* Section 1: summary cards */}
-          <section className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
             <SummaryCard
               icon={<FileText size={14} />}
               label="Total Quoted"
@@ -454,7 +466,9 @@ function DashboardPage() {
               value={formatINR(curr.avgDeal)}
               change={pctChange(curr.avgDeal, prev.avgDeal)}
             />
+            <FollowupsDueCard count={followupsDueCount} />
           </section>
+
 
           {/* Section 2: Brand breakdown */}
           <section className="space-y-4">
@@ -798,6 +812,26 @@ function SummaryCard({
     </div>
   );
 }
+
+function FollowupsDueCard({ count }: { count: number }) {
+  return (
+    <div className="border hairline-strong bg-surface p-4 border-t-2 border-t-amber-400 relative overflow-hidden">
+      <div className="flex items-center justify-between">
+        <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-amber-400 flex items-center gap-1.5">
+          <Clock size={14} />
+          Follow-ups Due
+        </div>
+      </div>
+      <div className="mt-2 font-display text-2xl font-bold tabular-nums text-amber-400">
+        {count}
+      </div>
+      <div className="mt-1 text-xs font-mono text-muted-foreground">
+        {count === 1 ? "quote pending follow-up" : "quotes pending follow-up"}
+      </div>
+    </div>
+  );
+}
+
 
 function RingMini({ pct }: { pct: number }) {
   const r = 14;
