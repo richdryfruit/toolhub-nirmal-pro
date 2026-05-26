@@ -440,7 +440,7 @@ function DashboardPage() {
       {!isEmpty && (
         <>
           {/* Section 1: summary cards */}
-          <section className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
             <SummaryCard
               icon={<FileText size={14} />}
               label="Total Quoted"
@@ -466,7 +466,9 @@ function DashboardPage() {
               value={formatINR(curr.avgDeal)}
               change={pctChange(curr.avgDeal, prev.avgDeal)}
             />
+            <FollowupsDueCard count={followupsDueCount} />
           </section>
+
 
           {/* Section 2: Brand breakdown */}
           <section className="space-y-4">
