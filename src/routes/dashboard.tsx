@@ -106,8 +106,10 @@ function DashboardPage() {
   const staff = useStaffMode();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
+  const [followupsDueCount, setFollowupsDueCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
