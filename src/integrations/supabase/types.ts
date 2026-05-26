@@ -149,6 +149,7 @@ export type Database = {
           created_at: string
           firm: string
           follow_up_due_at: string | null
+          followup_sent_at: string | null
           grand_total: number | null
           id: string
           mode: string
@@ -163,6 +164,7 @@ export type Database = {
           created_at?: string
           firm: string
           follow_up_due_at?: string | null
+          followup_sent_at?: string | null
           grand_total?: number | null
           id?: string
           mode: string
@@ -177,6 +179,7 @@ export type Database = {
           created_at?: string
           firm?: string
           follow_up_due_at?: string | null
+          followup_sent_at?: string | null
           grand_total?: number | null
           id?: string
           mode?: string
