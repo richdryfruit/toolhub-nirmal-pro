@@ -813,6 +813,26 @@ function SummaryCard({
   );
 }
 
+function FollowupsDueCard({ count }: { count: number }) {
+  return (
+    <div className="border hairline-strong bg-surface p-4 border-t-2 border-t-amber-400 relative overflow-hidden">
+      <div className="flex items-center justify-between">
+        <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-amber-400 flex items-center gap-1.5">
+          <Clock size={14} />
+          Follow-ups Due
+        </div>
+      </div>
+      <div className="mt-2 font-display text-2xl font-bold tabular-nums text-amber-400">
+        {count}
+      </div>
+      <div className="mt-1 text-xs font-mono text-muted-foreground">
+        {count === 1 ? "quote pending follow-up" : "quotes pending follow-up"}
+      </div>
+    </div>
+  );
+}
+
+
 function RingMini({ pct }: { pct: number }) {
   const r = 14;
   const c = 2 * Math.PI * r;
