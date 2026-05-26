@@ -123,17 +123,25 @@ function DashboardPage() {
     setLoading(true);
     // pull 7 months of history for trend charts
     const sevenMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 6, 1).toISOString();
-    const { data, error } = await supabase
-      .from("quote_history")
-      .select("id, company_name, created_at, status, status_updated_at, grand_total, quotation_snapshot")
-      .gte("created_at", sevenMonthsAgo)
-      .order("created_at", { ascending: false })
-      .limit(2000);
+    const [{ data, error }, { count: fuCount }] = await Promise.all([
+      supabase
+        .from("quote_history")
+        .select("id, company_name, created_at, status, status_updated_at, grand_total, quotation_snapshot")
+        .gte("created_at", sevenMonthsAgo)
+        .order("created_at", { ascending: false })
+        .limit(2000),
+      supabase
+        .from("quote_history")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Follow-up Due"),
+    ]);
     if (!error && data) setRows(data as unknown as Row[]);
+    setFollowupsDueCount(fuCount ?? 0);
     setLastUpdated(new Date());
     setLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   useEffect(() => {
     if (staff) load();
