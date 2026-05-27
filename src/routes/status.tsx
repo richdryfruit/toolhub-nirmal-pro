@@ -627,11 +627,16 @@ function SnapshotView({
   r,
   onOpenInModal,
   onUpdate,
+  onPushToTally,
 }: {
   r: Row;
   onOpenInModal: (s: Snapshot) => void;
   onUpdate: (p: Partial<Row>) => void;
+  onPushToTally: (r: Row) => Promise<boolean>;
 }) {
+  const [pushing, setPushing] = useState(false);
+  const isConverted = r.status === "Converted";
+  const synced = !!r.tally_synced;
   const snap = r.quotation_snapshot;
   const [note, setNote] = useState(r.notes ?? "");
   useEffect(() => setNote(r.notes ?? ""), [r.notes]);
