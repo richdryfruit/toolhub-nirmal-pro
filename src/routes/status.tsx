@@ -104,10 +104,27 @@ function StatusPage() {
   const [to, setTo] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [bridgeHealth, setBridgeHealth] = useState<{ bridge: boolean; tally: boolean } | null>(null);
 
   useEffect(() => {
     if (!staff) navigate({ to: "/" });
   }, [staff, navigate]);
+
+  useEffect(() => {
+    if (!staff) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await supabase.functions.invoke("push-to-tally", {
+          body: { action: "health" },
+        });
+        if (!cancelled && data) setBridgeHealth({ bridge: !!data.bridge, tally: !!data.tally });
+      } catch {
+        if (!cancelled) setBridgeHealth({ bridge: false, tally: false });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [staff]);
 
   const applyAutoRules = useCallback(async () => {
     const now = new Date();
