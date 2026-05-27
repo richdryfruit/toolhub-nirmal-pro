@@ -310,6 +310,17 @@ function StatusPage() {
           Quotation Status
         </h1>
       </div>
+      {bridgeHealth && (!bridgeHealth.bridge || !bridgeHealth.tally) && (
+        <div className="flex items-start gap-3 border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100/90">
+          <AlertTriangle size={16} className="text-amber-400 mt-0.5 shrink-0" />
+          <div>
+            {!bridgeHealth.bridge
+              ? "Tally bridge is offline — Push to Tally will not work. Make sure the bridge script is running on the office PC."
+              : "Bridge is running but TallyPrime is not open. Please open TallyPrime to enable syncing."}
+          </div>
+        </div>
+      )}
+
 
       {/* Rules */}
       <div className="grid gap-3 md:grid-cols-2">
