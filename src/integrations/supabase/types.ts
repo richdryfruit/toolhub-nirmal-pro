@@ -158,6 +158,8 @@ export type Database = {
           status: string
           status_manually_set: boolean
           status_updated_at: string
+          tally_synced: boolean
+          tally_synced_at: string | null
         }
         Insert: {
           company_name: string
@@ -173,6 +175,8 @@ export type Database = {
           status?: string
           status_manually_set?: boolean
           status_updated_at?: string
+          tally_synced?: boolean
+          tally_synced_at?: string | null
         }
         Update: {
           company_name?: string
@@ -188,6 +192,8 @@ export type Database = {
           status?: string
           status_manually_set?: boolean
           status_updated_at?: string
+          tally_synced?: boolean
+          tally_synced_at?: string | null
         }
         Relationships: []
       }
