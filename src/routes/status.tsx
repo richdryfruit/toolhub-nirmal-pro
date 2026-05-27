@@ -5,7 +5,8 @@ import { useStaffMode, getStaffMode } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { requestRestoreLastQuote, printQuotationFromSnapshot } from "@/components/QuotationModal";
-import { ChevronDown, ChevronRight, Pencil, Check, Search, AlertTriangle, TrendingUp } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Check, Search, AlertTriangle, TrendingUp, Loader2, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
 
 type Status = "Quoted" | "Follow-up Due" | "Converted" | "Lost";
 const STATUSES: Status[] = ["Quoted", "Follow-up Due", "Converted", "Lost"];
