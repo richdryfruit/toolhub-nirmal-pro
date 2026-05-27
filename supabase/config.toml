@@ -12,5 +12,8 @@ verify_jwt = false
 [functions.telegram-webhook]
 verify_jwt = false
 
+[functions.push-to-tally]
+verify_jwt = false
+
 
 

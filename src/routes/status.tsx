@@ -5,7 +5,8 @@ import { useStaffMode, getStaffMode } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { requestRestoreLastQuote, printQuotationFromSnapshot } from "@/components/QuotationModal";
-import { ChevronDown, ChevronRight, Pencil, Check, Search, AlertTriangle, TrendingUp } from "lucide-react";
+import { ChevronDown, ChevronRight, Pencil, Check, Search, AlertTriangle, TrendingUp, Loader2, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
 
 type Status = "Quoted" | "Follow-up Due" | "Converted" | "Lost";
 const STATUSES: Status[] = ["Quoted", "Follow-up Due", "Converted", "Lost"];
@@ -53,6 +54,8 @@ interface Row {
   grand_total: number | null;
   quotation_snapshot: Snapshot | null;
   status_manually_set: boolean;
+  tally_synced?: boolean;
+  tally_synced_at?: string | null;
 }
 
 export const Route = createFileRoute("/status")({
@@ -101,10 +104,27 @@ function StatusPage() {
   const [to, setTo] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [bridgeHealth, setBridgeHealth] = useState<{ bridge: boolean; tally: boolean } | null>(null);
 
   useEffect(() => {
     if (!staff) navigate({ to: "/" });
   }, [staff, navigate]);
+
+  useEffect(() => {
+    if (!staff) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await supabase.functions.invoke("push-to-tally", {
+          body: { action: "health" },
+        });
+        if (!cancelled && data) setBridgeHealth({ bridge: !!data.bridge, tally: !!data.tally });
+      } catch {
+        if (!cancelled) setBridgeHealth({ bridge: false, tally: false });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [staff]);
 
   const applyAutoRules = useCallback(async () => {
     const now = new Date();
@@ -146,6 +166,64 @@ function StatusPage() {
     if (patch.status) dbPatch.status_manually_set = true;
     await supabase.from("quote_history").update(dbPatch as never).eq("id", id);
   };
+
+  const pushToTally = useCallback(async (r: Row): Promise<boolean> => {
+    const snap = r.quotation_snapshot;
+    if (!snap) {
+      toast.error("No snapshot available for this quote.");
+      return false;
+    }
+    const d = new Date(snap.created_at);
+    const date = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+    const items = snap.items.map((it) => {
+      const qty = Number(it.qty) || 0;
+      const unit = Number(it.unit_price) || 0;
+      const disc = Number(it.discount_pct) || 0;
+      const gross = qty * unit;
+      const line_total = gross * (1 - disc / 100);
+      const gst_amount = line_total * ((Number(it.gst_rate) || 0) / 100);
+      return {
+        model_no: it.model_no,
+        description: it.description,
+        hsn_code: it.hsn_code ?? "",
+        qty,
+        unit_price: unit,
+        discount_percent: disc,
+        line_total: Math.round(line_total * 100) / 100,
+        gst_percent: Number(it.gst_rate) || 0,
+        gst_amount: Math.round(gst_amount * 100) / 100,
+        total_with_gst: Math.round((line_total + gst_amount) * 100) / 100,
+        brand: it.brand,
+      };
+    });
+    const totalGst = items.reduce((s, x) => s + x.gst_amount, 0);
+    const payload = {
+      action: "push",
+      quote_id: r.id,
+      company_name: snap.company_name,
+      date,
+      firm: snap.firm,
+      items,
+      subtotal: snap.subtotal_after_discount,
+      total_cgst: Math.round((totalGst / 2) * 100) / 100,
+      total_sgst: Math.round((totalGst / 2) * 100) / 100,
+      grand_total: snap.grand_total_incl_gst,
+    };
+    try {
+      const { data, error } = await supabase.functions.invoke("push-to-tally", { body: payload });
+      if (error) throw new Error(error.message);
+      if (!data?.ok) throw new Error(data?.error || "Unknown error from Tally bridge");
+      const nowIso = new Date().toISOString();
+      await supabase.from("quote_history").update({ tally_synced: true, tally_synced_at: nowIso } as never).eq("id", r.id);
+      setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, tally_synced: true, tally_synced_at: nowIso } : x)));
+      toast.success("Voucher created in TallyPrime successfully");
+      return true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      toast.error(msg);
+      return false;
+    }
+  }, []);
 
   const filtered = useMemo(() => {
     const qLower = q.trim().toLowerCase();
@@ -232,6 +310,17 @@ function StatusPage() {
           Quotation Status
         </h1>
       </div>
+      {bridgeHealth && (!bridgeHealth.bridge || !bridgeHealth.tally) && (
+        <div className="flex items-start gap-3 border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100/90">
+          <AlertTriangle size={16} className="text-amber-400 mt-0.5 shrink-0" />
+          <div>
+            {!bridgeHealth.bridge
+              ? "Tally bridge is offline — Push to Tally will not work. Make sure the bridge script is running on the office PC."
+              : "Bridge is running but TallyPrime is not open. Please open TallyPrime to enable syncing."}
+          </div>
+        </div>
+      )}
+
 
       {/* Rules */}
       <div className="grid gap-3 md:grid-cols-2">
@@ -350,9 +439,11 @@ function StatusPage() {
                   onEdit={() => setEditing(isEdit ? null : r.id)}
                   onUpdate={(p) => updateRow(r.id, p)}
                   onOpenInModal={openInModal}
+                  onPushToTally={pushToTally}
                 />
               );
             })}
+
           </tbody>
         </table>
       </div>
@@ -365,7 +456,9 @@ function StatusPage() {
             r={r}
             onUpdate={(p) => updateRow(r.id, p)}
             onOpenInModal={openInModal}
+            onPushToTally={pushToTally}
           />
+
         ))}
       </div>
     </div>
@@ -419,6 +512,7 @@ function RowGroup({
   onEdit,
   onUpdate,
   onOpenInModal,
+  onPushToTally,
 }: {
   r: Row;
   isExp: boolean;
@@ -428,6 +522,7 @@ function RowGroup({
   onEdit: () => void;
   onUpdate: (p: Partial<Row>) => void;
   onOpenInModal: (s: Snapshot) => void;
+  onPushToTally: (r: Row) => Promise<boolean>;
 }) {
   const [note, setNote] = useState(r.notes ?? "");
   useEffect(() => setNote(r.notes ?? ""), [r.notes]);
@@ -472,14 +567,21 @@ function RowGroup({
               ))}
             </select>
           ) : (
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusBadge(
-                r.status,
-              )}`}
-            >
-              {followUp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />}
-              {r.status}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusBadge(
+                  r.status,
+                )}`}
+              >
+                {followUp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />}
+                {r.status}
+              </span>
+              {r.tally_synced && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+                  <CheckCircle2 size={10} /> Tally
+                </span>
+              )}
+            </div>
           )}
         </td>
         <td className="px-3 py-3 max-w-xs">
@@ -513,7 +615,7 @@ function RowGroup({
       {isExp && (
         <tr className="border-t hairline bg-background">
           <td colSpan={8} className="p-5">
-            <SnapshotView r={r} onOpenInModal={onOpenInModal} onUpdate={onUpdate} />
+            <SnapshotView r={r} onOpenInModal={onOpenInModal} onUpdate={onUpdate} onPushToTally={onPushToTally} />
           </td>
         </tr>
       )}
@@ -525,11 +627,16 @@ function SnapshotView({
   r,
   onOpenInModal,
   onUpdate,
+  onPushToTally,
 }: {
   r: Row;
   onOpenInModal: (s: Snapshot) => void;
   onUpdate: (p: Partial<Row>) => void;
+  onPushToTally: (r: Row) => Promise<boolean>;
 }) {
+  const [pushing, setPushing] = useState(false);
+  const isConverted = r.status === "Converted";
+  const synced = !!r.tally_synced;
   const snap = r.quotation_snapshot;
   const [note, setNote] = useState(r.notes ?? "");
   useEffect(() => setNote(r.notes ?? ""), [r.notes]);
@@ -639,6 +746,23 @@ function SnapshotView({
           >
             Convert to Proforma Invoice
           </button>
+          {isConverted && (
+            <button
+              onClick={async () => {
+                setPushing(true);
+                try { await onPushToTally(r); } finally { setPushing(false); }
+              }}
+              disabled={pushing}
+              className={`inline-flex items-center gap-2 border-l-4 border-l-emerald-500 px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-60 ${
+                synced
+                  ? "bg-surface text-muted-foreground hover:text-foreground border border-border"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90"
+              }`}
+            >
+              {pushing && <Loader2 size={12} className="animate-spin" />}
+              {synced ? "Re-sync to Tally" : "Push to Tally"}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -658,10 +782,12 @@ function MobileCard({
   r,
   onUpdate,
   onOpenInModal,
+  onPushToTally,
 }: {
   r: Row;
   onUpdate: (p: Partial<Row>) => void;
   onOpenInModal: (s: Snapshot) => void;
+  onPushToTally: (r: Row) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
   const followUp = r.status === "Follow-up Due";
@@ -679,14 +805,21 @@ function MobileCard({
             {r.firm} · {fmtDate(r.created_at)}
           </div>
         </div>
-        <span
-          className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${statusBadge(
-            r.status,
-          )}`}
-        >
-          {followUp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />}
-          {r.status}
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${statusBadge(
+              r.status,
+            )}`}
+          >
+            {followUp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />}
+            {r.status}
+          </span>
+          {r.tally_synced && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+              <CheckCircle2 size={10} /> Tally
+            </span>
+          )}
+        </div>
       </div>
       <div className="mt-2 flex items-center justify-between text-xs">
         <span className="text-muted-foreground">Value</span>
@@ -715,7 +848,7 @@ function MobileCard({
       </button>
       {open && r.quotation_snapshot && (
         <div className="mt-3">
-          <SnapshotView r={r} onOpenInModal={onOpenInModal} onUpdate={onUpdate} />
+          <SnapshotView r={r} onOpenInModal={onOpenInModal} onUpdate={onUpdate} onPushToTally={onPushToTally} />
         </div>
       )}
     </div>
