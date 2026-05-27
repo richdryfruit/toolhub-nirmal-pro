@@ -456,7 +456,9 @@ function StatusPage() {
             r={r}
             onUpdate={(p) => updateRow(r.id, p)}
             onOpenInModal={openInModal}
+            onPushToTally={pushToTally}
           />
+
         ))}
       </div>
     </div>
