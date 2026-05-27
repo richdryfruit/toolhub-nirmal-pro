@@ -615,7 +615,7 @@ function RowGroup({
       {isExp && (
         <tr className="border-t hairline bg-background">
           <td colSpan={8} className="p-5">
-            <SnapshotView r={r} onOpenInModal={onOpenInModal} onUpdate={onUpdate} />
+            <SnapshotView r={r} onOpenInModal={onOpenInModal} onUpdate={onUpdate} onPushToTally={onPushToTally} />
           </td>
         </tr>
       )}
