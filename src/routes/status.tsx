@@ -54,6 +54,8 @@ interface Row {
   grand_total: number | null;
   quotation_snapshot: Snapshot | null;
   status_manually_set: boolean;
+  tally_synced?: boolean;
+  tally_synced_at?: string | null;
 }
 
 export const Route = createFileRoute("/status")({
