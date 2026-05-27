@@ -746,6 +746,23 @@ function SnapshotView({
           >
             Convert to Proforma Invoice
           </button>
+          {isConverted && (
+            <button
+              onClick={async () => {
+                setPushing(true);
+                try { await onPushToTally(r); } finally { setPushing(false); }
+              }}
+              disabled={pushing}
+              className={`inline-flex items-center gap-2 border-l-4 border-l-emerald-500 px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors disabled:opacity-60 ${
+                synced
+                  ? "bg-surface text-muted-foreground hover:text-foreground border border-border"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90"
+              }`}
+            >
+              {pushing && <Loader2 size={12} className="animate-spin" />}
+              {synced ? "Re-sync to Tally" : "Push to Tally"}
+            </button>
+          )}
         </div>
       </div>
     </div>
