@@ -782,10 +782,12 @@ function MobileCard({
   r,
   onUpdate,
   onOpenInModal,
+  onPushToTally,
 }: {
   r: Row;
   onUpdate: (p: Partial<Row>) => void;
   onOpenInModal: (s: Snapshot) => void;
+  onPushToTally: (r: Row) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
   const followUp = r.status === "Follow-up Due";
