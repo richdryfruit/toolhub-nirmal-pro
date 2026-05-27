@@ -512,6 +512,7 @@ function RowGroup({
   onEdit,
   onUpdate,
   onOpenInModal,
+  onPushToTally,
 }: {
   r: Row;
   isExp: boolean;
@@ -521,6 +522,7 @@ function RowGroup({
   onEdit: () => void;
   onUpdate: (p: Partial<Row>) => void;
   onOpenInModal: (s: Snapshot) => void;
+  onPushToTally: (r: Row) => Promise<boolean>;
 }) {
   const [note, setNote] = useState(r.notes ?? "");
   useEffect(() => setNote(r.notes ?? ""), [r.notes]);
