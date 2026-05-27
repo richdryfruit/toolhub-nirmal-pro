@@ -167,6 +167,64 @@ function StatusPage() {
     await supabase.from("quote_history").update(dbPatch as never).eq("id", id);
   };
 
+  const pushToTally = useCallback(async (r: Row): Promise<boolean> => {
+    const snap = r.quotation_snapshot;
+    if (!snap) {
+      toast.error("No snapshot available for this quote.");
+      return false;
+    }
+    const d = new Date(snap.created_at);
+    const date = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
+    const items = snap.items.map((it) => {
+      const qty = Number(it.qty) || 0;
+      const unit = Number(it.unit_price) || 0;
+      const disc = Number(it.discount_pct) || 0;
+      const gross = qty * unit;
+      const line_total = gross * (1 - disc / 100);
+      const gst_amount = line_total * ((Number(it.gst_rate) || 0) / 100);
+      return {
+        model_no: it.model_no,
+        description: it.description,
+        hsn_code: it.hsn_code ?? "",
+        qty,
+        unit_price: unit,
+        discount_percent: disc,
+        line_total: Math.round(line_total * 100) / 100,
+        gst_percent: Number(it.gst_rate) || 0,
+        gst_amount: Math.round(gst_amount * 100) / 100,
+        total_with_gst: Math.round((line_total + gst_amount) * 100) / 100,
+        brand: it.brand,
+      };
+    });
+    const totalGst = items.reduce((s, x) => s + x.gst_amount, 0);
+    const payload = {
+      action: "push",
+      quote_id: r.id,
+      company_name: snap.company_name,
+      date,
+      firm: snap.firm,
+      items,
+      subtotal: snap.subtotal_after_discount,
+      total_cgst: Math.round((totalGst / 2) * 100) / 100,
+      total_sgst: Math.round((totalGst / 2) * 100) / 100,
+      grand_total: snap.grand_total_incl_gst,
+    };
+    try {
+      const { data, error } = await supabase.functions.invoke("push-to-tally", { body: payload });
+      if (error) throw new Error(error.message);
+      if (!data?.ok) throw new Error(data?.error || "Unknown error from Tally bridge");
+      const nowIso = new Date().toISOString();
+      await supabase.from("quote_history").update({ tally_synced: true, tally_synced_at: nowIso } as never).eq("id", r.id);
+      setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, tally_synced: true, tally_synced_at: nowIso } : x)));
+      toast.success("Voucher created in TallyPrime successfully");
+      return true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      toast.error(msg);
+      return false;
+    }
+  }, []);
+
   const filtered = useMemo(() => {
     const qLower = q.trim().toLowerCase();
     const fromTs = from ? new Date(from).getTime() : 0;
