@@ -439,9 +439,11 @@ function StatusPage() {
                   onEdit={() => setEditing(isEdit ? null : r.id)}
                   onUpdate={(p) => updateRow(r.id, p)}
                   onOpenInModal={openInModal}
+                  onPushToTally={pushToTally}
                 />
               );
             })}
+
           </tbody>
         </table>
       </div>
