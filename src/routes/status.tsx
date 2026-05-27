@@ -841,7 +841,7 @@ function MobileCard({
       </button>
       {open && r.quotation_snapshot && (
         <div className="mt-3">
-          <SnapshotView r={r} onOpenInModal={onOpenInModal} onUpdate={onUpdate} />
+          <SnapshotView r={r} onOpenInModal={onOpenInModal} onUpdate={onUpdate} onPushToTally={onPushToTally} />
         </div>
       )}
     </div>
