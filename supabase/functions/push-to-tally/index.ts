@@ -5,7 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const BRIDGE_URL = Deno.env.get("TALLY_BRIDGE_URL") ?? "http://192.168.1.46:5005";
+const BRIDGE_URL = Deno.env.get("TALLY_BRIDGE_URL") ?? "https://synthesis-putdown-cane.ngrok-free.dev";
 const BRIDGE_SECRET = Deno.env.get("TALLY_BRIDGE_SECRET") ?? "";
 
 function json(body: unknown, status = 200) {
