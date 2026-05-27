@@ -567,14 +567,21 @@ function RowGroup({
               ))}
             </select>
           ) : (
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusBadge(
-                r.status,
-              )}`}
-            >
-              {followUp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />}
-              {r.status}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${statusBadge(
+                  r.status,
+                )}`}
+              >
+                {followUp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />}
+                {r.status}
+              </span>
+              {r.tally_synced && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+                  <CheckCircle2 size={10} /> Tally
+                </span>
+              )}
+            </div>
           )}
         </td>
         <td className="px-3 py-3 max-w-xs">
