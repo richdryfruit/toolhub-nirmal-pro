@@ -805,14 +805,21 @@ function MobileCard({
             {r.firm} · {fmtDate(r.created_at)}
           </div>
         </div>
-        <span
-          className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${statusBadge(
-            r.status,
-          )}`}
-        >
-          {followUp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />}
-          {r.status}
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${statusBadge(
+              r.status,
+            )}`}
+          >
+            {followUp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />}
+            {r.status}
+          </span>
+          {r.tally_synced && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+              <CheckCircle2 size={10} /> Tally
+            </span>
+          )}
+        </div>
       </div>
       <div className="mt-2 flex items-center justify-between text-xs">
         <span className="text-muted-foreground">Value</span>
