@@ -9,23 +9,55 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ToolsDistributorPuneRouteImport } from './routes/tools-distributor-pune'
+import { Route as TapariaToolsPuneRouteImport } from './routes/taparia-tools-pune'
 import { Route as StatusRouteImport } from './routes/status'
+import { Route as StanleyToolsPuneRouteImport } from './routes/stanley-tools-pune'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as PowerToolsDistributorPuneRouteImport } from './routes/power-tools-distributor-pune'
+import { Route as HandToolsSupplierPuneRouteImport } from './routes/hand-tools-supplier-pune'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CataloguesRouteImport } from './routes/catalogues'
 import { Route as BrandsRouteImport } from './routes/brands'
+import { Route as BoschToolsPuneRouteImport } from './routes/bosch-tools-pune'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 
+const ToolsDistributorPuneRoute = ToolsDistributorPuneRouteImport.update({
+  id: '/tools-distributor-pune',
+  path: '/tools-distributor-pune',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TapariaToolsPuneRoute = TapariaToolsPuneRouteImport.update({
+  id: '/taparia-tools-pune',
+  path: '/taparia-tools-pune',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StatusRoute = StatusRouteImport.update({
   id: '/status',
   path: '/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StanleyToolsPuneRoute = StanleyToolsPuneRouteImport.update({
+  id: '/stanley-tools-pune',
+  path: '/stanley-tools-pune',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PowerToolsDistributorPuneRoute =
+  PowerToolsDistributorPuneRouteImport.update({
+    id: '/power-tools-distributor-pune',
+    path: '/power-tools-distributor-pune',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const HandToolsSupplierPuneRoute = HandToolsSupplierPuneRouteImport.update({
+  id: '/hand-tools-supplier-pune',
+  path: '/hand-tools-supplier-pune',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -48,6 +80,11 @@ const BrandsRoute = BrandsRouteImport.update({
   path: '/brands',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BoschToolsPuneRoute = BoschToolsPuneRouteImport.update({
+  id: '/bosch-tools-pune',
+  path: '/bosch-tools-pune',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -62,80 +99,136 @@ const IndexRoute = IndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/bosch-tools-pune': typeof BoschToolsPuneRoute
   '/brands': typeof BrandsRoute
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
+  '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
+  '/taparia-tools-pune': typeof TapariaToolsPuneRoute
+  '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/bosch-tools-pune': typeof BoschToolsPuneRoute
   '/brands': typeof BrandsRoute
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
+  '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
+  '/taparia-tools-pune': typeof TapariaToolsPuneRoute
+  '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/bosch-tools-pune': typeof BoschToolsPuneRoute
   '/brands': typeof BrandsRoute
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
+  '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
+  '/taparia-tools-pune': typeof TapariaToolsPuneRoute
+  '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/about'
+    | '/bosch-tools-pune'
     | '/brands'
     | '/catalogues'
     | '/contact'
     | '/dashboard'
+    | '/hand-tools-supplier-pune'
+    | '/power-tools-distributor-pune'
     | '/sitemap.xml'
+    | '/stanley-tools-pune'
     | '/status'
+    | '/taparia-tools-pune'
+    | '/tools-distributor-pune'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/bosch-tools-pune'
     | '/brands'
     | '/catalogues'
     | '/contact'
     | '/dashboard'
+    | '/hand-tools-supplier-pune'
+    | '/power-tools-distributor-pune'
     | '/sitemap.xml'
+    | '/stanley-tools-pune'
     | '/status'
+    | '/taparia-tools-pune'
+    | '/tools-distributor-pune'
   id:
     | '__root__'
     | '/'
     | '/about'
+    | '/bosch-tools-pune'
     | '/brands'
     | '/catalogues'
     | '/contact'
     | '/dashboard'
+    | '/hand-tools-supplier-pune'
+    | '/power-tools-distributor-pune'
     | '/sitemap.xml'
+    | '/stanley-tools-pune'
     | '/status'
+    | '/taparia-tools-pune'
+    | '/tools-distributor-pune'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  BoschToolsPuneRoute: typeof BoschToolsPuneRoute
   BrandsRoute: typeof BrandsRoute
   CataloguesRoute: typeof CataloguesRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRoute
+  HandToolsSupplierPuneRoute: typeof HandToolsSupplierPuneRoute
+  PowerToolsDistributorPuneRoute: typeof PowerToolsDistributorPuneRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StanleyToolsPuneRoute: typeof StanleyToolsPuneRoute
   StatusRoute: typeof StatusRoute
+  TapariaToolsPuneRoute: typeof TapariaToolsPuneRoute
+  ToolsDistributorPuneRoute: typeof ToolsDistributorPuneRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/tools-distributor-pune': {
+      id: '/tools-distributor-pune'
+      path: '/tools-distributor-pune'
+      fullPath: '/tools-distributor-pune'
+      preLoaderRoute: typeof ToolsDistributorPuneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/taparia-tools-pune': {
+      id: '/taparia-tools-pune'
+      path: '/taparia-tools-pune'
+      fullPath: '/taparia-tools-pune'
+      preLoaderRoute: typeof TapariaToolsPuneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/status': {
       id: '/status'
       path: '/status'
@@ -143,11 +236,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stanley-tools-pune': {
+      id: '/stanley-tools-pune'
+      path: '/stanley-tools-pune'
+      fullPath: '/stanley-tools-pune'
+      preLoaderRoute: typeof StanleyToolsPuneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/power-tools-distributor-pune': {
+      id: '/power-tools-distributor-pune'
+      path: '/power-tools-distributor-pune'
+      fullPath: '/power-tools-distributor-pune'
+      preLoaderRoute: typeof PowerToolsDistributorPuneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hand-tools-supplier-pune': {
+      id: '/hand-tools-supplier-pune'
+      path: '/hand-tools-supplier-pune'
+      fullPath: '/hand-tools-supplier-pune'
+      preLoaderRoute: typeof HandToolsSupplierPuneRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -178,6 +292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrandsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bosch-tools-pune': {
+      id: '/bosch-tools-pune'
+      path: '/bosch-tools-pune'
+      fullPath: '/bosch-tools-pune'
+      preLoaderRoute: typeof BoschToolsPuneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/about': {
       id: '/about'
       path: '/about'
@@ -198,12 +319,18 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  BoschToolsPuneRoute: BoschToolsPuneRoute,
   BrandsRoute: BrandsRoute,
   CataloguesRoute: CataloguesRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRoute,
+  HandToolsSupplierPuneRoute: HandToolsSupplierPuneRoute,
+  PowerToolsDistributorPuneRoute: PowerToolsDistributorPuneRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StanleyToolsPuneRoute: StanleyToolsPuneRoute,
   StatusRoute: StatusRoute,
+  TapariaToolsPuneRoute: TapariaToolsPuneRoute,
+  ToolsDistributorPuneRoute: ToolsDistributorPuneRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
