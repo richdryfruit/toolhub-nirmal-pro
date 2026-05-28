@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-const BASE_URL = "https://nirmalenterprises.lovable.app";
+const BASE_URL = "https://nirmalenterprises.net";
 
 interface SitemapEntry {
   path: string;
@@ -17,8 +17,13 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/", changefreq: "weekly", priority: "1.0" },
           { path: "/about", changefreq: "monthly", priority: "0.7" },
           { path: "/brands", changefreq: "monthly", priority: "0.8" },
-          { path: "/catalogues", changefreq: "weekly", priority: "0.9" },
           { path: "/contact", changefreq: "monthly", priority: "0.6" },
+          { path: "/tools-distributor-pune", changefreq: "monthly", priority: "1.0" },
+          { path: "/bosch-tools-pune", changefreq: "monthly", priority: "0.9" },
+          { path: "/stanley-tools-pune", changefreq: "monthly", priority: "0.9" },
+          { path: "/taparia-tools-pune", changefreq: "monthly", priority: "0.9" },
+          { path: "/hand-tools-supplier-pune", changefreq: "monthly", priority: "0.8" },
+          { path: "/power-tools-distributor-pune", changefreq: "monthly", priority: "0.8" },
         ];
 
         const urls = entries.map((e) =>
