@@ -9,17 +9,12 @@ export interface SeoSection {
   body: ReactNode;
 }
 
-interface RelatedLink {
-  to: string;
-  label: string;
-}
-
 interface Props {
   eyebrow: string;
   h1: string;
   intro: ReactNode;
   sections: SeoSection[];
-  related?: RelatedLink[];
+  related?: ReactNode;
   searchPlaceholder?: string;
 }
 
@@ -28,7 +23,7 @@ export function SeoLanding({
   h1,
   intro,
   sections,
-  related = [],
+  related,
   searchPlaceholder = "Search products, brand or model number...",
 }: Props) {
   const [query, setQuery] = useState("");
@@ -110,24 +105,12 @@ export function SeoLanding({
               </button>
             </div>
 
-            {related.length > 0 && (
+            {related && (
               <div className="border hairline-strong bg-surface p-6">
                 <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground mb-4">
                   Related Pages
                 </div>
-                <ul className="space-y-3">
-                  {related.map((r) => (
-                    <li key={r.to}>
-                      <Link
-                        to={r.to}
-                        className="text-sm font-medium text-foreground hover:text-primary transition-colors inline-flex items-center gap-1.5 group"
-                      >
-                        <ArrowRight size={12} className="text-primary opacity-60 group-hover:translate-x-0.5 transition-transform" />
-                        {r.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <ul className="space-y-3">{related}</ul>
               </div>
             )}
           </aside>
