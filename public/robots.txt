@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://nirmalenterprises.lovable.app/sitemap.xml
+Sitemap: https://nirmalenterprises.net/sitemap.xml
