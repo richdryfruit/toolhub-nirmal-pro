@@ -600,10 +600,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       const pdfBase64 = buildOrderPdfBase64({
         customer,
         items,
-        tapariaDiscount: 0,
-        stanleyDiscount: 0,
-        boschDiscount: 0,
-        kristeelDiscount: 0,
+        discounts: { ...ZERO_DISCOUNTS },
         firm: FIRMS[firm],
         firmId: firm,
       });
