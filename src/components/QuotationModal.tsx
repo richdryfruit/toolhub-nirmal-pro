@@ -963,78 +963,26 @@ export default function QuotationModal({ open, onClose }: Props) {
                     </table>
                   </div>
                   <div className="border-t hairline bg-surface px-4 py-3 space-y-2">
-                    {staff && hasTaparia && (
-                      <>
+                    {staff && summary.perBrand.map((row) => (
+                      <div key={row.brand}>
                         <div className="flex items-center justify-between text-sm">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Taparia Subtotal
+                          <span className="flex items-center gap-2">
+                            <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(row.brand)}`}>{row.brand}</span>
+                            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Subtotal</span>
                           </span>
-                          <span className="tabular-nums">{formatINR(summary.tapariaSub)}</span>
+                          <span className="tabular-nums">{formatINR(row.sub)}</span>
                         </div>
-                        {tapariaDiscount > 0 && (
-                          <div className="flex items-center justify-between text-sm text-primary">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                              Taparia Discount ({tapariaDiscount}%)
+                        {row.pct > 0 && (
+                          <div className="mt-1 flex items-center justify-between text-sm text-primary">
+                            <span className="flex items-center gap-2">
+                              <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(row.brand)}`}>{row.brand}</span>
+                              <span className="font-mono text-[10px] uppercase tracking-[0.25em]">Discount ({row.pct}%)</span>
                             </span>
-                            <span className="tabular-nums">− {formatINR(summary.tapariaDisc)}</span>
+                            <span className="tabular-nums">− {formatINR(row.disc)}</span>
                           </div>
                         )}
-                      </>
-                    )}
-                    {staff && hasStanley && (
-                      <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Stanley Subtotal
-                          </span>
-                          <span className="tabular-nums">{formatINR(summary.stanleySub)}</span>
-                        </div>
-                        {stanleyDiscount > 0 && (
-                          <div className="flex items-center justify-between text-sm text-primary">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                              Stanley Discount ({stanleyDiscount}%)
-                            </span>
-                            <span className="tabular-nums">− {formatINR(summary.stanleyDisc)}</span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                    {staff && hasBosch && (
-                      <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Bosch Subtotal
-                          </span>
-                          <span className="tabular-nums">{formatINR(summary.boschSub)}</span>
-                        </div>
-                        {boschDiscount > 0 && (
-                          <div className="flex items-center justify-between text-sm text-primary">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                              Bosch Discount ({boschDiscount}%)
-                            </span>
-                            <span className="tabular-nums">− {formatINR(summary.boschDisc)}</span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                    {staff && hasKristeel && (
-                      <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Kristeel Subtotal
-                          </span>
-                          <span className="tabular-nums">{formatINR(summary.kristeelSub)}</span>
-                        </div>
-                        {kristeelDiscount > 0 && (
-                          <div className="flex items-center justify-between text-sm text-primary">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                              Kristeel Discount ({kristeelDiscount}%)
-                            </span>
-                            <span className="tabular-nums">− {formatINR(summary.kristeelDisc)}</span>
-                          </div>
-                        )}
-                      </>
-                    )}
+                      </div>
+                    ))}
                     <div className="flex items-center justify-between border-t hairline pt-2 text-sm">
                       <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                         Subtotal (before GST)
