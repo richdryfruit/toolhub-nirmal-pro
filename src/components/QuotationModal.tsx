@@ -412,10 +412,18 @@ export default function QuotationModal({ open, onClose }: Props) {
         setFirm(saved.firm ?? "nirmal");
         setCustomer(saved.customer ?? { company: "" });
         setItems(saved.items ?? []);
-        setTapariaDiscount(saved.tapariaDiscount ?? 0);
-        setStanleyDiscount(saved.stanleyDiscount ?? 0);
-        setBoschDiscount(saved.boschDiscount ?? 0);
-        setKristeelDiscount(saved.kristeelDiscount ?? 0);
+        // Prefer the new `discounts` record; fall back to legacy per-brand fields.
+        const merged = sanitizeDiscounts({
+          Taparia: saved.discounts?.Taparia ?? saved.tapariaDiscount,
+          Stanley: saved.discounts?.Stanley ?? saved.stanleyDiscount,
+          Bosch: saved.discounts?.Bosch ?? saved.boschDiscount,
+          Kristeel: saved.discounts?.Kristeel ?? saved.kristeelDiscount,
+          Multitec: saved.discounts?.Multitec,
+          "De Neers": saved.discounts?.["De Neers"],
+          Jhalani: saved.discounts?.Jhalani,
+          Meco: saved.discounts?.Meco,
+        });
+        setDiscounts(merged);
         setStep(saved.items && saved.items.length > 0 ? 2 : 1);
       }
     }
