@@ -913,7 +913,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                       <tbody>
                         {items.map((l) => {
                           const pct = staff
-                            ? effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount)
+                            ? effectiveDiscountPct(l, discounts)
                             : (l.source === "custom" ? (l.customDiscount ?? 0) : 0);
                           const lineTotal = l.price * l.qty * (1 - pct / 100);
                           const gstPct = gstRateFor(l.brand, l.model_no);
