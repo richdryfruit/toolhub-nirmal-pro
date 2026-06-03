@@ -345,10 +345,9 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [customer, setCustomer] = useState<Customer>({ company: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [items, setItems] = useState<LineItem[]>([]);
-  const [tapariaDiscount, setTapariaDiscount] = useState<number>(0);
-  const [stanleyDiscount, setStanleyDiscount] = useState<number>(0);
-  const [boschDiscount, setBoschDiscount] = useState<number>(0);
-  const [kristeelDiscount, setKristeelDiscount] = useState<number>(0);
+  const [discounts, setDiscounts] = useState<Discounts>({ ...ZERO_DISCOUNTS });
+  const setBrandDiscount = (b: BrandName, v: number) =>
+    setDiscounts((d) => ({ ...d, [b]: clampPct(v) }));
   const [firm, setFirm] = useState<FirmId>("nirmal");
 
   const [query, setQuery] = useState("");
