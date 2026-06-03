@@ -637,7 +637,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       });
       if (error || !data?.success) throw new Error(error?.message || data?.error || "Send failed");
       sonnerToast.success("Order placed successfully! We will contact you shortly.");
-      const snap = buildSnapshot({ customer, items, tapariaDiscount: 0, stanleyDiscount: 0, boschDiscount: 0, kristeelDiscount: 0, firmId: firm });
+      const snap = buildSnapshot({ customer, items, discounts: { ...ZERO_DISCOUNTS }, firmId: firm });
       logQuoteHistory(customer.company, firm, staff, snap);
     } catch (err) {
       console.error("Place order failed:", err);
