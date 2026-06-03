@@ -83,7 +83,127 @@ export type Database = {
         }
         Relationships: []
       }
+      de_neers_products: {
+        Row: {
+          brand: string
+          created_at: string
+          description: string
+          hsn_code: string | null
+          id: string
+          model_no: string
+          price: number | null
+        }
+        Insert: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no: string
+          price?: number | null
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no?: string
+          price?: number | null
+        }
+        Relationships: []
+      }
+      jhalani_products: {
+        Row: {
+          brand: string
+          created_at: string
+          description: string
+          hsn_code: string | null
+          id: string
+          model_no: string
+          price: number | null
+        }
+        Insert: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no: string
+          price?: number | null
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no?: string
+          price?: number | null
+        }
+        Relationships: []
+      }
       kristeel_products: {
+        Row: {
+          brand: string
+          created_at: string
+          description: string
+          hsn_code: string | null
+          id: string
+          model_no: string
+          price: number | null
+        }
+        Insert: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no: string
+          price?: number | null
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no?: string
+          price?: number | null
+        }
+        Relationships: []
+      }
+      meco_products: {
+        Row: {
+          brand: string
+          created_at: string
+          description: string
+          hsn_code: string | null
+          id: string
+          model_no: string
+          price: number | null
+        }
+        Insert: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no: string
+          price?: number | null
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          model_no?: string
+          price?: number | null
+        }
+        Relationships: []
+      }
+      multitec_products: {
         Row: {
           brand: string
           created_at: string
