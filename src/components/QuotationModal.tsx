@@ -247,6 +247,10 @@ interface QuotationSnapshot {
   stanley_discount: number;
   bosch_discount: number;
   kristeel_discount: number;
+  multitec_discount: number;
+  de_neers_discount: number;
+  jhalani_discount: number;
+  meco_discount: number;
   subtotal_before_discount: number;
   subtotal_after_discount: number;
   total_gst: number;
@@ -257,19 +261,16 @@ interface QuotationSnapshot {
 function buildSnapshot(args: {
   customer: Customer;
   items: LineItem[];
-  tapariaDiscount: number;
-  stanleyDiscount: number;
-  boschDiscount: number;
-  kristeelDiscount: number;
+  discounts: Discounts;
   firmId: FirmId;
 }): QuotationSnapshot {
-  const { customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount, firmId } = args;
+  const { customer, items, discounts, firmId } = args;
   let subBefore = 0;
   let subAfter = 0;
   let totalGst = 0;
   const snapItems: SnapshotItem[] = items.map((l) => {
     const gross = l.price * l.qty;
-    const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+    const pct = effectiveDiscountPct(l, discounts);
     const lineTotal = gross * (1 - pct / 100);
     const gstRate = gstRateFor(l.brand, l.model_no);
     const gstAmt = lineTotal * (gstRate / 100);
@@ -296,10 +297,14 @@ function buildSnapshot(args: {
     company_name: customer.company.trim(),
     created_at: new Date().toISOString(),
     items: snapItems,
-    taparia_discount: tapariaDiscount,
-    stanley_discount: stanleyDiscount,
-    bosch_discount: boschDiscount,
-    kristeel_discount: kristeelDiscount,
+    taparia_discount: discounts.Taparia,
+    stanley_discount: discounts.Stanley,
+    bosch_discount: discounts.Bosch,
+    kristeel_discount: discounts.Kristeel,
+    multitec_discount: discounts.Multitec,
+    de_neers_discount: discounts["De Neers"],
+    jhalani_discount: discounts.Jhalani,
+    meco_discount: discounts.Meco,
     subtotal_before_discount: subBefore,
     subtotal_after_discount: subAfter,
     total_gst: totalGst,
@@ -307,6 +312,7 @@ function buildSnapshot(args: {
     savings: subBefore - subAfter,
   };
 }
+
 
 async function logQuoteHistory(
   companyName: string,
