@@ -1409,19 +1409,13 @@ export function printQuotationFromSnapshot(
 function buildOrderPdfBase64({
   customer,
   items,
-  tapariaDiscount,
-  stanleyDiscount,
-  boschDiscount,
-  kristeelDiscount,
+  discounts,
   firm,
   firmId,
 }: {
   customer: Customer;
   items: LineItem[];
-  tapariaDiscount: number;
-  stanleyDiscount: number;
-  boschDiscount: number;
-  kristeelDiscount: number;
+  discounts: Discounts;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
 }): string {
@@ -1432,22 +1426,7 @@ function buildOrderPdfBase64({
   const savedRgb: [number, number, number] =
     firmId === "techno" ? [46, 39, 135] : [232, 130, 12];
 
-  const tapariaSub = brandSubtotal(items, "Taparia");
-  const stanleySub = brandSubtotal(items, "Stanley");
-  const boschSub = brandSubtotal(items, "Bosch");
-  const kristeelSub = brandSubtotal(items, "Kristeel");
-  const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
-  const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
-  const boschDiscAmt = boschSub * (boschDiscount / 100);
-  const kristeelDiscAmt = kristeelSub * (kristeelDiscount / 100);
-  const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
-    0,
-  );
-  const hasTaparia = items.some((l) => l.brand === "Taparia");
-  const hasStanley = items.some((l) => l.brand === "Stanley");
-  const hasBosch = items.some((l) => l.brand === "Bosch");
-  const hasKristeel = items.some((l) => l.brand === "Kristeel");
+  const grandTotal = items.reduce((s, l) => s + lineDiscountedTotal(l, discounts), 0);
 
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 40;
