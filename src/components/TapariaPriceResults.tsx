@@ -66,7 +66,9 @@ export function TapariaPriceResults({ query }: Props) {
                 key={r.id}
                 className="border-t hairline hover:bg-background/40 transition-colors"
               >
-                <td className="px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-primary">{r.brand}</td>
+                <td className="px-4 py-2.5">
+                  <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(r.brand)}`}>{r.brand}</span>
+                </td>
                 <td className="px-4 py-2.5 font-mono text-xs">{r.model_no}</td>
                 <td className="px-4 py-2.5">{r.description}</td>
                 <td className="px-4 py-2.5 text-muted-foreground text-xs">
