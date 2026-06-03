@@ -35,14 +35,40 @@ interface LineItem {
   customDiscount?: number;
 }
 
-const KNOWN_BRANDS: BrandName[] = ["Taparia", "Stanley", "Bosch", "Kristeel"];
+const KNOWN_BRANDS: BrandName[] = ALL_BRANDS;
+
+export type Discounts = Record<BrandName, number>;
+
+export const ZERO_DISCOUNTS: Discounts = {
+  Taparia: 0,
+  Stanley: 0,
+  Bosch: 0,
+  Kristeel: 0,
+  Multitec: 0,
+  "De Neers": 0,
+  Jhalani: 0,
+  Meco: 0,
+};
+
+function clampPct(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, n));
+}
+
+function sanitizeDiscounts(d: Partial<Discounts> | undefined | null): Discounts {
+  const out: Discounts = { ...ZERO_DISCOUNTS };
+  if (!d) return out;
+  for (const b of KNOWN_BRANDS) {
+    const v = (d as Record<string, number | undefined>)[b];
+    if (typeof v === "number") out[b] = clampPct(v);
+  }
+  return out;
+}
 
 /** Case-insensitive fuzzy substring match. Returns canonical brand or null. */
 function canonicalBrand(input: string): BrandName | null {
   const s = (input || "").toLowerCase().replace(/\s+/g, "");
   if (!s) return null;
-  // Direct substring match (handles "tapria", "stanly", "bosc", "kristel" etc.
-  // because user types one of: full word, missing letter, extra letter).
   const checks: Array<{ key: string; brand: BrandName }> = [
     { key: "tapar", brand: "Taparia" },
     { key: "tapr", brand: "Taparia" },
@@ -53,6 +79,15 @@ function canonicalBrand(input: string): BrandName | null {
     { key: "kriste", brand: "Kristeel" },
     { key: "krist", brand: "Kristeel" },
     { key: "krisst", brand: "Kristeel" },
+    { key: "multitec", brand: "Multitec" },
+    { key: "multitech", brand: "Multitec" },
+    { key: "multec", brand: "Multitec" },
+    { key: "deneer", brand: "De Neers" },
+    { key: "dener", brand: "De Neers" },
+    { key: "jhalani", brand: "Jhalani" },
+    { key: "jalani", brand: "Jhalani" },
+    { key: "jhlani", brand: "Jhalani" },
+    { key: "meco", brand: "Meco" },
   ];
   for (const c of checks) if (s.includes(c.key)) return c.brand;
   return null;
@@ -95,24 +130,21 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function brandPct(brand: string, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+function brandPct(brand: string, discounts: Discounts): number {
   const c = KNOWN_BRANDS.includes(brand as BrandName) ? (brand as BrandName) : canonicalBrand(brand);
-  if (c === "Taparia") return tapariaPct;
-  if (c === "Stanley") return stanleyPct;
-  if (c === "Bosch") return boschPct;
-  if (c === "Kristeel") return kristeelPct;
-  return 0;
+  if (!c) return 0;
+  return discounts[c] ?? 0;
 }
 
-function effectiveDiscountPct(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+function effectiveDiscountPct(l: LineItem, discounts: Discounts): number {
   if (l.source === "custom" && typeof l.customDiscount === "number") {
-    return Math.max(0, Math.min(100, l.customDiscount));
+    return clampPct(l.customDiscount);
   }
-  return brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
+  return brandPct(l.brand, discounts);
 }
 
-function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
-  const pct = effectiveDiscountPct(l, tapariaPct, stanleyPct, boschPct, kristeelPct);
+function lineDiscountedTotal(l: LineItem, discounts: Discounts): number {
+  const pct = effectiveDiscountPct(l, discounts);
   return l.price * l.qty * (1 - pct / 100);
 }
 
@@ -128,25 +160,10 @@ function gstRateFor(brand: string, model_no: string): number {
   return 18;
 }
 
-function brandSubtotal(items: LineItem[], brand: BrandName) {
+function brandSubtotal(items: LineItem[], brand: BrandName): number {
   return items.filter((l) => l.brand === brand).reduce((s, l) => s + l.price * l.qty, 0);
 }
 
-/** Solid-fill brand badge classes; unknown brands fall back to grey. */
-function brandBadgeClass(brand: string): string {
-  switch (brand) {
-    case "Taparia":
-      return "bg-[#90CAF9] text-black border border-[#90CAF9]";
-    case "Stanley":
-      return "bg-[#FFD700] text-black border border-[#FFD700]";
-    case "Bosch":
-      return "bg-[#003153] text-red-500 border border-[#003153]";
-    case "Kristeel":
-      return "bg-[#C62828] text-white border border-[#C62828]";
-    default:
-      return "bg-[#616161] text-white border border-[#616161]";
-  }
-}
 
 function newId() {
   return Math.random().toString(36).slice(2);
