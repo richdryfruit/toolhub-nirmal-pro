@@ -748,6 +748,10 @@ function SnapshotView({
                   stanley_discount: snap.stanley_discount,
                   bosch_discount: snap.bosch_discount,
                   kristeel_discount: snap.kristeel_discount,
+                  multitec_discount: snap.multitec_discount,
+                  de_neers_discount: snap.de_neers_discount,
+                  jhalani_discount: snap.jhalani_discount,
+                  meco_discount: snap.meco_discount,
                 },
                 "Proforma Invoice",
               )
