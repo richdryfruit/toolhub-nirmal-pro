@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useDebounced } from "@/hooks/useDebounced";
 import { formatINR } from "@/lib/taparia";
 import { searchAllProducts, type UnifiedProduct } from "@/lib/products";
+import { brandBadgeClass } from "@/lib/brand";
 import { useT } from "@/lib/i18n";
 
 interface Props {
