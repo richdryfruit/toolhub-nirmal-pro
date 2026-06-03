@@ -1360,6 +1360,10 @@ export interface PrintableSnapshot {
   stanley_discount: number;
   bosch_discount: number;
   kristeel_discount: number;
+  multitec_discount?: number;
+  de_neers_discount?: number;
+  jhalani_discount?: number;
+  meco_discount?: number;
 }
 
 export function printQuotationFromSnapshot(
@@ -1379,18 +1383,26 @@ export function printQuotationFromSnapshot(
     source: it.source,
     customDiscount: it.source === "custom" ? it.discount_pct : undefined,
   }));
+  const discounts: Discounts = sanitizeDiscounts({
+    Taparia: snap.taparia_discount,
+    Stanley: snap.stanley_discount,
+    Bosch: snap.bosch_discount,
+    Kristeel: snap.kristeel_discount,
+    Multitec: snap.multitec_discount,
+    "De Neers": snap.de_neers_discount,
+    Jhalani: snap.jhalani_discount,
+    Meco: snap.meco_discount,
+  });
   printQuotation({
     customer: { company: snap.company_name },
     items,
-    tapariaDiscount: snap.taparia_discount,
-    stanleyDiscount: snap.stanley_discount,
-    boschDiscount: snap.bosch_discount,
-    kristeelDiscount: snap.kristeel_discount,
+    discounts,
     firm,
     firmId,
     docType,
   });
 }
+
 
 /* ========== jsPDF-based PDF for email attachment ========== */
 
