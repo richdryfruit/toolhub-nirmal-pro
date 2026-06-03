@@ -34,6 +34,10 @@ interface Snapshot {
   stanley_discount: number;
   bosch_discount: number;
   kristeel_discount: number;
+  multitec_discount?: number;
+  de_neers_discount?: number;
+  jhalani_discount?: number;
+  meco_discount?: number;
   subtotal_before_discount: number;
   subtotal_after_discount: number;
   total_gst: number;
