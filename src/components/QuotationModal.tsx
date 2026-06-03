@@ -1479,7 +1479,7 @@ function buildOrderPdfBase64({
     startY: y,
     head: [["#", "Model", "Description", "HSN Code", "Brand", "Qty", "Unit Price", "Disc %", "Disc. Price", "GST %", "GST ₹", "Total incl. GST"]],
     body: items.map((l, i) => {
-      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(l, discounts);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       const gstPct = gstRateFor(l.brand, l.model_no);
       const gstAmt = lineTotal * (gstPct / 100);
