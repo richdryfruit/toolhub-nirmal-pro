@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useDebounced } from "@/hooks/useDebounced";
 import { formatINR } from "@/lib/taparia";
 import { searchAllProducts, type UnifiedProduct, type BrandName } from "@/lib/products";
+import { ALL_BRANDS, brandBadgeClass } from "@/lib/brand";
 import { useT } from "@/lib/i18n";
 import { useStaffMode } from "@/lib/staffMode";
 
