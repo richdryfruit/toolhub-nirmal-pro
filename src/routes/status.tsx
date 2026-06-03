@@ -289,10 +289,16 @@ function StatusPage() {
           source: it.source,
           customDiscount: it.source === "custom" ? it.discount_pct : undefined,
         })),
-        tapariaDiscount: snap.taparia_discount,
-        stanleyDiscount: snap.stanley_discount,
-        boschDiscount: snap.bosch_discount,
-        kristeelDiscount: snap.kristeel_discount,
+        discounts: {
+          Taparia: snap.taparia_discount,
+          Stanley: snap.stanley_discount,
+          Bosch: snap.bosch_discount,
+          Kristeel: snap.kristeel_discount,
+          Multitec: snap.multitec_discount ?? 0,
+          "De Neers": snap.de_neers_discount ?? 0,
+          Jhalani: snap.jhalani_discount ?? 0,
+          Meco: snap.meco_discount ?? 0,
+        },
       };
       window.localStorage.setItem("nirmal_last_quote", JSON.stringify(payload));
       requestRestoreLastQuote();
