@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useDebounced } from "@/hooks/useDebounced";
 import { formatINR } from "@/lib/taparia";
 import { searchAllProducts, type UnifiedProduct, type BrandName } from "@/lib/products";
+import { ALL_BRANDS, brandBadgeClass } from "@/lib/brand";
 import { useT } from "@/lib/i18n";
 import { useStaffMode } from "@/lib/staffMode";
 
@@ -34,14 +35,40 @@ interface LineItem {
   customDiscount?: number;
 }
 
-const KNOWN_BRANDS: BrandName[] = ["Taparia", "Stanley", "Bosch", "Kristeel"];
+const KNOWN_BRANDS: BrandName[] = ALL_BRANDS;
+
+export type Discounts = Record<BrandName, number>;
+
+export const ZERO_DISCOUNTS: Discounts = {
+  Taparia: 0,
+  Stanley: 0,
+  Bosch: 0,
+  Kristeel: 0,
+  Multitec: 0,
+  "De Neers": 0,
+  Jhalani: 0,
+  Meco: 0,
+};
+
+function clampPct(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, n));
+}
+
+function sanitizeDiscounts(d: Partial<Discounts> | undefined | null): Discounts {
+  const out: Discounts = { ...ZERO_DISCOUNTS };
+  if (!d) return out;
+  for (const b of KNOWN_BRANDS) {
+    const v = (d as Record<string, number | undefined>)[b];
+    if (typeof v === "number") out[b] = clampPct(v);
+  }
+  return out;
+}
 
 /** Case-insensitive fuzzy substring match. Returns canonical brand or null. */
 function canonicalBrand(input: string): BrandName | null {
   const s = (input || "").toLowerCase().replace(/\s+/g, "");
   if (!s) return null;
-  // Direct substring match (handles "tapria", "stanly", "bosc", "kristel" etc.
-  // because user types one of: full word, missing letter, extra letter).
   const checks: Array<{ key: string; brand: BrandName }> = [
     { key: "tapar", brand: "Taparia" },
     { key: "tapr", brand: "Taparia" },
@@ -52,6 +79,15 @@ function canonicalBrand(input: string): BrandName | null {
     { key: "kriste", brand: "Kristeel" },
     { key: "krist", brand: "Kristeel" },
     { key: "krisst", brand: "Kristeel" },
+    { key: "multitec", brand: "Multitec" },
+    { key: "multitech", brand: "Multitec" },
+    { key: "multec", brand: "Multitec" },
+    { key: "deneer", brand: "De Neers" },
+    { key: "dener", brand: "De Neers" },
+    { key: "jhalani", brand: "Jhalani" },
+    { key: "jalani", brand: "Jhalani" },
+    { key: "jhlani", brand: "Jhalani" },
+    { key: "meco", brand: "Meco" },
   ];
   for (const c of checks) if (s.includes(c.key)) return c.brand;
   return null;
@@ -94,24 +130,21 @@ const COMPANY_PHONE_2 = "+91 9834775529";
 const COMPANY_EMAIL_INTERNAL = "nirmal.ent@gmail.com";
 const COMPANY_WA = "919373333331";
 
-function brandPct(brand: string, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+function brandPct(brand: string, discounts: Discounts): number {
   const c = KNOWN_BRANDS.includes(brand as BrandName) ? (brand as BrandName) : canonicalBrand(brand);
-  if (c === "Taparia") return tapariaPct;
-  if (c === "Stanley") return stanleyPct;
-  if (c === "Bosch") return boschPct;
-  if (c === "Kristeel") return kristeelPct;
-  return 0;
+  if (!c) return 0;
+  return discounts[c] ?? 0;
 }
 
-function effectiveDiscountPct(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
+function effectiveDiscountPct(l: LineItem, discounts: Discounts): number {
   if (l.source === "custom" && typeof l.customDiscount === "number") {
-    return Math.max(0, Math.min(100, l.customDiscount));
+    return clampPct(l.customDiscount);
   }
-  return brandPct(l.brand, tapariaPct, stanleyPct, boschPct, kristeelPct);
+  return brandPct(l.brand, discounts);
 }
 
-function lineDiscountedTotal(l: LineItem, tapariaPct: number, stanleyPct: number, boschPct: number, kristeelPct: number) {
-  const pct = effectiveDiscountPct(l, tapariaPct, stanleyPct, boschPct, kristeelPct);
+function lineDiscountedTotal(l: LineItem, discounts: Discounts): number {
+  const pct = effectiveDiscountPct(l, discounts);
   return l.price * l.qty * (1 - pct / 100);
 }
 
@@ -127,25 +160,10 @@ function gstRateFor(brand: string, model_no: string): number {
   return 18;
 }
 
-function brandSubtotal(items: LineItem[], brand: BrandName) {
+function brandSubtotal(items: LineItem[], brand: BrandName): number {
   return items.filter((l) => l.brand === brand).reduce((s, l) => s + l.price * l.qty, 0);
 }
 
-/** Solid-fill brand badge classes; unknown brands fall back to grey. */
-function brandBadgeClass(brand: string): string {
-  switch (brand) {
-    case "Taparia":
-      return "bg-[#90CAF9] text-black border border-[#90CAF9]";
-    case "Stanley":
-      return "bg-[#FFD700] text-black border border-[#FFD700]";
-    case "Bosch":
-      return "bg-[#003153] text-red-500 border border-[#003153]";
-    case "Kristeel":
-      return "bg-[#C62828] text-white border border-[#C62828]";
-    default:
-      return "bg-[#616161] text-white border border-[#616161]";
-  }
-}
 
 function newId() {
   return Math.random().toString(36).slice(2);
@@ -169,10 +187,13 @@ interface SavedQuote {
   firm: FirmId;
   customer: Customer;
   items: LineItem[];
-  tapariaDiscount: number;
-  stanleyDiscount: number;
+  // legacy fields (back-compat with older localStorage payloads)
+  tapariaDiscount?: number;
+  stanleyDiscount?: number;
   boschDiscount?: number;
   kristeelDiscount?: number;
+  // current
+  discounts?: Partial<Discounts>;
 }
 
 function loadSavedQuote(): SavedQuote | null {
@@ -229,6 +250,10 @@ interface QuotationSnapshot {
   stanley_discount: number;
   bosch_discount: number;
   kristeel_discount: number;
+  multitec_discount: number;
+  de_neers_discount: number;
+  jhalani_discount: number;
+  meco_discount: number;
   subtotal_before_discount: number;
   subtotal_after_discount: number;
   total_gst: number;
@@ -239,19 +264,16 @@ interface QuotationSnapshot {
 function buildSnapshot(args: {
   customer: Customer;
   items: LineItem[];
-  tapariaDiscount: number;
-  stanleyDiscount: number;
-  boschDiscount: number;
-  kristeelDiscount: number;
+  discounts: Discounts;
   firmId: FirmId;
 }): QuotationSnapshot {
-  const { customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount, firmId } = args;
+  const { customer, items, discounts, firmId } = args;
   let subBefore = 0;
   let subAfter = 0;
   let totalGst = 0;
   const snapItems: SnapshotItem[] = items.map((l) => {
     const gross = l.price * l.qty;
-    const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+    const pct = effectiveDiscountPct(l, discounts);
     const lineTotal = gross * (1 - pct / 100);
     const gstRate = gstRateFor(l.brand, l.model_no);
     const gstAmt = lineTotal * (gstRate / 100);
@@ -278,10 +300,14 @@ function buildSnapshot(args: {
     company_name: customer.company.trim(),
     created_at: new Date().toISOString(),
     items: snapItems,
-    taparia_discount: tapariaDiscount,
-    stanley_discount: stanleyDiscount,
-    bosch_discount: boschDiscount,
-    kristeel_discount: kristeelDiscount,
+    taparia_discount: discounts.Taparia,
+    stanley_discount: discounts.Stanley,
+    bosch_discount: discounts.Bosch,
+    kristeel_discount: discounts.Kristeel,
+    multitec_discount: discounts.Multitec,
+    de_neers_discount: discounts["De Neers"],
+    jhalani_discount: discounts.Jhalani,
+    meco_discount: discounts.Meco,
     subtotal_before_discount: subBefore,
     subtotal_after_discount: subAfter,
     total_gst: totalGst,
@@ -289,6 +315,7 @@ function buildSnapshot(args: {
     savings: subBefore - subAfter,
   };
 }
+
 
 async function logQuoteHistory(
   companyName: string,
@@ -318,10 +345,9 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [customer, setCustomer] = useState<Customer>({ company: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [items, setItems] = useState<LineItem[]>([]);
-  const [tapariaDiscount, setTapariaDiscount] = useState<number>(0);
-  const [stanleyDiscount, setStanleyDiscount] = useState<number>(0);
-  const [boschDiscount, setBoschDiscount] = useState<number>(0);
-  const [kristeelDiscount, setKristeelDiscount] = useState<number>(0);
+  const [discounts, setDiscounts] = useState<Discounts>({ ...ZERO_DISCOUNTS });
+  const setBrandDiscount = (b: BrandName, v: number) =>
+    setDiscounts((d) => ({ ...d, [b]: clampPct(v) }));
   const [firm, setFirm] = useState<FirmId>("nirmal");
 
   const [query, setQuery] = useState("");
@@ -386,10 +412,18 @@ export default function QuotationModal({ open, onClose }: Props) {
         setFirm(saved.firm ?? "nirmal");
         setCustomer(saved.customer ?? { company: "" });
         setItems(saved.items ?? []);
-        setTapariaDiscount(saved.tapariaDiscount ?? 0);
-        setStanleyDiscount(saved.stanleyDiscount ?? 0);
-        setBoschDiscount(saved.boschDiscount ?? 0);
-        setKristeelDiscount(saved.kristeelDiscount ?? 0);
+        // Prefer the new `discounts` record; fall back to legacy per-brand fields.
+        const merged = sanitizeDiscounts({
+          Taparia: saved.discounts?.Taparia ?? saved.tapariaDiscount,
+          Stanley: saved.discounts?.Stanley ?? saved.stanleyDiscount,
+          Bosch: saved.discounts?.Bosch ?? saved.boschDiscount,
+          Kristeel: saved.discounts?.Kristeel ?? saved.kristeelDiscount,
+          Multitec: saved.discounts?.Multitec,
+          "De Neers": saved.discounts?.["De Neers"],
+          Jhalani: saved.discounts?.Jhalani,
+          Meco: saved.discounts?.Meco,
+        });
+        setDiscounts(merged);
         setStep(saved.items && saved.items.length > 0 ? 2 : 1);
       }
     }
@@ -411,12 +445,12 @@ export default function QuotationModal({ open, onClose }: Props) {
   useEffect(() => {
     if (!open || !hydrated.current) return;
     try {
-      const payload: SavedQuote = { firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount };
+      const payload: SavedQuote = { firm, customer, items, discounts };
       window.localStorage.setItem(LS_KEY, JSON.stringify(payload));
     } catch {
       /* ignore */
     }
-  }, [open, firm, customer, items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
+  }, [open, firm, customer, items, discounts]);
 
   useEffect(() => {
     let cancelled = false;
@@ -437,22 +471,19 @@ export default function QuotationModal({ open, onClose }: Props) {
   }, [debounced]);
 
   const summary = useMemo(() => {
-    const tapariaSub = brandSubtotal(items, "Taparia");
-    const stanleySub = brandSubtotal(items, "Stanley");
-    const boschSub = brandSubtotal(items, "Bosch");
-    const kristeelSub = brandSubtotal(items, "Kristeel");
-    const tapariaDisc = tapariaSub * (tapariaDiscount / 100);
-    const stanleyDisc = stanleySub * (stanleyDiscount / 100);
-    const boschDisc = boschSub * (boschDiscount / 100);
-    const kristeelDisc = kristeelSub * (kristeelDiscount / 100);
-    const grandTotal = items.reduce(
-      (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
-      0,
-    );
+    // Per-brand subtotals + discounts for every known brand actually present.
+    const perBrand = KNOWN_BRANDS.map((b) => {
+      const sub = brandSubtotal(items, b);
+      const pct = discounts[b] ?? 0;
+      return { brand: b, sub, pct, disc: sub * (pct / 100) };
+    }).filter((r) => r.sub > 0);
+
+    const grandTotal = items.reduce((s, l) => s + lineDiscountedTotal(l, discounts), 0);
+
     // GST aggregation
     let sub5 = 0, gst5 = 0, sub18 = 0, gst18 = 0;
     for (const l of items) {
-      const lineTotal = lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const lineTotal = lineDiscountedTotal(l, discounts);
       const rate = gstRateFor(l.brand, l.model_no);
       const gstAmt = lineTotal * (rate / 100);
       if (rate === 5) { sub5 += lineTotal; gst5 += gstAmt; }
@@ -461,8 +492,9 @@ export default function QuotationModal({ open, onClose }: Props) {
     const totalGst = gst5 + gst18;
     const grandTotalIncl = grandTotal + totalGst;
     const mixed = sub5 > 0 && sub18 > 0;
-    return { tapariaSub, stanleySub, boschSub, kristeelSub, tapariaDisc, stanleyDisc, boschDisc, kristeelDisc, grandTotal, sub5, gst5, sub18, gst18, totalGst, grandTotalIncl, mixed };
-  }, [items, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount]);
+    return { perBrand, grandTotal, sub5, gst5, sub18, gst18, totalGst, grandTotalIncl, mixed };
+  }, [items, discounts]);
+
 
   if (!open) return null;
 
@@ -540,33 +572,23 @@ export default function QuotationModal({ open, onClose }: Props) {
     setCustomError(null);
   };
 
-  const hasTaparia = items.some((l) => l.brand === "Taparia");
-  const hasStanley = items.some((l) => l.brand === "Stanley");
-  const hasBosch = items.some((l) => l.brand === "Bosch");
-  const hasKristeel = items.some((l) => l.brand === "Kristeel");
-
   const handleDownload = () => {
     if (items.length === 0) {
       setToast(t("quote_addOne"));
       return;
     }
-    const tD = staff ? Math.max(0, Math.min(100, tapariaDiscount || 0)) : 0;
-    const sD = staff ? Math.max(0, Math.min(100, stanleyDiscount || 0)) : 0;
-    const bD = staff ? Math.max(0, Math.min(100, boschDiscount || 0)) : 0;
-    const kD = staff ? Math.max(0, Math.min(100, kristeelDiscount || 0)) : 0;
+    const effDiscounts: Discounts = staff ? sanitizeDiscounts(discounts) : { ...ZERO_DISCOUNTS };
     printQuotation({
       customer,
       items,
-      tapariaDiscount: tD,
-      stanleyDiscount: sD,
-      boschDiscount: bD,
-      kristeelDiscount: kD,
+      discounts: effDiscounts,
       firm: FIRMS[firm],
       firmId: firm,
     });
-    const snap = buildSnapshot({ customer, items, tapariaDiscount: tD, stanleyDiscount: sD, boschDiscount: bD, kristeelDiscount: kD, firmId: firm });
+    const snap = buildSnapshot({ customer, items, discounts: effDiscounts, firmId: firm });
     logQuoteHistory(customer.company, firm, staff, snap);
   };
+
 
   const handlePlaceOrder = async () => {
     if (items.length === 0) {
@@ -578,10 +600,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       const pdfBase64 = buildOrderPdfBase64({
         customer,
         items,
-        tapariaDiscount: 0,
-        stanleyDiscount: 0,
-        boschDiscount: 0,
-        kristeelDiscount: 0,
+        discounts: { ...ZERO_DISCOUNTS },
         firm: FIRMS[firm],
         firmId: firm,
       });
@@ -618,7 +637,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       });
       if (error || !data?.success) throw new Error(error?.message || data?.error || "Send failed");
       sonnerToast.success("Order placed successfully! We will contact you shortly.");
-      const snap = buildSnapshot({ customer, items, tapariaDiscount: 0, stanleyDiscount: 0, boschDiscount: 0, kristeelDiscount: 0, firmId: firm });
+      const snap = buildSnapshot({ customer, items, discounts: { ...ZERO_DISCOUNTS }, firmId: firm });
       logQuoteHistory(customer.company, firm, staff, snap);
     } catch (err) {
       console.error("Place order failed:", err);
@@ -894,7 +913,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                       <tbody>
                         {items.map((l) => {
                           const pct = staff
-                            ? effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount)
+                            ? effectiveDiscountPct(l, discounts)
                             : (l.source === "custom" ? (l.customDiscount ?? 0) : 0);
                           const lineTotal = l.price * l.qty * (1 - pct / 100);
                           const gstPct = gstRateFor(l.brand, l.model_no);
@@ -944,78 +963,26 @@ export default function QuotationModal({ open, onClose }: Props) {
                     </table>
                   </div>
                   <div className="border-t hairline bg-surface px-4 py-3 space-y-2">
-                    {staff && hasTaparia && (
-                      <>
+                    {staff && summary.perBrand.map((row) => (
+                      <div key={row.brand}>
                         <div className="flex items-center justify-between text-sm">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Taparia Subtotal
+                          <span className="flex items-center gap-2">
+                            <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(row.brand)}`}>{row.brand}</span>
+                            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Subtotal</span>
                           </span>
-                          <span className="tabular-nums">{formatINR(summary.tapariaSub)}</span>
+                          <span className="tabular-nums">{formatINR(row.sub)}</span>
                         </div>
-                        {tapariaDiscount > 0 && (
-                          <div className="flex items-center justify-between text-sm text-primary">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                              Taparia Discount ({tapariaDiscount}%)
+                        {row.pct > 0 && (
+                          <div className="mt-1 flex items-center justify-between text-sm text-primary">
+                            <span className="flex items-center gap-2">
+                              <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(row.brand)}`}>{row.brand}</span>
+                              <span className="font-mono text-[10px] uppercase tracking-[0.25em]">Discount ({row.pct}%)</span>
                             </span>
-                            <span className="tabular-nums">− {formatINR(summary.tapariaDisc)}</span>
+                            <span className="tabular-nums">− {formatINR(row.disc)}</span>
                           </div>
                         )}
-                      </>
-                    )}
-                    {staff && hasStanley && (
-                      <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Stanley Subtotal
-                          </span>
-                          <span className="tabular-nums">{formatINR(summary.stanleySub)}</span>
-                        </div>
-                        {stanleyDiscount > 0 && (
-                          <div className="flex items-center justify-between text-sm text-primary">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                              Stanley Discount ({stanleyDiscount}%)
-                            </span>
-                            <span className="tabular-nums">− {formatINR(summary.stanleyDisc)}</span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                    {staff && hasBosch && (
-                      <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Bosch Subtotal
-                          </span>
-                          <span className="tabular-nums">{formatINR(summary.boschSub)}</span>
-                        </div>
-                        {boschDiscount > 0 && (
-                          <div className="flex items-center justify-between text-sm text-primary">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                              Bosch Discount ({boschDiscount}%)
-                            </span>
-                            <span className="tabular-nums">− {formatINR(summary.boschDisc)}</span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                    {staff && hasKristeel && (
-                      <>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                            Kristeel Subtotal
-                          </span>
-                          <span className="tabular-nums">{formatINR(summary.kristeelSub)}</span>
-                        </div>
-                        {kristeelDiscount > 0 && (
-                          <div className="flex items-center justify-between text-sm text-primary">
-                            <span className="font-mono text-[10px] uppercase tracking-[0.25em]">
-                              Kristeel Discount ({kristeelDiscount}%)
-                            </span>
-                            <span className="tabular-nums">− {formatINR(summary.kristeelDisc)}</span>
-                          </div>
-                        )}
-                      </>
-                    )}
+                      </div>
+                    ))}
                     <div className="flex items-center justify-between border-t hairline pt-2 text-sm">
                       <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
                         Subtotal (before GST)
@@ -1054,74 +1021,25 @@ export default function QuotationModal({ open, onClose }: Props) {
 
               {staff && items.length > 0 && (
                 <div className="mt-4 border hairline-strong bg-surface px-4 py-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                      Taparia Discount (%)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={tapariaDiscount}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setTapariaDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                      Stanley Discount (%)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={stanleyDiscount}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setStanleyDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                      Bosch Discount (%)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={boschDiscount}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setBoschDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                      Kristeel Discount (%)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={kristeelDiscount}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setKristeelDiscount(Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0);
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
+                  {KNOWN_BRANDS.map((b) => (
+                    <div key={b} className="flex items-center justify-between gap-3">
+                      <label
+                        className={`font-mono text-[10px] uppercase tracking-[0.2em] px-1.5 py-1 ${brandBadgeClass(b)}`}
+                        aria-label={`${b} discount percent`}
+                      >
+                        {b}
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={discounts[b]}
+                        onChange={(e) => setBrandDiscount(b, Number(e.target.value))}
+                        onFocus={(e) => e.target.select()}
+                        className="ne-qty-input w-20 bg-background text-foreground border hairline-strong px-2 py-1.5 text-right text-sm focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
+                  ))}
                 </div>
               )}
 
@@ -1258,20 +1176,14 @@ function escapeHtml(s: string) {
 function printQuotation({
   customer,
   items,
-  tapariaDiscount,
-  stanleyDiscount,
-  boschDiscount,
-  kristeelDiscount,
+  discounts,
   firm,
   firmId,
   docType = "Quotation",
 }: {
   customer: Customer;
   items: LineItem[];
-  tapariaDiscount: number;
-  stanleyDiscount: number;
-  boschDiscount: number;
-  kristeelDiscount: number;
+  discounts: Discounts;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
   docType?: "Quotation" | "Proforma Invoice";
@@ -1284,22 +1196,7 @@ function printQuotation({
   const accent = firmId === "techno" ? "#2e2787" : "#E05A00";
   const savedColor = firmId === "techno" ? "#2e2787" : "#E8820C";
 
-  const tapariaSub = brandSubtotal(items, "Taparia");
-  const stanleySub = brandSubtotal(items, "Stanley");
-  const boschSub = brandSubtotal(items, "Bosch");
-  const kristeelSub = brandSubtotal(items, "Kristeel");
-  const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
-  const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
-  const boschDiscAmt = boschSub * (boschDiscount / 100);
-  const kristeelDiscAmt = kristeelSub * (kristeelDiscount / 100);
-  const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
-    0,
-  );
-  const hasTaparia = items.some((l) => l.brand === "Taparia");
-  const hasStanley = items.some((l) => l.brand === "Stanley");
-  const hasBosch = items.some((l) => l.brand === "Bosch");
-  const hasKristeel = items.some((l) => l.brand === "Kristeel");
+  const grandTotal = items.reduce((s, l) => s + lineDiscountedTotal(l, discounts), 0);
 
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, "0");
@@ -1316,7 +1213,7 @@ function printQuotation({
   let pdfSub5 = 0, pdfGst5 = 0, pdfSub18 = 0, pdfGst18 = 0;
   const rowsHtml = items
     .map((l, i) => {
-      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(l, discounts);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       const gstPct = gstRateFor(l.brand, l.model_no);
       const gstAmt = lineTotal * (gstPct / 100);
@@ -1463,6 +1360,10 @@ export interface PrintableSnapshot {
   stanley_discount: number;
   bosch_discount: number;
   kristeel_discount: number;
+  multitec_discount?: number;
+  de_neers_discount?: number;
+  jhalani_discount?: number;
+  meco_discount?: number;
 }
 
 export function printQuotationFromSnapshot(
@@ -1482,37 +1383,39 @@ export function printQuotationFromSnapshot(
     source: it.source,
     customDiscount: it.source === "custom" ? it.discount_pct : undefined,
   }));
+  const discounts: Discounts = sanitizeDiscounts({
+    Taparia: snap.taparia_discount,
+    Stanley: snap.stanley_discount,
+    Bosch: snap.bosch_discount,
+    Kristeel: snap.kristeel_discount,
+    Multitec: snap.multitec_discount,
+    "De Neers": snap.de_neers_discount,
+    Jhalani: snap.jhalani_discount,
+    Meco: snap.meco_discount,
+  });
   printQuotation({
     customer: { company: snap.company_name },
     items,
-    tapariaDiscount: snap.taparia_discount,
-    stanleyDiscount: snap.stanley_discount,
-    boschDiscount: snap.bosch_discount,
-    kristeelDiscount: snap.kristeel_discount,
+    discounts,
     firm,
     firmId,
     docType,
   });
 }
 
+
 /* ========== jsPDF-based PDF for email attachment ========== */
 
 function buildOrderPdfBase64({
   customer,
   items,
-  tapariaDiscount,
-  stanleyDiscount,
-  boschDiscount,
-  kristeelDiscount,
+  discounts,
   firm,
   firmId,
 }: {
   customer: Customer;
   items: LineItem[];
-  tapariaDiscount: number;
-  stanleyDiscount: number;
-  boschDiscount: number;
-  kristeelDiscount: number;
+  discounts: Discounts;
   firm: { name: string; addressLines: string[]; phone: string; email: string };
   firmId: FirmId;
 }): string {
@@ -1523,22 +1426,7 @@ function buildOrderPdfBase64({
   const savedRgb: [number, number, number] =
     firmId === "techno" ? [46, 39, 135] : [232, 130, 12];
 
-  const tapariaSub = brandSubtotal(items, "Taparia");
-  const stanleySub = brandSubtotal(items, "Stanley");
-  const boschSub = brandSubtotal(items, "Bosch");
-  const kristeelSub = brandSubtotal(items, "Kristeel");
-  const tapariaDiscAmt = tapariaSub * (tapariaDiscount / 100);
-  const stanleyDiscAmt = stanleySub * (stanleyDiscount / 100);
-  const boschDiscAmt = boschSub * (boschDiscount / 100);
-  const kristeelDiscAmt = kristeelSub * (kristeelDiscount / 100);
-  const grandTotal = items.reduce(
-    (s, l) => s + lineDiscountedTotal(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount),
-    0,
-  );
-  const hasTaparia = items.some((l) => l.brand === "Taparia");
-  const hasStanley = items.some((l) => l.brand === "Stanley");
-  const hasBosch = items.some((l) => l.brand === "Bosch");
-  const hasKristeel = items.some((l) => l.brand === "Kristeel");
+  const grandTotal = items.reduce((s, l) => s + lineDiscountedTotal(l, discounts), 0);
 
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 40;
@@ -1591,7 +1479,7 @@ function buildOrderPdfBase64({
     startY: y,
     head: [["#", "Model", "Description", "HSN Code", "Brand", "Qty", "Unit Price", "Disc %", "Disc. Price", "GST %", "GST ₹", "Total incl. GST"]],
     body: items.map((l, i) => {
-      const pct = effectiveDiscountPct(l, tapariaDiscount, stanleyDiscount, boschDiscount, kristeelDiscount);
+      const pct = effectiveDiscountPct(l, discounts);
       const lineTotal = l.price * l.qty * (1 - pct / 100);
       const gstPct = gstRateFor(l.brand, l.model_no);
       const gstAmt = lineTotal * (gstPct / 100);

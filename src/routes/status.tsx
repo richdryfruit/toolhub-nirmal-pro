@@ -34,6 +34,10 @@ interface Snapshot {
   stanley_discount: number;
   bosch_discount: number;
   kristeel_discount: number;
+  multitec_discount?: number;
+  de_neers_discount?: number;
+  jhalani_discount?: number;
+  meco_discount?: number;
   subtotal_before_discount: number;
   subtotal_after_discount: number;
   total_gst: number;
@@ -285,10 +289,16 @@ function StatusPage() {
           source: it.source,
           customDiscount: it.source === "custom" ? it.discount_pct : undefined,
         })),
-        tapariaDiscount: snap.taparia_discount,
-        stanleyDiscount: snap.stanley_discount,
-        boschDiscount: snap.bosch_discount,
-        kristeelDiscount: snap.kristeel_discount,
+        discounts: {
+          Taparia: snap.taparia_discount,
+          Stanley: snap.stanley_discount,
+          Bosch: snap.bosch_discount,
+          Kristeel: snap.kristeel_discount,
+          Multitec: snap.multitec_discount ?? 0,
+          "De Neers": snap.de_neers_discount ?? 0,
+          Jhalani: snap.jhalani_discount ?? 0,
+          Meco: snap.meco_discount ?? 0,
+        },
       };
       window.localStorage.setItem("nirmal_last_quote", JSON.stringify(payload));
       requestRestoreLastQuote();
@@ -738,6 +748,10 @@ function SnapshotView({
                   stanley_discount: snap.stanley_discount,
                   bosch_discount: snap.bosch_discount,
                   kristeel_discount: snap.kristeel_discount,
+                  multitec_discount: snap.multitec_discount,
+                  de_neers_discount: snap.de_neers_discount,
+                  jhalani_discount: snap.jhalani_discount,
+                  meco_discount: snap.meco_discount,
                 },
                 "Proforma Invoice",
               )
