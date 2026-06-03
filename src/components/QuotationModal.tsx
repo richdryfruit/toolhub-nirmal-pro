@@ -187,10 +187,13 @@ interface SavedQuote {
   firm: FirmId;
   customer: Customer;
   items: LineItem[];
-  tapariaDiscount: number;
-  stanleyDiscount: number;
+  // legacy fields (back-compat with older localStorage payloads)
+  tapariaDiscount?: number;
+  stanleyDiscount?: number;
   boschDiscount?: number;
   kristeelDiscount?: number;
+  // current
+  discounts?: Partial<Discounts>;
 }
 
 function loadSavedQuote(): SavedQuote | null {
