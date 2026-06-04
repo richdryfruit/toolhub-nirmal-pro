@@ -554,6 +554,127 @@ export default function QuotationModal({ open, onClose }: Props) {
     setItems((prev) => prev.filter((x) => x.id !== id));
   };
 
+  /** Add a DB product with a specific qty (merges with existing line). */
+  const addItemWithQty = (p: UnifiedProduct, qty: number) => {
+    if (p.price == null) return;
+    const safeQty = Math.max(1, Math.floor(qty || 1));
+    const key = `${p.brand}::${p.model_no}`;
+    setItems((prev) => {
+      const found = prev.find((x) => `${x.brand}::${x.model_no}` === key);
+      if (found) {
+        return prev.map((x) =>
+          `${x.brand}::${x.model_no}` === key ? { ...x, qty: x.qty + safeQty } : x,
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: newId(),
+          brand: p.brand,
+          model_no: p.model_no,
+          description: p.description,
+          hsn_code: p.hsn_code ?? null,
+          price: Number(p.price),
+          qty: safeQty,
+        },
+      ];
+    });
+  };
+
+  const onPasteImageFile = async (file: File | null | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      sonnerToast.error("Please drop an image file.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPasteImageDataUrl(typeof reader.result === "string" ? reader.result : null);
+      setPasteImageName(file.name);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const runSmartParse = async () => {
+    if (!pasteText.trim() && !pasteImageDataUrl) {
+      sonnerToast.error("Paste some text or drop an image first.");
+      return;
+    }
+    setParsing(true);
+    setUnmatched([]);
+    setAmbiguous([]);
+    try {
+      const { data, error } = await supabase.functions.invoke("parse-rfq", {
+        body: {
+          text: pasteText.trim() || undefined,
+          image: pasteImageDataUrl || undefined,
+        },
+      });
+      if (error) throw new Error(error.message || "Parse failed");
+      const parsed: Array<{ brand: string | null; model_or_desc: string; qty: number }> =
+        Array.isArray(data?.items) ? data.items : [];
+      if (parsed.length === 0) {
+        sonnerToast.error("Couldn't extract any items.");
+        return;
+      }
+
+      const nextUnmatched: typeof unmatched = [];
+      const nextAmbiguous: typeof ambiguous = [];
+      let autoAdded = 0;
+
+      for (const it of parsed) {
+        const brandCanonical = it.brand ? canonicalBrand(it.brand) : null;
+        const query = it.model_or_desc.trim();
+        if (!query) continue;
+        // eslint-disable-next-line no-await-in-loop
+        let res = await searchAllProducts(query, 12);
+        if (brandCanonical) {
+          const filtered = res.filter((r) => r.brand === brandCanonical);
+          if (filtered.length > 0) res = filtered;
+        }
+        // Only consider items with a price
+        res = res.filter((r) => r.price != null);
+        if (res.length === 0) {
+          nextUnmatched.push({ requested: query, qty: it.qty, brand: it.brand ?? null });
+        } else if (res.length === 1) {
+          addItemWithQty(res[0], it.qty);
+          autoAdded += 1;
+        } else {
+          nextAmbiguous.push({
+            id: newId(),
+            requested: query,
+            qty: it.qty,
+            brand: it.brand ?? null,
+            matches: res.slice(0, 8),
+          });
+        }
+      }
+      setUnmatched(nextUnmatched);
+      setAmbiguous(nextAmbiguous);
+      sonnerToast.success(
+        `Parsed ${parsed.length} item${parsed.length === 1 ? "" : "s"} · added ${autoAdded}` +
+          (nextAmbiguous.length ? ` · ${nextAmbiguous.length} ambiguous` : "") +
+          (nextUnmatched.length ? ` · ${nextUnmatched.length} unmatched` : ""),
+      );
+      // Clear inputs on success
+      setPasteText("");
+      setPasteImageDataUrl(null);
+      setPasteImageName(null);
+    } catch (e) {
+      console.error(e);
+      sonnerToast.error(e instanceof Error ? e.message : "Smart Paste failed");
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const dismissSmartWarnings = () => {
+    setUnmatched([]);
+    setAmbiguous([]);
+  };
+
+
+
   const addCustomItem = () => {
     const brandRaw = customForm.brand.trim();
     const model = customForm.model_no.trim();
