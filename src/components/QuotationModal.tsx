@@ -377,6 +377,16 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [dragOver, setDragOver] = useState(false);
   const [unmatched, setUnmatched] = useState<Array<{ requested: string; qty: number; brand: string | null }>>([]);
   const [ambiguous, setAmbiguous] = useState<Array<{ id: string; requested: string; qty: number; brand: string | null; matches: UnifiedProduct[] }>>([]);
+  const [parseProgress, setParseProgress] = useState(0);
+  const [parseProcessed, setParseProcessed] = useState(0);
+  const [parseTotal, setParseTotal] = useState(0);
+  const [parsePhase, setParsePhase] = useState<"idle" | "ai" | "matching" | "done">("idle");
+  const [unmatchedPage, setUnmatchedPage] = useState(0);
+  const [ambiguousPage, setAmbiguousPage] = useState(0);
+  const parseCancelRef = useRef<{ cancelled: boolean }>({ cancelled: false });
+  const PAGE_SIZE = 20;
+
+
 
 
 
@@ -595,6 +605,32 @@ export default function QuotationModal({ open, onClose }: Props) {
     reader.readAsDataURL(file);
   };
 
+  const CHUNK_SIZE = 50;
+  const BATCH_TIMEOUT_MS = 65_000;
+
+  const resetSmartParseState = () => {
+    parseCancelRef.current.cancelled = true;
+    setUnmatched([]);
+    setAmbiguous([]);
+    setParseProgress(0);
+    setParseProcessed(0);
+    setParseTotal(0);
+    setParsePhase("idle");
+    setUnmatchedPage(0);
+    setAmbiguousPage(0);
+  };
+
+  // Clear all transient smart-paste memory when modal closes
+  useEffect(() => {
+    if (!open) {
+      resetSmartParseState();
+      setPasteText("");
+      setPasteImageDataUrl(null);
+      setPasteImageName(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   const runSmartParse = async () => {
     if (!pasteText.trim() && !pasteImageDataUrl) {
       sonnerToast.error("Paste some text or drop an image first.");
@@ -603,6 +639,15 @@ export default function QuotationModal({ open, onClose }: Props) {
     setParsing(true);
     setUnmatched([]);
     setAmbiguous([]);
+    setUnmatchedPage(0);
+    setAmbiguousPage(0);
+    setParseProcessed(0);
+    setParseTotal(0);
+    setParseProgress(2);
+    setParsePhase("ai");
+    parseCancelRef.current = { cancelled: false };
+    const cancelToken = parseCancelRef.current;
+
     try {
       const { data, error } = await supabase.functions.invoke("parse-rfq", {
         body: {
@@ -610,68 +655,136 @@ export default function QuotationModal({ open, onClose }: Props) {
           image: pasteImageDataUrl || undefined,
         },
       });
+      if (cancelToken.cancelled) return;
       if (error) throw new Error(error.message || "Parse failed");
       const parsed: Array<{ brand: string | null; model_or_desc: string; qty: number }> =
-        Array.isArray(data?.items) ? data.items : [];
+        (Array.isArray(data?.items) ? data.items : []).filter(
+          (it: { model_or_desc?: string }) => it && typeof it.model_or_desc === "string" && it.model_or_desc.trim().length > 0,
+        );
       if (parsed.length === 0) {
         sonnerToast.error("Couldn't extract any items.");
+        setParsePhase("idle");
+        setParseProgress(0);
         return;
+      }
+
+      setParseProgress(20);
+      setParsePhase("matching");
+      setParseTotal(parsed.length);
+
+      const chunks: typeof parsed[] = [];
+      for (let i = 0; i < parsed.length; i += CHUNK_SIZE) {
+        chunks.push(parsed.slice(i, i + CHUNK_SIZE));
       }
 
       const nextUnmatched: typeof unmatched = [];
       const nextAmbiguous: typeof ambiguous = [];
       let autoAdded = 0;
+      let processed = 0;
+      let timedOut = false;
+      let remaining: typeof parsed = [];
 
-      for (const it of parsed) {
-        const brandCanonical = it.brand ? canonicalBrand(it.brand) : null;
-        const query = it.model_or_desc.trim();
-        if (!query) continue;
-        // eslint-disable-next-line no-await-in-loop
-        let res = await searchAllProducts(query, 12);
-        if (brandCanonical) {
-          const filtered = res.filter((r) => r.brand === brandCanonical);
-          if (filtered.length > 0) res = filtered;
+      for (let ci = 0; ci < chunks.length; ci++) {
+        if (cancelToken.cancelled) break;
+        const chunk = chunks[ci];
+
+        const chunkPromise = Promise.all(
+          chunk.map(async (it) => {
+            const brandCanonical = it.brand ? canonicalBrand(it.brand) : null;
+            const query = it.model_or_desc.trim();
+            let res = await searchAllProducts(query, 12);
+            if (brandCanonical) {
+              const filtered = res.filter((r) => r.brand === brandCanonical);
+              if (filtered.length > 0) res = filtered;
+            }
+            res = res.filter((r) => r.price != null);
+            return { it, query, res };
+          }),
+        );
+
+        let results: Array<{ it: typeof chunk[number]; query: string; res: UnifiedProduct[] }>;
+        try {
+          results = await Promise.race([
+            chunkPromise,
+            new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error("batch_timeout")), BATCH_TIMEOUT_MS),
+            ),
+          ]);
+        } catch (err) {
+          if (err instanceof Error && err.message === "batch_timeout") {
+            timedOut = true;
+            remaining = chunks.slice(ci).flat();
+            break;
+          }
+          throw err;
         }
-        // Only consider items with a price
-        res = res.filter((r) => r.price != null);
-        if (res.length === 0) {
-          nextUnmatched.push({ requested: query, qty: it.qty, brand: it.brand ?? null });
-        } else if (res.length === 1) {
-          addItemWithQty(res[0], it.qty);
-          autoAdded += 1;
-        } else {
-          nextAmbiguous.push({
-            id: newId(),
-            requested: query,
+
+        if (cancelToken.cancelled) break;
+
+        for (const { it, query, res } of results) {
+          if (res.length === 0) {
+            nextUnmatched.push({ requested: query, qty: it.qty, brand: it.brand ?? null });
+          } else if (res.length === 1) {
+            addItemWithQty(res[0], it.qty);
+            autoAdded += 1;
+          } else {
+            nextAmbiguous.push({
+              id: newId(),
+              requested: query,
+              qty: it.qty,
+              brand: it.brand ?? null,
+              matches: res.slice(0, 8),
+            });
+          }
+        }
+
+        processed += chunk.length;
+        setParseProcessed(processed);
+        setParseProgress(20 + Math.round(((ci + 1) / chunks.length) * 80));
+      }
+
+      if (timedOut) {
+        for (const it of remaining) {
+          nextUnmatched.push({
+            requested: it.model_or_desc.trim(),
             qty: it.qty,
             brand: it.brand ?? null,
-            matches: res.slice(0, 8),
           });
         }
       }
+
       setUnmatched(nextUnmatched);
       setAmbiguous(nextAmbiguous);
-      sonnerToast.success(
-        `Parsed ${parsed.length} item${parsed.length === 1 ? "" : "s"} · added ${autoAdded}` +
-          (nextAmbiguous.length ? ` · ${nextAmbiguous.length} ambiguous` : "") +
-          (nextUnmatched.length ? ` · ${nextUnmatched.length} unmatched` : ""),
-      );
-      // Clear inputs on success
+      setParseProgress(100);
+      setParsePhase("done");
+
+      const summary =
+        `Parsed ${parsed.length} · added ${autoAdded}` +
+        (nextAmbiguous.length ? ` · ${nextAmbiguous.length} ambiguous` : "") +
+        (nextUnmatched.length ? ` · ${nextUnmatched.length} unmatched` : "");
+      if (timedOut) {
+        sonnerToast.warning(`Batch timeout — partial results. ${summary}`);
+      } else {
+        sonnerToast.success(summary);
+      }
       setPasteText("");
       setPasteImageDataUrl(null);
       setPasteImageName(null);
     } catch (e) {
       console.error(e);
       sonnerToast.error(e instanceof Error ? e.message : "Smart Paste failed");
+      setParsePhase("idle");
+      setParseProgress(0);
     } finally {
       setParsing(false);
     }
   };
 
   const dismissSmartWarnings = () => {
-    setUnmatched([]);
-    setAmbiguous([]);
+    resetSmartParseState();
   };
+
+
 
 
 
@@ -974,75 +1087,150 @@ export default function QuotationModal({ open, onClose }: Props) {
                           </button>
                         )}
                       </div>
+                      {(parsing || parsePhase === "done") && (
+                        <div className="space-y-1">
+                          <div className="h-2 w-full bg-background border hairline overflow-hidden">
+                            <div
+                              className="h-full bg-primary transition-all duration-200"
+                              style={{ width: `${Math.max(0, Math.min(100, parseProgress))}%` }}
+                            />
+                          </div>
+                          <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                            {parsePhase === "ai"
+                              ? "Phase 1 · Asking Gemini…"
+                              : parsePhase === "matching"
+                              ? `Processing items ${parseProcessed} of ${parseTotal}…`
+                              : parsePhase === "done"
+                              ? `Done · ${parseProcessed} of ${parseTotal} processed`
+                              : ""}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
               )}
 
-              {staff && (unmatched.length > 0 || ambiguous.length > 0) && (
-                <div className="mb-4 border-2 border-amber-500/60 bg-amber-100 text-amber-950 px-4 py-3 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="font-mono text-[11px] uppercase tracking-[0.22em] font-semibold">
-                      Smart Paste — Needs Attention
+              {staff && (unmatched.length > 0 || ambiguous.length > 0) && (() => {
+                const unmTotalPages = Math.max(1, Math.ceil(unmatched.length / PAGE_SIZE));
+                const ambTotalPages = Math.max(1, Math.ceil(ambiguous.length / PAGE_SIZE));
+                const unmPage = Math.min(unmatchedPage, unmTotalPages - 1);
+                const ambPage = Math.min(ambiguousPage, ambTotalPages - 1);
+                const unmSlice = unmatched.slice(unmPage * PAGE_SIZE, unmPage * PAGE_SIZE + PAGE_SIZE);
+                const ambSlice = ambiguous.slice(ambPage * PAGE_SIZE, ambPage * PAGE_SIZE + PAGE_SIZE);
+                return (
+                  <div className="mb-4 border-2 border-amber-500/60 bg-amber-100 text-amber-950 px-4 py-3 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="font-mono text-[11px] uppercase tracking-[0.22em] font-semibold">
+                        Smart Paste — Needs Attention ({unmatched.length + ambiguous.length})
+                      </div>
+                      <button
+                        type="button"
+                        onClick={dismissSmartWarnings}
+                        className="text-[11px] font-mono uppercase tracking-[0.2em] hover:underline"
+                      >
+                        Dismiss
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={dismissSmartWarnings}
-                      className="text-[11px] font-mono uppercase tracking-[0.2em] hover:underline"
-                    >
-                      Dismiss
-                    </button>
+                    {unmatched.length > 0 && (
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <div className="text-[11px] font-semibold uppercase tracking-wider">
+                            Not found in database ({unmatched.length})
+                          </div>
+                          {unmTotalPages > 1 && (
+                            <div className="flex items-center gap-2 text-[11px] font-mono">
+                              <button
+                                type="button"
+                                disabled={unmPage === 0}
+                                onClick={() => setUnmatchedPage((p) => Math.max(0, p - 1))}
+                                className="px-2 py-0.5 bg-amber-950/10 hover:bg-amber-950/20 disabled:opacity-40"
+                              >
+                                Prev
+                              </button>
+                              <span>{unmPage + 1} / {unmTotalPages}</span>
+                              <button
+                                type="button"
+                                disabled={unmPage >= unmTotalPages - 1}
+                                onClick={() => setUnmatchedPage((p) => p + 1)}
+                                className="px-2 py-0.5 bg-amber-950/10 hover:bg-amber-950/20 disabled:opacity-40"
+                              >
+                                Next
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <ul className="list-disc list-inside text-sm space-y-0.5">
+                          {unmSlice.map((u, i) => (
+                            <li key={`${unmPage}-${i}`}>
+                              {u.qty}x {u.brand ? `${u.brand} ` : ""}{u.requested} — Not found
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {ambiguous.length > 0 && (
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <div className="text-[11px] font-semibold uppercase tracking-wider">
+                            Ambiguous matches — pick one ({ambiguous.length})
+                          </div>
+                          {ambTotalPages > 1 && (
+                            <div className="flex items-center gap-2 text-[11px] font-mono">
+                              <button
+                                type="button"
+                                disabled={ambPage === 0}
+                                onClick={() => setAmbiguousPage((p) => Math.max(0, p - 1))}
+                                className="px-2 py-0.5 bg-amber-950/10 hover:bg-amber-950/20 disabled:opacity-40"
+                              >
+                                Prev
+                              </button>
+                              <span>{ambPage + 1} / {ambTotalPages}</span>
+                              <button
+                                type="button"
+                                disabled={ambPage >= ambTotalPages - 1}
+                                onClick={() => setAmbiguousPage((p) => p + 1)}
+                                className="px-2 py-0.5 bg-amber-950/10 hover:bg-amber-950/20 disabled:opacity-40"
+                              >
+                                Next
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <ul className="space-y-2 text-sm">
+                          {ambSlice.map((a) => (
+                            <li key={a.id}>
+                              <div>
+                                Requested: <strong>{a.qty}x {a.brand ? `${a.brand} ` : ""}{a.requested}</strong>. Did you mean:
+                              </div>
+                              <div className="mt-1 flex flex-wrap gap-1.5">
+                                {a.matches.map((m) => (
+                                  <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() => {
+                                      addItemWithQty(m, a.qty);
+                                      setAmbiguous((prev) => prev.filter((x) => x.id !== a.id));
+                                      sonnerToast.success(`Added ${a.qty}x ${m.brand} ${m.model_no}`);
+                                    }}
+                                    className="inline-flex items-center gap-1 bg-amber-950 text-amber-50 hover:bg-amber-900 px-2 py-0.5 text-[11px] font-mono rounded"
+                                    title={`${m.description} · ${formatINR(m.price)}`}
+                                  >
+                                    <span className="opacity-70">{m.brand}</span>
+                                    <span>{m.model_no}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
-                  {unmatched.length > 0 && (
-                    <div>
-                      <div className="text-[11px] font-semibold uppercase tracking-wider mb-1">
-                        Not found in database
-                      </div>
-                      <ul className="list-disc list-inside text-sm space-y-0.5">
-                        {unmatched.map((u, i) => (
-                          <li key={i}>
-                            {u.qty}x {u.brand ? `${u.brand} ` : ""}{u.requested} — Not found
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {ambiguous.length > 0 && (
-                    <div>
-                      <div className="text-[11px] font-semibold uppercase tracking-wider mb-1">
-                        Ambiguous matches — pick one
-                      </div>
-                      <ul className="space-y-2 text-sm">
-                        {ambiguous.map((a) => (
-                          <li key={a.id}>
-                            <div>
-                              Requested: <strong>{a.qty}x {a.brand ? `${a.brand} ` : ""}{a.requested}</strong>. Did you mean:
-                            </div>
-                            <div className="mt-1 flex flex-wrap gap-1.5">
-                              {a.matches.map((m) => (
-                                <button
-                                  key={m.id}
-                                  type="button"
-                                  onClick={() => {
-                                    addItemWithQty(m, a.qty);
-                                    setAmbiguous((prev) => prev.filter((x) => x.id !== a.id));
-                                    sonnerToast.success(`Added ${a.qty}x ${m.brand} ${m.model_no}`);
-                                  }}
-                                  className="inline-flex items-center gap-1 bg-amber-950 text-amber-50 hover:bg-amber-900 px-2 py-0.5 text-[11px] font-mono rounded"
-                                  title={`${m.description} · ${formatINR(m.price)}`}
-                                >
-                                  <span className="opacity-70">{m.brand}</span>
-                                  <span>{m.model_no}</span>
-                                </button>
-                              ))}
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
+                );
+              })()}
+
+
 
               <div className="relative mb-4">
 
