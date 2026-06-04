@@ -377,6 +377,16 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [dragOver, setDragOver] = useState(false);
   const [unmatched, setUnmatched] = useState<Array<{ requested: string; qty: number; brand: string | null }>>([]);
   const [ambiguous, setAmbiguous] = useState<Array<{ id: string; requested: string; qty: number; brand: string | null; matches: UnifiedProduct[] }>>([]);
+  const [parseProgress, setParseProgress] = useState(0);
+  const [parseProcessed, setParseProcessed] = useState(0);
+  const [parseTotal, setParseTotal] = useState(0);
+  const [parsePhase, setParsePhase] = useState<"idle" | "ai" | "matching" | "done">("idle");
+  const [unmatchedPage, setUnmatchedPage] = useState(0);
+  const [ambiguousPage, setAmbiguousPage] = useState(0);
+  const parseCancelRef = useRef<{ cancelled: boolean }>({ cancelled: false });
+  const PAGE_SIZE = 20;
+
+
 
 
 
