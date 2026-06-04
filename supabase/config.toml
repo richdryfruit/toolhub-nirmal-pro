@@ -15,5 +15,10 @@ verify_jwt = false
 [functions.push-to-tally]
 verify_jwt = false
 
+[functions.parse-rfq]
+verify_jwt = false
+
+
+
 
 
