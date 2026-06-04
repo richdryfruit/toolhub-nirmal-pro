@@ -605,6 +605,32 @@ export default function QuotationModal({ open, onClose }: Props) {
     reader.readAsDataURL(file);
   };
 
+  const CHUNK_SIZE = 50;
+  const BATCH_TIMEOUT_MS = 65_000;
+
+  const resetSmartParseState = () => {
+    parseCancelRef.current.cancelled = true;
+    setUnmatched([]);
+    setAmbiguous([]);
+    setParseProgress(0);
+    setParseProcessed(0);
+    setParseTotal(0);
+    setParsePhase("idle");
+    setUnmatchedPage(0);
+    setAmbiguousPage(0);
+  };
+
+  // Clear all transient smart-paste memory when modal closes
+  useEffect(() => {
+    if (!open) {
+      resetSmartParseState();
+      setPasteText("");
+      setPasteImageDataUrl(null);
+      setPasteImageName(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   const runSmartParse = async () => {
     if (!pasteText.trim() && !pasteImageDataUrl) {
       sonnerToast.error("Paste some text or drop an image first.");
@@ -613,6 +639,15 @@ export default function QuotationModal({ open, onClose }: Props) {
     setParsing(true);
     setUnmatched([]);
     setAmbiguous([]);
+    setUnmatchedPage(0);
+    setAmbiguousPage(0);
+    setParseProcessed(0);
+    setParseTotal(0);
+    setParseProgress(2);
+    setParsePhase("ai");
+    parseCancelRef.current = { cancelled: false };
+    const cancelToken = parseCancelRef.current;
+
     try {
       const { data, error } = await supabase.functions.invoke("parse-rfq", {
         body: {
@@ -620,68 +655,136 @@ export default function QuotationModal({ open, onClose }: Props) {
           image: pasteImageDataUrl || undefined,
         },
       });
+      if (cancelToken.cancelled) return;
       if (error) throw new Error(error.message || "Parse failed");
       const parsed: Array<{ brand: string | null; model_or_desc: string; qty: number }> =
-        Array.isArray(data?.items) ? data.items : [];
+        (Array.isArray(data?.items) ? data.items : []).filter(
+          (it: { model_or_desc?: string }) => it && typeof it.model_or_desc === "string" && it.model_or_desc.trim().length > 0,
+        );
       if (parsed.length === 0) {
         sonnerToast.error("Couldn't extract any items.");
+        setParsePhase("idle");
+        setParseProgress(0);
         return;
+      }
+
+      setParseProgress(20);
+      setParsePhase("matching");
+      setParseTotal(parsed.length);
+
+      const chunks: typeof parsed[] = [];
+      for (let i = 0; i < parsed.length; i += CHUNK_SIZE) {
+        chunks.push(parsed.slice(i, i + CHUNK_SIZE));
       }
 
       const nextUnmatched: typeof unmatched = [];
       const nextAmbiguous: typeof ambiguous = [];
       let autoAdded = 0;
+      let processed = 0;
+      let timedOut = false;
+      let remaining: typeof parsed = [];
 
-      for (const it of parsed) {
-        const brandCanonical = it.brand ? canonicalBrand(it.brand) : null;
-        const query = it.model_or_desc.trim();
-        if (!query) continue;
-        // eslint-disable-next-line no-await-in-loop
-        let res = await searchAllProducts(query, 12);
-        if (brandCanonical) {
-          const filtered = res.filter((r) => r.brand === brandCanonical);
-          if (filtered.length > 0) res = filtered;
+      for (let ci = 0; ci < chunks.length; ci++) {
+        if (cancelToken.cancelled) break;
+        const chunk = chunks[ci];
+
+        const chunkPromise = Promise.all(
+          chunk.map(async (it) => {
+            const brandCanonical = it.brand ? canonicalBrand(it.brand) : null;
+            const query = it.model_or_desc.trim();
+            let res = await searchAllProducts(query, 12);
+            if (brandCanonical) {
+              const filtered = res.filter((r) => r.brand === brandCanonical);
+              if (filtered.length > 0) res = filtered;
+            }
+            res = res.filter((r) => r.price != null);
+            return { it, query, res };
+          }),
+        );
+
+        let results: Array<{ it: typeof chunk[number]; query: string; res: UnifiedProduct[] }>;
+        try {
+          results = await Promise.race([
+            chunkPromise,
+            new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error("batch_timeout")), BATCH_TIMEOUT_MS),
+            ),
+          ]);
+        } catch (err) {
+          if (err instanceof Error && err.message === "batch_timeout") {
+            timedOut = true;
+            remaining = chunks.slice(ci).flat();
+            break;
+          }
+          throw err;
         }
-        // Only consider items with a price
-        res = res.filter((r) => r.price != null);
-        if (res.length === 0) {
-          nextUnmatched.push({ requested: query, qty: it.qty, brand: it.brand ?? null });
-        } else if (res.length === 1) {
-          addItemWithQty(res[0], it.qty);
-          autoAdded += 1;
-        } else {
-          nextAmbiguous.push({
-            id: newId(),
-            requested: query,
+
+        if (cancelToken.cancelled) break;
+
+        for (const { it, query, res } of results) {
+          if (res.length === 0) {
+            nextUnmatched.push({ requested: query, qty: it.qty, brand: it.brand ?? null });
+          } else if (res.length === 1) {
+            addItemWithQty(res[0], it.qty);
+            autoAdded += 1;
+          } else {
+            nextAmbiguous.push({
+              id: newId(),
+              requested: query,
+              qty: it.qty,
+              brand: it.brand ?? null,
+              matches: res.slice(0, 8),
+            });
+          }
+        }
+
+        processed += chunk.length;
+        setParseProcessed(processed);
+        setParseProgress(20 + Math.round(((ci + 1) / chunks.length) * 80));
+      }
+
+      if (timedOut) {
+        for (const it of remaining) {
+          nextUnmatched.push({
+            requested: it.model_or_desc.trim(),
             qty: it.qty,
             brand: it.brand ?? null,
-            matches: res.slice(0, 8),
           });
         }
       }
+
       setUnmatched(nextUnmatched);
       setAmbiguous(nextAmbiguous);
-      sonnerToast.success(
-        `Parsed ${parsed.length} item${parsed.length === 1 ? "" : "s"} · added ${autoAdded}` +
-          (nextAmbiguous.length ? ` · ${nextAmbiguous.length} ambiguous` : "") +
-          (nextUnmatched.length ? ` · ${nextUnmatched.length} unmatched` : ""),
-      );
-      // Clear inputs on success
+      setParseProgress(100);
+      setParsePhase("done");
+
+      const summary =
+        `Parsed ${parsed.length} · added ${autoAdded}` +
+        (nextAmbiguous.length ? ` · ${nextAmbiguous.length} ambiguous` : "") +
+        (nextUnmatched.length ? ` · ${nextUnmatched.length} unmatched` : "");
+      if (timedOut) {
+        sonnerToast.warning(`Batch timeout — partial results. ${summary}`);
+      } else {
+        sonnerToast.success(summary);
+      }
       setPasteText("");
       setPasteImageDataUrl(null);
       setPasteImageName(null);
     } catch (e) {
       console.error(e);
       sonnerToast.error(e instanceof Error ? e.message : "Smart Paste failed");
+      setParsePhase("idle");
+      setParseProgress(0);
     } finally {
       setParsing(false);
     }
   };
 
   const dismissSmartWarnings = () => {
-    setUnmatched([]);
-    setAmbiguous([]);
+    resetSmartParseState();
   };
+
+
 
 
 
