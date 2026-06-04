@@ -898,7 +898,154 @@ export default function QuotationModal({ open, onClose }: Props) {
 
           {step === 2 && (
             <div>
+              {staff && (
+                <div className="mb-4 border hairline-strong bg-surface">
+                  <button
+                    type="button"
+                    onClick={() => setSmartOpen((v) => !v)}
+                    className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-background/40 transition-colors"
+                  >
+                    <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-primary">
+                      <Sparkles size={14} /> Smart Paste (Text / Image)
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      className={`text-muted-foreground transition-transform ${smartOpen ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {smartOpen && (
+                    <div className="px-4 pb-4 pt-1 space-y-3 border-t hairline">
+                      <textarea
+                        value={pasteText}
+                        onChange={(e) => setPasteText(e.target.value)}
+                        rows={5}
+                        placeholder="Paste WhatsApp/Email text here..."
+                        className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary resize-y"
+                      />
+                      <label
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragOver(true);
+                        }}
+                        onDragLeave={() => setDragOver(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setDragOver(false);
+                          const file = e.dataTransfer.files?.[0];
+                          onPasteImageFile(file);
+                        }}
+                        className={`flex flex-col items-center justify-center gap-1.5 border-2 border-dashed px-4 py-6 text-xs cursor-pointer transition-colors ${
+                          dragOver ? "border-primary bg-primary/5" : "hairline-strong hover:border-primary/60"
+                        }`}
+                      >
+                        <Upload size={18} className="text-muted-foreground" />
+                        <span className="text-muted-foreground">
+                          {pasteImageName
+                            ? `Image: ${pasteImageName} (click to replace)`
+                            : "Drop an image here, or click to upload"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => onPasteImageFile(e.target.files?.[0])}
+                        />
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={runSmartParse}
+                          disabled={parsing || (!pasteText.trim() && !pasteImageDataUrl)}
+                          className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                        >
+                          {parsing ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                          {parsing ? "Parsing…" : "Parse & Match"}
+                        </button>
+                        {pasteImageDataUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPasteImageDataUrl(null);
+                              setPasteImageName(null);
+                            }}
+                            className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
+                          >
+                            Clear image
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {staff && (unmatched.length > 0 || ambiguous.length > 0) && (
+                <div className="mb-4 border-2 border-amber-500/60 bg-amber-100 text-amber-950 px-4 py-3 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.22em] font-semibold">
+                      Smart Paste — Needs Attention
+                    </div>
+                    <button
+                      type="button"
+                      onClick={dismissSmartWarnings}
+                      className="text-[11px] font-mono uppercase tracking-[0.2em] hover:underline"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                  {unmatched.length > 0 && (
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wider mb-1">
+                        Not found in database
+                      </div>
+                      <ul className="list-disc list-inside text-sm space-y-0.5">
+                        {unmatched.map((u, i) => (
+                          <li key={i}>
+                            {u.qty}x {u.brand ? `${u.brand} ` : ""}{u.requested} — Not found
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {ambiguous.length > 0 && (
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wider mb-1">
+                        Ambiguous matches — pick one
+                      </div>
+                      <ul className="space-y-2 text-sm">
+                        {ambiguous.map((a) => (
+                          <li key={a.id}>
+                            <div>
+                              Requested: <strong>{a.qty}x {a.brand ? `${a.brand} ` : ""}{a.requested}</strong>. Did you mean:
+                            </div>
+                            <div className="mt-1 flex flex-wrap gap-1.5">
+                              {a.matches.map((m) => (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onClick={() => {
+                                    addItemWithQty(m, a.qty);
+                                    setAmbiguous((prev) => prev.filter((x) => x.id !== a.id));
+                                    sonnerToast.success(`Added ${a.qty}x ${m.brand} ${m.model_no}`);
+                                  }}
+                                  className="inline-flex items-center gap-1 bg-amber-950 text-amber-50 hover:bg-amber-900 px-2 py-0.5 text-[11px] font-mono rounded"
+                                  title={`${m.description} · ${formatINR(m.price)}`}
+                                >
+                                  <span className="opacity-70">{m.brand}</span>
+                                  <span>{m.model_no}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="relative mb-4">
+
                 <Search
                   size={16}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
