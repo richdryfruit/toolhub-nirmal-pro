@@ -368,6 +368,18 @@ export default function QuotationModal({ open, onClose }: Props) {
   const [historyRows, setHistoryRows] = useState<QuoteHistoryRow[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
 
+  // Smart Paste (AI) state
+  const [smartOpen, setSmartOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [pasteImageDataUrl, setPasteImageDataUrl] = useState<string | null>(null);
+  const [pasteImageName, setPasteImageName] = useState<string | null>(null);
+  const [parsing, setParsing] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [unmatched, setUnmatched] = useState<Array<{ requested: string; qty: number; brand: string | null }>>([]);
+  const [ambiguous, setAmbiguous] = useState<Array<{ id: string; requested: string; qty: number; brand: string | null; matches: UnifiedProduct[] }>>([]);
+
+
+
   const loadHistory = async () => {
     setHistoryLoading(true);
     try {
