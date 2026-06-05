@@ -1361,7 +1361,7 @@ export default function QuotationModal({ open, onClose }: Props) {
               ) : (
                 <div className="border hairline-strong">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm min-w-[900px]">
+                    <table className="w-full text-sm min-w-[1200px]">
                       <thead>
                         <tr className="bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                           <th className="text-left px-3 py-2.5">Brand</th>
