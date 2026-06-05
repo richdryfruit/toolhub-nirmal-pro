@@ -903,7 +903,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       aria-label="Get a quotation"
       className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-6"
     >
-      <div className="relative w-full max-w-3xl bg-background border hairline-strong shadow-card max-h-[100vh] sm:max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-7xl bg-background border hairline-strong shadow-card max-h-[100vh] sm:max-h-[92vh] flex flex-col">
         <header className="flex items-center justify-between border-b hairline px-5 sm:px-6 py-4 shrink-0">
           <div>
             <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
@@ -1031,8 +1031,20 @@ export default function QuotationModal({ open, onClose }: Props) {
                       <textarea
                         value={pasteText}
                         onChange={(e) => setPasteText(e.target.value)}
+                        onPaste={(e) => {
+                          const cbi = e.clipboardData?.items;
+                          if (!cbi) return;
+                          for (let i = 0; i < cbi.length; i++) {
+                            if (cbi[i].type.startsWith("image/")) {
+                              e.preventDefault();
+                              const blob = cbi[i].getAsFile();
+                              if (blob) onPasteImageFile(blob);
+                              break;
+                            }
+                          }
+                        }}
                         rows={5}
-                        placeholder="Paste WhatsApp/Email text here..."
+                        placeholder="Paste WhatsApp/Email text here... (Ctrl+V / Cmd+V also works for images)"
                         className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary resize-y"
                       />
                       <label
@@ -1064,7 +1076,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                           onChange={(e) => onPasteImageFile(e.target.files?.[0])}
                         />
                       </label>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-3 flex-wrap">
                         <button
                           type="button"
                           onClick={runSmartParse}
@@ -1075,16 +1087,27 @@ export default function QuotationModal({ open, onClose }: Props) {
                           {parsing ? "Parsing…" : "Parse & Match"}
                         </button>
                         {pasteImageDataUrl && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPasteImageDataUrl(null);
-                              setPasteImageName(null);
-                            }}
-                            className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
-                          >
-                            Clear image
-                          </button>
+                          <div className="flex items-center gap-2 border hairline-strong bg-background px-2 py-1.5">
+                            <img
+                              src={pasteImageDataUrl}
+                              alt="Pasted preview"
+                              className="h-8 w-8 object-cover rounded border hairline"
+                            />
+                            <span className="text-[11px] text-muted-foreground truncate max-w-[160px]">
+                              {pasteImageName || "Pasted image"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPasteImageDataUrl(null);
+                                setPasteImageName(null);
+                              }}
+                              aria-label="Remove image"
+                              className="text-muted-foreground hover:text-destructive transition-colors"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
                         )}
                       </div>
                       {(parsing || parsePhase === "done") && (
@@ -1160,13 +1183,28 @@ export default function QuotationModal({ open, onClose }: Props) {
                             </div>
                           )}
                         </div>
-                        <ul className="list-disc list-inside text-sm space-y-0.5">
-                          {unmSlice.map((u, i) => (
-                            <li key={`${unmPage}-${i}`}>
-                              {u.qty}x {u.brand ? `${u.brand} ` : ""}{u.requested} — Not found
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm min-w-[600px]">
+                            <thead>
+                              <tr className="font-mono text-[10px] uppercase tracking-wider text-amber-950/70 border-b border-amber-950/10">
+                                <th className="text-left py-1 pr-4">Qty</th>
+                                <th className="text-left py-1 pr-4">Brand</th>
+                                <th className="text-left py-1 pr-4">Requested</th>
+                                <th className="text-left py-1">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {unmSlice.map((u, i) => (
+                                <tr key={`${unmPage}-${i}`} className="border-b border-amber-950/5">
+                                  <td className="py-1.5 pr-4 tabular-nums">{u.qty}x</td>
+                                  <td className="py-1.5 pr-4">{u.brand || <span className="text-amber-950/40">—</span>}</td>
+                                  <td className="py-1.5 pr-4 font-mono">{u.requested}</td>
+                                  <td className="py-1.5 text-amber-800/80">Not found</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                     )}
                     {ambiguous.length > 0 && (
@@ -1361,7 +1399,7 @@ export default function QuotationModal({ open, onClose }: Props) {
               ) : (
                 <div className="border hairline-strong">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm min-w-[900px]">
+                    <table className="w-full text-sm min-w-[1200px]">
                       <thead>
                         <tr className="bg-surface font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                           <th className="text-left px-3 py-2.5">Brand</th>
@@ -1396,7 +1434,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                                 )}
                               </td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
-                              <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
+                              <td className="px-3 py-2.5 max-w-[480px] truncate">{l.description}</td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.hsn_code || "-"}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(l.price)}</td>
                               <td className="px-3 py-2.5 text-right">
