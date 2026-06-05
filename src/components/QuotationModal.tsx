@@ -1031,8 +1031,20 @@ export default function QuotationModal({ open, onClose }: Props) {
                       <textarea
                         value={pasteText}
                         onChange={(e) => setPasteText(e.target.value)}
+                        onPaste={(e) => {
+                          const cbi = e.clipboardData?.items;
+                          if (!cbi) return;
+                          for (let i = 0; i < cbi.length; i++) {
+                            if (cbi[i].type.startsWith("image/")) {
+                              e.preventDefault();
+                              const blob = cbi[i].getAsFile();
+                              if (blob) onPasteImageFile(blob);
+                              break;
+                            }
+                          }
+                        }}
                         rows={5}
-                        placeholder="Paste WhatsApp/Email text here..."
+                        placeholder="Paste WhatsApp/Email text here... (Ctrl+V / Cmd+V also works for images)"
                         className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary resize-y"
                       />
                       <label
