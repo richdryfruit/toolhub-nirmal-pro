@@ -1396,7 +1396,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                                 )}
                               </td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.model_no}</td>
-                              <td className="px-3 py-2.5 max-w-[260px] truncate">{l.description}</td>
+                              <td className="px-3 py-2.5 max-w-[480px] truncate">{l.description}</td>
                               <td className="px-3 py-2.5 font-mono text-xs whitespace-nowrap">{l.hsn_code || "-"}</td>
                               <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{formatINR(l.price)}</td>
                               <td className="px-3 py-2.5 text-right">
