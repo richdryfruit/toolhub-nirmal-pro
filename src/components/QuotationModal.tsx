@@ -1183,13 +1183,28 @@ export default function QuotationModal({ open, onClose }: Props) {
                             </div>
                           )}
                         </div>
-                        <ul className="list-disc list-inside text-sm space-y-0.5">
-                          {unmSlice.map((u, i) => (
-                            <li key={`${unmPage}-${i}`}>
-                              {u.qty}x {u.brand ? `${u.brand} ` : ""}{u.requested} — Not found
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-sm min-w-[600px]">
+                            <thead>
+                              <tr className="font-mono text-[10px] uppercase tracking-wider text-amber-950/70 border-b border-amber-950/10">
+                                <th className="text-left py-1 pr-4">Qty</th>
+                                <th className="text-left py-1 pr-4">Brand</th>
+                                <th className="text-left py-1 pr-4">Requested</th>
+                                <th className="text-left py-1">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {unmSlice.map((u, i) => (
+                                <tr key={`${unmPage}-${i}`} className="border-b border-amber-950/5">
+                                  <td className="py-1.5 pr-4 tabular-nums">{u.qty}x</td>
+                                  <td className="py-1.5 pr-4">{u.brand || <span className="text-amber-950/40">—</span>}</td>
+                                  <td className="py-1.5 pr-4 font-mono">{u.requested}</td>
+                                  <td className="py-1.5 text-amber-800/80">Not found</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                     )}
                     {ambiguous.length > 0 && (
