@@ -1076,7 +1076,7 @@ export default function QuotationModal({ open, onClose }: Props) {
                           onChange={(e) => onPasteImageFile(e.target.files?.[0])}
                         />
                       </label>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-3 flex-wrap">
                         <button
                           type="button"
                           onClick={runSmartParse}
@@ -1087,16 +1087,27 @@ export default function QuotationModal({ open, onClose }: Props) {
                           {parsing ? "Parsing…" : "Parse & Match"}
                         </button>
                         {pasteImageDataUrl && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPasteImageDataUrl(null);
-                              setPasteImageName(null);
-                            }}
-                            className="text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
-                          >
-                            Clear image
-                          </button>
+                          <div className="flex items-center gap-2 border hairline-strong bg-background px-2 py-1.5">
+                            <img
+                              src={pasteImageDataUrl}
+                              alt="Pasted preview"
+                              className="h-8 w-8 object-cover rounded border hairline"
+                            />
+                            <span className="text-[11px] text-muted-foreground truncate max-w-[160px]">
+                              {pasteImageName || "Pasted image"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPasteImageDataUrl(null);
+                                setPasteImageName(null);
+                              }}
+                              aria-label="Remove image"
+                              className="text-muted-foreground hover:text-destructive transition-colors"
+                            >
+                              <X size={14} />
+                            </button>
+                          </div>
                         )}
                       </div>
                       {(parsing || parsePhase === "done") && (
