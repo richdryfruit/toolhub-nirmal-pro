@@ -903,7 +903,7 @@ export default function QuotationModal({ open, onClose }: Props) {
       aria-label="Get a quotation"
       className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-6"
     >
-      <div className="relative w-full max-w-3xl bg-background border hairline-strong shadow-card max-h-[100vh] sm:max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-7xl bg-background border hairline-strong shadow-card max-h-[100vh] sm:max-h-[92vh] flex flex-col">
         <header className="flex items-center justify-between border-b hairline px-5 sm:px-6 py-4 shrink-0">
           <div>
             <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
