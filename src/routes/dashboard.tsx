@@ -125,6 +125,8 @@ function pctChange(curr: number, prev: number) {
 
 function DashboardPage() {
   const staff = useStaffMode();
+  const [theme] = useTheme();
+  const C = theme === "dark" ? CHART_DARK : CHART_LIGHT;
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [followupsDueCount, setFollowupsDueCount] = useState<number>(0);

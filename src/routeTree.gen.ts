@@ -13,7 +13,6 @@ import { Route as ToolsDistributorPuneRouteImport } from './routes/tools-distrib
 import { Route as TestimonialsRouteImport } from './routes/testimonials'
 import { Route as TapariaToolsPuneRouteImport } from './routes/taparia-tools-pune'
 import { Route as StatusRouteImport } from './routes/status'
-import { Route as TestimonialsRouteImport } from './routes/testimonials'
 import { Route as StanleyToolsPuneRouteImport } from './routes/stanley-tools-pune'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PowerToolsDistributorPuneRouteImport } from './routes/power-tools-distributor-pune'
@@ -44,11 +43,6 @@ const TapariaToolsPuneRoute = TapariaToolsPuneRouteImport.update({
 const StatusRoute = StatusRouteImport.update({
   id: '/status',
   path: '/status',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TestimonialsRoute = TestimonialsRouteImport.update({
-  id: '/testimonials',
-  path: '/testimonials',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StanleyToolsPuneRoute = StanleyToolsPuneRouteImport.update({
@@ -121,7 +115,6 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
-  '/testimonials': typeof TestimonialsRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
   '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
@@ -139,7 +132,6 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
-  '/testimonials': typeof TestimonialsRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
   '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
@@ -158,7 +150,6 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
-  '/testimonials': typeof TestimonialsRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
   '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
@@ -178,7 +169,6 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stanley-tools-pune'
     | '/status'
-    | '/testimonials'
     | '/taparia-tools-pune'
     | '/testimonials'
     | '/tools-distributor-pune'
@@ -196,7 +186,6 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stanley-tools-pune'
     | '/status'
-    | '/testimonials'
     | '/taparia-tools-pune'
     | '/testimonials'
     | '/tools-distributor-pune'
@@ -214,7 +203,6 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/stanley-tools-pune'
     | '/status'
-    | '/testimonials'
     | '/taparia-tools-pune'
     | '/testimonials'
     | '/tools-distributor-pune'
@@ -233,7 +221,6 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StanleyToolsPuneRoute: typeof StanleyToolsPuneRoute
   StatusRoute: typeof StatusRoute
-  TestimonialsRoute: typeof TestimonialsRoute
   TapariaToolsPuneRoute: typeof TapariaToolsPuneRoute
   TestimonialsRoute: typeof TestimonialsRoute
   ToolsDistributorPuneRoute: typeof ToolsDistributorPuneRoute
@@ -267,13 +254,6 @@ declare module '@tanstack/react-router' {
       path: '/status'
       fullPath: '/status'
       preLoaderRoute: typeof StatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/testimonials': {
-      id: '/testimonials'
-      path: '/testimonials'
-      fullPath: '/testimonials'
-      preLoaderRoute: typeof TestimonialsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stanley-tools-pune': {
@@ -369,7 +349,6 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   StanleyToolsPuneRoute: StanleyToolsPuneRoute,
   StatusRoute: StatusRoute,
-  TestimonialsRoute: TestimonialsRoute,
   TapariaToolsPuneRoute: TapariaToolsPuneRoute,
   TestimonialsRoute: TestimonialsRoute,
   ToolsDistributorPuneRoute: ToolsDistributorPuneRoute,
