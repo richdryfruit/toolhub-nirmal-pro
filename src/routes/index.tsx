@@ -140,6 +140,17 @@ function HomePage() {
         <CatalogueGrid />
       </section>
 
+      {/* TESTIMONIALS (hidden in Staff Mode) */}
+      {!staff && (
+        <section className="border-t hairline bg-background">
+          <div className="ne-container py-20">
+            <TestimonialsSection />
+          </div>
+        </section>
+      )}
+
+
+
       {/* BRANDS */}
       <section className="border-t hairline bg-surface/40">
         <div className="ne-container py-20">
