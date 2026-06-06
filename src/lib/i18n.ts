@@ -245,8 +245,24 @@ const mr: typeof en = {
   contact_submit: "पाठवा",
   contact_received: "चौकशी प्राप्त झाली",
   contact_receivedNote:
-    "संपर्क केल्याबद्दल धन्यवाद. आमचा ट्रेड डेस्क एका कामकाजाच्या दिवसात उत्तर देईल.",
+      "संपर्क केल्याबद्दल धन्यवाद. आमचा ट्रेड डेस्क एका कामकाजाच्या दिवसात उत्तर देईल.",
   tagline_motto: "अचूकता. विश्वासार्हता. वितरण.",
+  nav_testimonials: "अभिप्राय",
+  sec_testimonials_eyebrow: "०४ · ग्राहकांचे अभिप्राय",
+  sec_testimonials_title: "पुण्याच्या व्यापार समुदायाचा विश्वास",
+  sec_testimonials_desc:
+    "निर्मल एंटरप्रायझेससोबत काम करणाऱ्या विक्रेते, कंत्राटदार आणि खरेदी संघांचे गूगल पुनरावलोकने वाचा.",
+  testimonials_pageTitle: "ग्राहकांचे अभिप्राय — निर्मल एंटरप्रायझेस",
+  testimonials_googleRating: "गूगलवर ४.९ / ५",
+  testimonials_verified: "सत्यापित गूगल पुनरावलोकने",
+  smartPaste_title: "✨ स्मार्ट पेस्ट (मजकूर/प्रतिमा)",
+  smartPaste_parse: "पार्स आणि मॅच करा",
+  smartPaste_unmatched: "डेटाबेसमध्ये न सापडलेल्या वस्तू",
+  discount_label: "{brand} सवलत (%)",
+  brand_multitec: "मल्टिटेक",
+  brand_deneers: "डी नीर्स",
+  brand_jhalani: "झलानी",
+  brand_meco: "मेको",
 };
 
 const dict: Record<Lang, typeof en> = { en, mr };
