@@ -221,20 +221,12 @@ function HomePage() {
                 >
                   <FileText size={14} /> {t("getQuote")}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (hasSavedQuote()) {
-                      requestRestoreLastQuote();
-                      openQuoteModal();
-                    } else {
-                      sonnerToast("No previous quote found");
-                    }
-                  }}
+                <Link
+                  to="/contact"
                   className="inline-flex items-center gap-2 border hairline-strong px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:border-primary hover:text-primary transition-colors"
                 >
-                  <FileText size={14} /> Go to Last Quote
-                </button>
+                  {t("cta_sendEnquiry")} <ArrowRight size={14} />
+                </Link>
                 <Link
                   to="/contact"
                   className="inline-flex items-center gap-2 border hairline-strong px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:border-primary hover:text-primary transition-colors"
