@@ -519,20 +519,23 @@ function DashboardPage() {
                     <div className="min-w-[500px] h-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={brandTable} margin={{ top: 16, right: 16, left: 0, bottom: 8 }}>
-                          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" />
-                          <XAxis dataKey="brand" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                          <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
+                          <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
+                          <XAxis dataKey="brand" stroke={C.axis} tick={{ fill: C.axis }} fontSize={12} />
+                          <YAxis stroke={C.axis} tick={{ fill: C.axis }} fontSize={11} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
                           <Tooltip
                             contentStyle={{
-                              background: "hsl(var(--background))",
-                              border: "1px solid hsl(var(--border))",
+                              background: C.tooltipBg,
+                              border: `1px solid ${C.tooltipBorder}`,
+                              color: C.tooltipText,
                               fontSize: 12,
                             }}
+                            labelStyle={{ color: C.tooltipText }}
+                            itemStyle={{ color: C.tooltipText }}
                             formatter={(v: number) => formatINR(v)}
                           />
                           <Legend wrapperStyle={{ fontSize: 11 }} />
-                          <Bar dataKey="quoted" name="Quoted" fill="hsl(var(--muted-foreground))" radius={[2, 2, 0, 0]} />
-                          <Bar dataKey="converted" name="Converted" fill="hsl(var(--primary))" radius={[2, 2, 0, 0]} />
+                          <Bar dataKey="quoted" name="Quoted" fill={C.secondary} radius={[2, 2, 0, 0]} />
+                          <Bar dataKey="converted" name="Converted" fill={C.primary} radius={[2, 2, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -595,20 +598,23 @@ function DashboardPage() {
                     <div className="min-w-[500px] h-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <LineChart data={trendData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" />
-                          <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                          <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
+                          <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
+                          <XAxis dataKey="month" stroke={C.axis} tick={{ fill: C.axis }} fontSize={12} />
+                          <YAxis stroke={C.axis} tick={{ fill: C.axis }} fontSize={11} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} />
                           <Tooltip
                             contentStyle={{
-                              background: "hsl(var(--background))",
-                              border: "1px solid hsl(var(--border))",
+                              background: C.tooltipBg,
+                              border: `1px solid ${C.tooltipBorder}`,
+                              color: C.tooltipText,
                               fontSize: 12,
                             }}
+                            labelStyle={{ color: C.tooltipText }}
+                            itemStyle={{ color: C.tooltipText }}
                             formatter={(v: number) => formatINR(v)}
                           />
                           <Legend wrapperStyle={{ fontSize: 11 }} />
-                          <Line type="monotone" dataKey="quoted" name="Quoted" stroke="hsl(var(--muted-foreground))" strokeWidth={2} dot={{ r: 3 }} />
-                          <Line type="monotone" dataKey="converted" name="Converted" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3 }} />
+                          <Line type="monotone" dataKey="quoted" name="Quoted" stroke={C.secondary} strokeWidth={2} dot={{ r: 3, fill: C.secondary }} />
+                          <Line type="monotone" dataKey="converted" name="Converted" stroke={C.primary} strokeWidth={2} dot={{ r: 3, fill: C.primary }} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
@@ -732,15 +738,18 @@ function DashboardPage() {
                         paddingAngle={2}
                       >
                         {(Object.keys(pipeline) as Status[]).map((s) => (
-                          <Cell key={s} fill={STATUS_COLORS[s]} stroke="hsl(var(--background))" />
+                          <Cell key={s} fill={STATUS_COLORS[s]} stroke={C.tooltipBg} />
                         ))}
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          background: "hsl(var(--background))",
-                          border: "1px solid hsl(var(--border))",
+                          background: C.tooltipBg,
+                          border: `1px solid ${C.tooltipBorder}`,
+                          color: C.tooltipText,
                           fontSize: 12,
                         }}
+                        labelStyle={{ color: C.tooltipText }}
+                        itemStyle={{ color: C.tooltipText }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
