@@ -5,10 +5,10 @@ import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { OfferBanner } from "@/components/OfferBanner";
+import { TestimonialsSection } from "@/components/Testimonials";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
-import { hasSavedQuote, requestRestoreLastQuote } from "@/components/QuotationModal";
-import { toast as sonnerToast } from "sonner";
+import { useStaffMode } from "@/lib/staffMode";
 import { useT } from "@/lib/i18n";
 
 
