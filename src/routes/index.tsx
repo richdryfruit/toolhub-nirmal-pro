@@ -5,10 +5,10 @@ import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { OfferBanner } from "@/components/OfferBanner";
+import { TestimonialsSection } from "@/components/Testimonials";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
-import { hasSavedQuote, requestRestoreLastQuote } from "@/components/QuotationModal";
-import { toast as sonnerToast } from "sonner";
+import { useStaffMode } from "@/lib/staffMode";
 import { useT } from "@/lib/i18n";
 
 
@@ -40,6 +40,7 @@ function HomePage() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const t = useT();
+  const staff = useStaffMode();
 
   // Note: kicks off the catalogue route navigation. Live Taparia price results
   // are queried independently from the input value (see <TapariaPriceResults />).
@@ -139,6 +140,17 @@ function HomePage() {
         <CatalogueGrid />
       </section>
 
+      {/* TESTIMONIALS (hidden in Staff Mode) */}
+      {!staff && (
+        <section className="border-t hairline bg-background">
+          <div className="ne-container py-20">
+            <TestimonialsSection />
+          </div>
+        </section>
+      )}
+
+
+
       {/* BRANDS */}
       <section className="border-t hairline bg-surface/40">
         <div className="ne-container py-20">
@@ -219,20 +231,6 @@ function HomePage() {
                   className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 transition-colors"
                 >
                   <FileText size={14} /> {t("getQuote")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (hasSavedQuote()) {
-                      requestRestoreLastQuote();
-                      openQuoteModal();
-                    } else {
-                      sonnerToast("No previous quote found");
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 border hairline-strong px-6 py-3.5 text-xs font-semibold uppercase tracking-wider hover:border-primary hover:text-primary transition-colors"
-                >
-                  <FileText size={14} /> Go to Last Quote
                 </button>
                 <Link
                   to="/contact"

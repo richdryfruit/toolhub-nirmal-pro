@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ToolsDistributorPuneRouteImport } from './routes/tools-distributor-pune'
+import { Route as TestimonialsRouteImport } from './routes/testimonials'
 import { Route as TapariaToolsPuneRouteImport } from './routes/taparia-tools-pune'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as StanleyToolsPuneRouteImport } from './routes/stanley-tools-pune'
@@ -27,6 +28,11 @@ import { Route as IndexRouteImport } from './routes/index'
 const ToolsDistributorPuneRoute = ToolsDistributorPuneRouteImport.update({
   id: '/tools-distributor-pune',
   path: '/tools-distributor-pune',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TestimonialsRoute = TestimonialsRouteImport.update({
+  id: '/testimonials',
+  path: '/testimonials',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TapariaToolsPuneRoute = TapariaToolsPuneRouteImport.update({
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
+  '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
 }
 export interface FileRoutesByTo {
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
+  '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
 }
 export interface FileRoutesById {
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
+  '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
 }
 export interface FileRouteTypes {
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/stanley-tools-pune'
     | '/status'
     | '/taparia-tools-pune'
+    | '/testimonials'
     | '/tools-distributor-pune'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/stanley-tools-pune'
     | '/status'
     | '/taparia-tools-pune'
+    | '/testimonials'
     | '/tools-distributor-pune'
   id:
     | '__root__'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/stanley-tools-pune'
     | '/status'
     | '/taparia-tools-pune'
+    | '/testimonials'
     | '/tools-distributor-pune'
   fileRoutesById: FileRoutesById
 }
@@ -210,6 +222,7 @@ export interface RootRouteChildren {
   StanleyToolsPuneRoute: typeof StanleyToolsPuneRoute
   StatusRoute: typeof StatusRoute
   TapariaToolsPuneRoute: typeof TapariaToolsPuneRoute
+  TestimonialsRoute: typeof TestimonialsRoute
   ToolsDistributorPuneRoute: typeof ToolsDistributorPuneRoute
 }
 
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/tools-distributor-pune'
       fullPath: '/tools-distributor-pune'
       preLoaderRoute: typeof ToolsDistributorPuneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/testimonials': {
+      id: '/testimonials'
+      path: '/testimonials'
+      fullPath: '/testimonials'
+      preLoaderRoute: typeof TestimonialsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/taparia-tools-pune': {
@@ -330,6 +350,7 @@ const rootRouteChildren: RootRouteChildren = {
   StanleyToolsPuneRoute: StanleyToolsPuneRoute,
   StatusRoute: StatusRoute,
   TapariaToolsPuneRoute: TapariaToolsPuneRoute,
+  TestimonialsRoute: TestimonialsRoute,
   ToolsDistributorPuneRoute: ToolsDistributorPuneRoute,
 }
 export const routeTree = rootRouteImport
