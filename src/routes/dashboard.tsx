@@ -31,7 +31,28 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useStaffMode, getStaffMode } from "@/lib/staffMode";
+import { useTheme } from "@/lib/theme";
 import { formatINR } from "@/lib/taparia";
+
+// Theme-aware Recharts palette
+const CHART_DARK = {
+  grid: "#2d2d2d",
+  axis: "#9e9e9e",
+  tooltipBg: "#121212",
+  tooltipBorder: "#2d2d2d",
+  tooltipText: "#ffffff",
+  primary: "#E8820C",
+  secondary: "#9e9e9e",
+};
+const CHART_LIGHT = {
+  grid: "hsl(var(--border))",
+  axis: "hsl(var(--muted-foreground))",
+  tooltipBg: "hsl(var(--background))",
+  tooltipBorder: "hsl(var(--border))",
+  tooltipText: "hsl(var(--foreground))",
+  primary: "#E8820C",
+  secondary: "#9ca3af",
+};
 
 type Status = "Quoted" | "Follow-up Due" | "Converted" | "Lost";
 
