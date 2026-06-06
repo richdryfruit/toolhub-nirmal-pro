@@ -116,9 +116,29 @@ const en = {
   contact_submit: "Send Enquiry",
   contact_received: "Enquiry received",
   contact_receivedNote:
-    "Thanks for reaching out. Our trade desk will revert within one business day.",
+      "Thanks for reaching out. Our trade desk will revert within one business day.",
   // Tagline
   tagline_motto: "Precision. Reliability. Distribution.",
+  // Testimonials
+  nav_testimonials: "Reviews",
+  sec_testimonials_eyebrow: "04 · Customer Reviews",
+  sec_testimonials_title: "Trusted By Pune's Trade Community",
+  sec_testimonials_desc:
+    "Read what retailers, contractors and procurement teams say about working with Nirmal Enterprises.",
+  testimonials_pageTitle: "Customer Reviews — Nirmal Enterprises",
+  testimonials_googleRating: "4.9 / 5 on Google",
+  testimonials_verified: "Verified Google Reviews",
+  // Smart Paste
+  smartPaste_title: "✨ Smart Paste (Text / Image)",
+  smartPaste_parse: "Parse & Match",
+  smartPaste_unmatched: "Items not found in database",
+  // Discount label template
+  discount_label: "{brand} Discount (%)",
+  // Brand display names
+  brand_multitec: "Multitec",
+  brand_deneers: "De Neers",
+  brand_jhalani: "Jhalani",
+  brand_meco: "Meco",
 };
 
 const mr: typeof en = {
