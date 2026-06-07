@@ -94,14 +94,15 @@ export function NotificationBell() {
       recipient === TETE_EMAIL ? "techno" : "nirmal";
     // Mark processed first (optimistic)
     try {
-      await supabase
-        .from("rfq_inbox" as never)
+      await sb
+        .from("rfq_inbox")
         .update({ status: "processed" })
         .eq("id", row.id);
     } catch (e) {
       console.error("update rfq status failed", e);
       toast.error("Couldn't mark as processed");
     }
+
     setRows((rs) => rs.filter((r) => r.id !== row.id));
     openQuoteModal({
       firm,
