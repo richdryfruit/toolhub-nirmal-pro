@@ -11,10 +11,14 @@ import { ALL_BRANDS, brandBadgeClass } from "@/lib/brand";
 import { useT } from "@/lib/i18n";
 import { useStaffMode } from "@/lib/staffMode";
 
+import type { QuotePrefill } from "@/lib/quoteModal";
+
 interface Props {
   open: boolean;
   onClose: () => void;
+  prefill?: QuotePrefill | null;
 }
+
 
 interface LineItem {
   id: string;
