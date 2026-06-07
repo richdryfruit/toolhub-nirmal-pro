@@ -342,7 +342,7 @@ async function logQuoteHistory(
   }
 }
 
-export default function QuotationModal({ open, onClose }: Props) {
+export default function QuotationModal({ open, onClose, prefill }: Props) {
   const t = useT();
   const staff = useStaffMode();
   const [step, setStep] = useState<1 | 2>(1);
