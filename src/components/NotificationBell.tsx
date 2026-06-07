@@ -33,15 +33,32 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  const sb = supabase as unknown as {
+    from: (t: string) => {
+      select: (cols: string) => {
+        eq: (c: string, v: string) => {
+          order: (
+            c: string,
+            o: { ascending: boolean },
+          ) => { limit: (n: number) => Promise<{ data: RfqRow[] | null; error: unknown }> };
+        };
+      };
+      update: (vals: Record<string, unknown>) => {
+        eq: (c: string, v: string) => Promise<{ error: unknown }>;
+      };
+    };
+  };
+
   const load = async () => {
-    const { data, error } = await supabase
-      .from("rfq_inbox" as never)
+    const { data, error } = await sb
+      .from("rfq_inbox")
       .select("id, recipient_email, sender_email, subject, body, status, created_at")
       .eq("status", "pending")
       .order("created_at", { ascending: false })
       .limit(50);
-    if (!error && data) setRows(data as unknown as RfqRow[]);
+    if (!error && data) setRows(data);
   };
+
 
   useEffect(() => {
     load();
