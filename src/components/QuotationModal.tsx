@@ -635,7 +635,30 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // Handle prefill from notification bell / external callers
+  const prefillAppliedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open || !prefill) return;
+    const key = JSON.stringify(prefill);
+    if (prefillAppliedRef.current === key) return;
+    prefillAppliedRef.current = key;
+    if (prefill.firm) setFirm(prefill.firm);
+    if (prefill.smartPasteText) {
+      setSmartOpen(true);
+      setPasteText(prefill.smartPasteText);
+      if (prefill.autoParse) {
+        // Defer to let state settle
+        setTimeout(() => {
+          runSmartParse();
+        }, 150);
+      }
+    }
+    if (!open) prefillAppliedRef.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, prefill]);
+
   const runSmartParse = async () => {
+
     if (!pasteText.trim() && !pasteImageDataUrl) {
       sonnerToast.error("Paste some text or drop an image first.");
       return;
