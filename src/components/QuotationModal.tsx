@@ -643,11 +643,18 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
     if (prefillAppliedRef.current === key) return;
     prefillAppliedRef.current = key;
     if (prefill.firm) setFirm(prefill.firm);
-    if (prefill.smartPasteText) {
+
+    if (prefill.parsedItems && prefill.parsedItems.length > 0) {
+      // Pre-parsed items from webhook — skip the AI step entirely.
+      setSmartOpen(true);
+      const parsedSnapshot = prefill.parsedItems;
+      setTimeout(() => {
+        runSmartMatch(parsedSnapshot);
+      }, 100);
+    } else if (prefill.smartPasteText) {
       setSmartOpen(true);
       setPasteText(prefill.smartPasteText);
       if (prefill.autoParse) {
-        // Defer to let state settle
         setTimeout(() => {
           runSmartParse();
         }, 150);
@@ -657,10 +664,16 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prefill]);
 
-  const runSmartParse = async () => {
-
-    if (!pasteText.trim() && !pasteImageDataUrl) {
-      sonnerToast.error("Paste some text or drop an image first.");
+  /**
+   * Shared matching loop. Takes already-parsed items (from AI text/image
+   * extraction OR from the inbound-email webhook's pre-parsed JSON) and
+   * runs the chunked DB cross-reference, populating lines + warnings.
+   */
+  const runSmartMatch = async (
+    parsed: Array<{ brand: string | null; model_or_desc: string; qty: number }>,
+  ) => {
+    if (!parsed || parsed.length === 0) {
+      sonnerToast.error("No items to match.");
       return;
     }
     setParsing(true);
@@ -669,48 +682,25 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
     setUnmatchedPage(0);
     setAmbiguousPage(0);
     setParseProcessed(0);
-    setParseTotal(0);
-    setParseProgress(2);
-    setParsePhase("ai");
+    setParseTotal(parsed.length);
+    setParseProgress(20);
+    setParsePhase("matching");
     parseCancelRef.current = { cancelled: false };
     const cancelToken = parseCancelRef.current;
 
+    const chunks: typeof parsed[] = [];
+    for (let i = 0; i < parsed.length; i += CHUNK_SIZE) {
+      chunks.push(parsed.slice(i, i + CHUNK_SIZE));
+    }
+
+    const nextUnmatched: typeof unmatched = [];
+    const nextAmbiguous: typeof ambiguous = [];
+    let autoAdded = 0;
+    let processed = 0;
+    let timedOut = false;
+    let remaining: typeof parsed = [];
+
     try {
-      const { data, error } = await supabase.functions.invoke("parse-rfq", {
-        body: {
-          text: pasteText.trim() || undefined,
-          image: pasteImageDataUrl || undefined,
-        },
-      });
-      if (cancelToken.cancelled) return;
-      if (error) throw new Error(error.message || "Parse failed");
-      const parsed: Array<{ brand: string | null; model_or_desc: string; qty: number }> =
-        (Array.isArray(data?.items) ? data.items : []).filter(
-          (it: { model_or_desc?: string }) => it && typeof it.model_or_desc === "string" && it.model_or_desc.trim().length > 0,
-        );
-      if (parsed.length === 0) {
-        sonnerToast.error("Couldn't extract any items.");
-        setParsePhase("idle");
-        setParseProgress(0);
-        return;
-      }
-
-      setParseProgress(20);
-      setParsePhase("matching");
-      setParseTotal(parsed.length);
-
-      const chunks: typeof parsed[] = [];
-      for (let i = 0; i < parsed.length; i += CHUNK_SIZE) {
-        chunks.push(parsed.slice(i, i + CHUNK_SIZE));
-      }
-
-      const nextUnmatched: typeof unmatched = [];
-      const nextAmbiguous: typeof ambiguous = [];
-      let autoAdded = 0;
-      let processed = 0;
-      let timedOut = false;
-      let remaining: typeof parsed = [];
-
       for (let ci = 0; ci < chunks.length; ci++) {
         if (cancelToken.cancelled) break;
         const chunk = chunks[ci];
@@ -745,7 +735,6 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
           }
           throw err;
         }
-
         if (cancelToken.cancelled) break;
 
         for (const { it, query, res } of results) {
@@ -789,11 +778,55 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
         `Parsed ${parsed.length} · added ${autoAdded}` +
         (nextAmbiguous.length ? ` · ${nextAmbiguous.length} ambiguous` : "") +
         (nextUnmatched.length ? ` · ${nextUnmatched.length} unmatched` : "");
-      if (timedOut) {
-        sonnerToast.warning(`Batch timeout — partial results. ${summary}`);
-      } else {
-        sonnerToast.success(summary);
+      if (timedOut) sonnerToast.warning(`Batch timeout — partial results. ${summary}`);
+      else sonnerToast.success(summary);
+    } catch (e) {
+      console.error(e);
+      sonnerToast.error(e instanceof Error ? e.message : "Matching failed");
+      setParsePhase("idle");
+      setParseProgress(0);
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const runSmartParse = async () => {
+    if (!pasteText.trim() && !pasteImageDataUrl) {
+      sonnerToast.error("Paste some text or drop an image first.");
+      return;
+    }
+    setParsing(true);
+    setUnmatched([]);
+    setAmbiguous([]);
+    setParseProcessed(0);
+    setParseTotal(0);
+    setParseProgress(2);
+    setParsePhase("ai");
+    parseCancelRef.current = { cancelled: false };
+    const cancelToken = parseCancelRef.current;
+
+    try {
+      const { data, error } = await supabase.functions.invoke("parse-rfq", {
+        body: {
+          text: pasteText.trim() || undefined,
+          image: pasteImageDataUrl || undefined,
+        },
+      });
+      if (cancelToken.cancelled) return;
+      if (error) throw new Error(error.message || "Parse failed");
+      const parsed: Array<{ brand: string | null; model_or_desc: string; qty: number }> =
+        (Array.isArray(data?.items) ? data.items : []).filter(
+          (it: { model_or_desc?: string }) => it && typeof it.model_or_desc === "string" && it.model_or_desc.trim().length > 0,
+        );
+      if (parsed.length === 0) {
+        sonnerToast.error("Couldn't extract any items.");
+        setParsePhase("idle");
+        setParseProgress(0);
+        setParsing(false);
+        return;
       }
+      setParsing(false);
+      await runSmartMatch(parsed);
       setPasteText("");
       setPasteImageDataUrl(null);
       setPasteImageName(null);
@@ -802,7 +835,6 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
       sonnerToast.error(e instanceof Error ? e.message : "Smart Paste failed");
       setParsePhase("idle");
       setParseProgress(0);
-    } finally {
       setParsing(false);
     }
   };

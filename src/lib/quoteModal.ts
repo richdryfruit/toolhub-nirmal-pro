@@ -1,9 +1,19 @@
 import { useEffect, useState } from "react";
 
+export interface ParsedRfqItem {
+  brand: string | null;
+  model_or_desc: string;
+  qty: number;
+}
+
 export interface QuotePrefill {
   firm?: "nirmal" | "techno";
   smartPasteText?: string;
   autoParse?: boolean;
+  /** Pre-parsed items from the inbound webhook — bypasses AI text parse. */
+  parsedItems?: ParsedRfqItem[];
+  /** RFQ inbox row id, marked processed after the modal finishes injecting. */
+  rfqId?: string;
 }
 
 type Listener = (open: boolean, prefill: QuotePrefill | null) => void;

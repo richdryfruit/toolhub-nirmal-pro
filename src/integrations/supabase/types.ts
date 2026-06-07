@@ -321,6 +321,8 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
+          email_received_at: string | null
+          extracted_items: Json | null
           id: string
           recipient_email: string
           sender_email: string | null
@@ -330,6 +332,8 @@ export type Database = {
         Insert: {
           body?: string | null
           created_at?: string
+          email_received_at?: string | null
+          extracted_items?: Json | null
           id?: string
           recipient_email: string
           sender_email?: string | null
@@ -339,6 +343,8 @@ export type Database = {
         Update: {
           body?: string | null
           created_at?: string
+          email_received_at?: string | null
+          extracted_items?: Json | null
           id?: string
           recipient_email?: string
           sender_email?: string | null
