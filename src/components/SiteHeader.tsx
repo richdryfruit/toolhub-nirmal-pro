@@ -6,6 +6,8 @@ import { useTheme } from "@/lib/theme";
 import { useLang, useT, toggleLang } from "@/lib/i18n";
 import { StaffToggle } from "@/components/StaffToggle";
 import { useStaffMode } from "@/lib/staffMode";
+import { NotificationBell } from "@/components/NotificationBell";
+
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
