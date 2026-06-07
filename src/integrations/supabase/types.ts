@@ -317,6 +317,36 @@ export type Database = {
         }
         Relationships: []
       }
+      rfq_inbox: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          recipient_email: string
+          sender_email: string | null
+          status: string
+          subject: string | null
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          recipient_email: string
+          sender_email?: string | null
+          status?: string
+          subject?: string | null
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          recipient_email?: string
+          sender_email?: string | null
+          status?: string
+          subject?: string | null
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           key: string
