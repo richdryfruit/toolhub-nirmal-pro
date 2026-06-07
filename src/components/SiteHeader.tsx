@@ -93,7 +93,10 @@ export function SiteHeader() {
             {t("getQuote")}
           </button>
 
+          {staff && <NotificationBell />}
+
           <StaffToggle />
+
 
           <button
             className="md:hidden p-2 -mr-2 text-foreground"
