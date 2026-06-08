@@ -86,13 +86,23 @@ export function NotificationBell() {
     const { data, error } = await sb
       .from("rfq_inbox")
       .select(
-        "id, recipient_email, sender_email, subject, body, status, created_at, email_received_at, extracted_items",
+        "id, recipient_email, sender_email, client_company_name, subject, body, status, created_at, email_received_at",
       )
       .eq("status", "pending")
-      .order("created_at", { ascending: false })
+      .order("email_received_at", { ascending: false })
       .limit(50);
-    if (!error && data) setRows(data);
+    if (!error && data) {
+      const cutoff = Date.now() - EXPIRATION_DAYS * 24 * 60 * 60 * 1000;
+      const fresh = data.filter((r) => {
+        const ts = r.email_received_at ?? r.created_at;
+        if (!ts) return true;
+        const t = new Date(ts).getTime();
+        return isNaN(t) ? true : t >= cutoff;
+      });
+      setRows(fresh);
+    }
   };
+
 
   useEffect(() => {
     load();
@@ -143,24 +153,17 @@ export function NotificationBell() {
     const recipient = (row.recipient_email || "").toLowerCase();
     const firm: "nirmal" | "techno" = recipient === TETE_EMAIL ? "techno" : "nirmal";
 
-    const parsedItems = Array.isArray(row.extracted_items) ? row.extracted_items : [];
-
     openQuoteModal({
       firm,
       rfqId: row.id,
-      ...(parsedItems.length > 0
-        ? { parsedItems }
-        : {
-            smartPasteText: [row.subject ? `Subject: ${row.subject}` : "", row.body || ""]
-              .filter(Boolean)
-              .join("\n\n"),
-            autoParse: true,
-          }),
+      clientCompanyName: row.client_company_name || undefined,
+      smartPasteText: row.body || "",
     });
 
     // Auto-check (Zone A) — mark this RFQ processed.
     markStatus(row.id, "processed");
   };
+
 
   const visibleCount = rows.filter((r) => !dismissed.has(r.id)).length;
 
@@ -196,7 +199,6 @@ export function NotificationBell() {
               {rows.map((r) => {
                 const b = inboxBadge(r.recipient_email);
                 const isDismissed = dismissed.has(r.id);
-                const itemCount = Array.isArray(r.extracted_items) ? r.extracted_items.length : 0;
                 return (
                   <li
                     key={r.id}
@@ -231,13 +233,8 @@ export function NotificationBell() {
                           [{b.label}]
                         </span>
                         <span className="text-xs font-medium truncate flex-1">
-                          {r.sender_email || "(unknown sender)"}
+                          {r.client_company_name || r.sender_email || "(unknown sender)"}
                         </span>
-                        {itemCount > 0 && (
-                          <span className="text-[9px] font-mono px-1.5 py-0.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 whitespace-nowrap">
-                            {itemCount} item{itemCount === 1 ? "" : "s"}
-                          </span>
-                        )}
                       </div>
                       {r.subject && (
                         <div className="text-xs text-muted-foreground truncate mb-0.5">
@@ -248,6 +245,7 @@ export function NotificationBell() {
                         {friendlyTime(r.email_received_at ?? r.created_at)}
                       </div>
                     </button>
+
                   </li>
                 );
               })}
