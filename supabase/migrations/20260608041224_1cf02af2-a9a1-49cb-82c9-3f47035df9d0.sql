@@ -1,0 +1,1 @@
+ALTER TABLE public.rfq_inbox ADD COLUMN IF NOT EXISTS client_company_name text;
