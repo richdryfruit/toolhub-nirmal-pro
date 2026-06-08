@@ -320,6 +320,7 @@ export type Database = {
       rfq_inbox: {
         Row: {
           body: string | null
+          client_company_name: string | null
           created_at: string
           email_received_at: string | null
           extracted_items: Json | null
@@ -331,6 +332,7 @@ export type Database = {
         }
         Insert: {
           body?: string | null
+          client_company_name?: string | null
           created_at?: string
           email_received_at?: string | null
           extracted_items?: Json | null
@@ -342,6 +344,7 @@ export type Database = {
         }
         Update: {
           body?: string | null
+          client_company_name?: string | null
           created_at?: string
           email_received_at?: string | null
           extracted_items?: Json | null
