@@ -10,8 +10,10 @@ export interface QuotePrefill {
   firm?: "nirmal" | "techno";
   smartPasteText?: string;
   autoParse?: boolean;
-  /** Pre-parsed items from the inbound webhook — bypasses AI text parse. */
+  /** Pre-parsed items (legacy — currently unused by the inbound webhook). */
   parsedItems?: ParsedRfqItem[];
+  /** Client / company name to inject into the Customer field. */
+  clientCompanyName?: string;
   /** RFQ inbox row id, marked processed after the modal finishes injecting. */
   rfqId?: string;
 }

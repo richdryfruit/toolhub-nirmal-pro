@@ -643,22 +643,14 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
     if (prefillAppliedRef.current === key) return;
     prefillAppliedRef.current = key;
     if (prefill.firm) setFirm(prefill.firm);
+    if (prefill.clientCompanyName) {
+      setCustomer({ company: prefill.clientCompanyName });
+    }
 
-    if (prefill.parsedItems && prefill.parsedItems.length > 0) {
-      // Pre-parsed items from webhook — skip the AI step entirely.
-      setSmartOpen(true);
-      const parsedSnapshot = prefill.parsedItems;
-      setTimeout(() => {
-        runSmartMatch(parsedSnapshot);
-      }, 100);
-    } else if (prefill.smartPasteText) {
+    if (prefill.smartPasteText) {
+      // Raw text handoff — inject into Smart Paste textarea but do NOT auto-parse.
       setSmartOpen(true);
       setPasteText(prefill.smartPasteText);
-      if (prefill.autoParse) {
-        setTimeout(() => {
-          runSmartParse();
-        }, 150);
-      }
     }
     if (!open) prefillAppliedRef.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps

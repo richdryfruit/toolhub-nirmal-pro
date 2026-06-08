@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { openQuoteModal, type ParsedRfqItem } from "@/lib/quoteModal";
+import { openQuoteModal } from "@/lib/quoteModal";
 import { toast } from "sonner";
+
+const EXPIRATION_DAYS = 15;
 
 interface RfqRow {
   id: string;
   recipient_email: string;
   sender_email: string | null;
+  client_company_name: string | null;
   subject: string | null;
   body: string | null;
   status: string;
   created_at: string;
   email_received_at: string | null;
-  extracted_items: ParsedRfqItem[] | null;
 }
 
 const TETE_EMAIL = "tete.pimpri@gmail.com";
