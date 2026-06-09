@@ -596,6 +596,8 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
           hsn_code: p.hsn_code ?? null,
           price: Number(p.price),
           qty: safeQty,
+          isPhasedOut: p.is_phased_out === true,
+          subBrand: p.sub_brand ?? null,
         },
       ];
     });
