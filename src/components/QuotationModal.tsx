@@ -37,6 +37,10 @@ interface LineItem {
   source?: "custom";
   /** Per-item override (used by custom items). When set, takes precedence over brand discount. */
   customDiscount?: number;
+  /** Stanley-table flag — true when the SKU is marked phased-out in the catalog. */
+  isPhasedOut?: boolean;
+  /** Stanley-table sub-brand label (DeWalt, Black+Decker, etc.) when applicable. */
+  subBrand?: string | null;
 }
 
 const KNOWN_BRANDS: BrandName[] = ALL_BRANDS;
