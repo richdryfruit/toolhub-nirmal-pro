@@ -1193,6 +1193,41 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
                 </div>
               )}
 
+              {(() => {
+                const phasedLines = items.filter((x) => x.isPhasedOut);
+                if (phasedLines.length === 0) return null;
+                return (
+                  <div className="mb-4 border-2 border-amber-500/70 bg-amber-100 text-amber-950 px-4 py-3">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.22em] font-semibold mb-2">
+                      ⚠ SKU Phased Out — Do Not Quote ({phasedLines.length})
+                    </div>
+                    <ul className="space-y-1 text-sm">
+                      {phasedLines.map((l) => (
+                        <li key={l.id} className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.15em] px-1.5 py-0.5 bg-red-600 text-white">
+                            Phased Out
+                          </span>
+                          {l.subBrand && (
+                            <span className="font-mono text-[10px] uppercase tracking-[0.15em] px-1.5 py-0.5 bg-amber-950/10">
+                              {l.subBrand}
+                            </span>
+                          )}
+                          <span className="font-mono text-xs line-through">{l.model_no}</span>
+                          <span className="truncate">— {l.description}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(l.id)}
+                            className="ml-auto px-2 py-0.5 text-[11px] font-mono uppercase tracking-[0.15em] bg-amber-950 text-amber-50 hover:bg-amber-900"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
+
               {staff && (unmatched.length > 0 || ambiguous.length > 0) && (() => {
                 const unmTotalPages = Math.max(1, Math.ceil(unmatched.length / PAGE_SIZE));
                 const ambTotalPages = Math.max(1, Math.ceil(ambiguous.length / PAGE_SIZE));
