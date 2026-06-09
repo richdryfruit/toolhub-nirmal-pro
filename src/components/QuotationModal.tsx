@@ -37,6 +37,10 @@ interface LineItem {
   source?: "custom";
   /** Per-item override (used by custom items). When set, takes precedence over brand discount. */
   customDiscount?: number;
+  /** Stanley-table flag — true when the SKU is marked phased-out in the catalog. */
+  isPhasedOut?: boolean;
+  /** Stanley-table sub-brand label (DeWalt, Black+Decker, etc.) when applicable. */
+  subBrand?: string | null;
 }
 
 const KNOWN_BRANDS: BrandName[] = ALL_BRANDS;
@@ -551,6 +555,8 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
           hsn_code: p.hsn_code ?? null,
           price: Number(p.price),
           qty: 1,
+          isPhasedOut: p.is_phased_out === true,
+          subBrand: p.sub_brand ?? null,
         },
       ];
     });
@@ -590,6 +596,8 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
           hsn_code: p.hsn_code ?? null,
           price: Number(p.price),
           qty: safeQty,
+          isPhasedOut: p.is_phased_out === true,
+          subBrand: p.sub_brand ?? null,
         },
       ];
     });
@@ -1185,6 +1193,41 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
                 </div>
               )}
 
+              {(() => {
+                const phasedLines = items.filter((x) => x.isPhasedOut);
+                if (phasedLines.length === 0) return null;
+                return (
+                  <div className="mb-4 border-2 border-amber-500/70 bg-amber-100 text-amber-950 px-4 py-3">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.22em] font-semibold mb-2">
+                      ⚠ SKU Phased Out — Do Not Quote ({phasedLines.length})
+                    </div>
+                    <ul className="space-y-1 text-sm">
+                      {phasedLines.map((l) => (
+                        <li key={l.id} className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.15em] px-1.5 py-0.5 bg-red-600 text-white">
+                            Phased Out
+                          </span>
+                          {l.subBrand && (
+                            <span className="font-mono text-[10px] uppercase tracking-[0.15em] px-1.5 py-0.5 bg-amber-950/10">
+                              {l.subBrand}
+                            </span>
+                          )}
+                          <span className="font-mono text-xs line-through">{l.model_no}</span>
+                          <span className="truncate">— {l.description}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(l.id)}
+                            className="ml-auto px-2 py-0.5 text-[11px] font-mono uppercase tracking-[0.15em] bg-amber-950 text-amber-50 hover:bg-amber-900"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
+
               {staff && (unmatched.length > 0 || ambiguous.length > 0) && (() => {
                 const unmTotalPages = Math.max(1, Math.ceil(unmatched.length / PAGE_SIZE));
                 const ambTotalPages = Math.max(1, Math.ceil(ambiguous.length / PAGE_SIZE));
@@ -1343,16 +1386,30 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
                     <div className="px-4 py-3 text-xs text-muted-foreground">{t("quote_noMatches")}</div>
                   ) : (
                     <ul className="divide-y hairline">
-                      {results.map((r) => (
+                      {results.map((r) => {
+                        const phased = r.is_phased_out === true;
+                        const subBrand = r.sub_brand && r.sub_brand !== r.brand ? r.sub_brand : null;
+                        return (
                         <li
                           key={r.id}
-                          className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-background/40 cursor-pointer"
+                          className={`flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-background/40 cursor-pointer ${phased ? "opacity-70" : ""}`}
                           onClick={() => addItem(r)}
+                          title={phased ? "SKU Phased Out — Do Not Quote" : undefined}
                         >
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(r.brand)}`}>{r.brand}</span>
-                              <span className="font-mono text-xs">{r.model_no}</span>
+                              {subBrand && (
+                                <span className="font-mono text-[9px] uppercase tracking-[0.15em] px-1.5 py-0.5 bg-foreground/10 text-foreground/80 border hairline">
+                                  {subBrand}
+                                </span>
+                              )}
+                              {phased && (
+                                <span className="font-mono text-[9px] uppercase tracking-[0.15em] px-1.5 py-0.5 bg-red-600 text-white">
+                                  Phased Out
+                                </span>
+                              )}
+                              <span className={`font-mono text-xs ${phased ? "line-through" : ""}`}>{r.model_no}</span>
                             </div>
                             <div className="text-sm truncate">{r.description}</div>
                           </div>
@@ -1365,7 +1422,8 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
                             </div>
                           </div>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   )}
                 </div>

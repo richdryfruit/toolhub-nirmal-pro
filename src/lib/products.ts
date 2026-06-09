@@ -14,11 +14,14 @@ export type BrandName =
 export interface UnifiedProduct {
   id: string;
   brand: BrandName;
+  /** Stanley table only — sub-brand label (Stanley, DeWalt, Black+Decker, Max PT, Lenox, Cub Cadet). */
+  sub_brand?: string | null;
   model_no: string;
   description: string;
   category: string | null;
   price: number | null;
   hsn_code: string | null;
+  is_phased_out?: boolean;
 }
 
 interface BrandRow {
@@ -29,8 +32,14 @@ interface BrandRow {
   hsn_code: string | null;
 }
 
+interface StanleyRow extends BrandRow {
+  brand_name: string | null;
+  category: string | null;
+  base_price: number | null;
+  is_phased_out: boolean | null;
+}
+
 type BrandTable =
-  | "stanley_products"
   | "bosch_products"
   | "kristeel_products"
   | "multitec_products"
@@ -48,7 +57,6 @@ async function searchBrandProducts(
   const safe = q.replace(/[,%()]/g, " ").trim();
   if (!safe) return [];
   const pattern = `%${safe}%`;
-  // Use any-cast for tables not yet in generated types; runtime is fine.
   const { data, error } = await (supabase as unknown as {
     from: (t: string) => {
       select: (cols: string) => {
@@ -73,6 +81,54 @@ async function searchBrandProducts(
   return (data ?? []) as BrandRow[];
 }
 
+/**
+ * Stanley/SBD search — queries the unified `stanley_products` table that now
+ * holds Stanley, DeWalt, Black+Decker, Max PT, Lenox and Cub Cadet SKUs.
+ * Searches across `brand_name`, `model_no`, and `description`. Phased-out
+ * items are still returned so the UI can flag them in red, but they are
+ * pushed below active SKUs in the result order.
+ */
+export async function searchStanleyProducts(
+  query: string,
+  limit = 20,
+): Promise<StanleyRow[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const safe = q.replace(/[,%()]/g, " ").trim();
+  if (!safe) return [];
+  const pattern = `%${safe}%`;
+  const { data, error } = await (supabase as unknown as {
+    from: (t: string) => {
+      select: (cols: string) => {
+        or: (s: string) => {
+          order: (
+            col: string,
+            opts: { ascending: boolean },
+          ) => {
+            order: (
+              col: string,
+              opts: { ascending: boolean },
+            ) => { limit: (n: number) => Promise<{ data: StanleyRow[] | null; error: unknown }> };
+          };
+        };
+      };
+    };
+  })
+    .from("stanley_products")
+    .select(
+      "id, model_no, description, price, hsn_code, brand_name, category, base_price, is_phased_out",
+    )
+    .or(`model_no.ilike.${pattern},description.ilike.${pattern},brand_name.ilike.${pattern}`)
+    .order("is_phased_out", { ascending: true })
+    .order("model_no", { ascending: true })
+    .limit(limit);
+  if (error) {
+    console.error("[stanley_products] search error", error);
+    return [];
+  }
+  return (data ?? []) as StanleyRow[];
+}
+
 function toUnified(
   prefix: string,
   brand: BrandName,
@@ -89,6 +145,22 @@ function toUnified(
   }));
 }
 
+function stanleyToUnified(rows: StanleyRow[]): UnifiedProduct[] {
+  return rows.map((r) => ({
+    id: `s-${r.id}`,
+    brand: "Stanley",
+    sub_brand: r.brand_name ?? "Stanley",
+    model_no: r.model_no,
+    description: r.description,
+    category: r.category ?? null,
+    // Prefer the new canonical `base_price`; fall back to legacy `price`.
+    price:
+      r.base_price != null ? Number(r.base_price) : r.price == null ? null : Number(r.price),
+    hsn_code: r.hsn_code ?? null,
+    is_phased_out: !!r.is_phased_out,
+  }));
+}
+
 /** Search all brand tables in parallel. Up to `limit` per brand. */
 export async function searchAllProducts(
   query: string,
@@ -97,7 +169,7 @@ export async function searchAllProducts(
   const [taparia, stanley, bosch, kristeel, multitec, deNeers, jhalani, meco] =
     await Promise.all([
       searchTapariaProducts(query, limit),
-      searchBrandProducts("stanley_products", query, limit),
+      searchStanleyProducts(query, limit),
       searchBrandProducts("bosch_products", query, limit),
       searchBrandProducts("kristeel_products", query, limit),
       searchBrandProducts("multitec_products", query, limit),
@@ -116,7 +188,7 @@ export async function searchAllProducts(
   }));
   const all = [
     ...t,
-    ...toUnified("s", "Stanley", stanley),
+    ...stanleyToUnified(stanley),
     ...toUnified("b", "Bosch", bosch),
     ...toUnified("k", "Kristeel", kristeel),
     ...toUnified("mt", "Multitec", multitec),
@@ -124,7 +196,6 @@ export async function searchAllProducts(
     ...toUnified("jh", "Jhalani", jhalani),
     ...toUnified("me", "Meco", meco),
   ];
-  // Dedupe by id (prefix ensures cross-brand uniqueness; this also guards intra-brand dupes).
   const seen = new Set<string>();
   return all.filter((p) => {
     if (seen.has(p.id)) return false;

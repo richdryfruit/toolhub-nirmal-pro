@@ -376,29 +376,41 @@ export type Database = {
       }
       stanley_products: {
         Row: {
+          base_price: number | null
           brand: string
+          brand_name: string | null
+          category: string | null
           created_at: string
           description: string
           hsn_code: string | null
           id: string
+          is_phased_out: boolean
           model_no: string
           price: number | null
         }
         Insert: {
+          base_price?: number | null
           brand?: string
+          brand_name?: string | null
+          category?: string | null
           created_at?: string
           description?: string
           hsn_code?: string | null
           id?: string
+          is_phased_out?: boolean
           model_no: string
           price?: number | null
         }
         Update: {
+          base_price?: number | null
           brand?: string
+          brand_name?: string | null
+          category?: string | null
           created_at?: string
           description?: string
           hsn_code?: string | null
           id?: string
+          is_phased_out?: boolean
           model_no?: string
           price?: number | null
         }
