@@ -61,24 +61,40 @@ export function TapariaPriceResults({ query }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr
-                key={r.id}
-                className="border-t hairline hover:bg-background/40 transition-colors"
-              >
-                <td className="px-4 py-2.5">
-                  <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(r.brand)}`}>{r.brand}</span>
-                </td>
-                <td className="px-4 py-2.5 font-mono text-xs">{r.model_no}</td>
-                <td className="px-4 py-2.5">{r.description}</td>
-                <td className="px-4 py-2.5 text-muted-foreground text-xs">
-                  {r.category ?? "—"}
-                </td>
-                <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
-                  {formatINR(r.price)}
-                </td>
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const phased = r.is_phased_out === true;
+              const subBrand = r.sub_brand && r.sub_brand !== r.brand ? r.sub_brand : null;
+              return (
+                <tr
+                  key={r.id}
+                  className={`border-t hairline hover:bg-background/40 transition-colors ${phased ? "opacity-70" : ""}`}
+                >
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className={`font-mono text-[9px] uppercase tracking-[0.2em] px-1.5 py-0.5 ${brandBadgeClass(r.brand)}`}>{r.brand}</span>
+                      {subBrand && (
+                        <span className="font-mono text-[9px] uppercase tracking-[0.15em] px-1.5 py-0.5 bg-foreground/10 text-foreground/80 border hairline">
+                          {subBrand}
+                        </span>
+                      )}
+                      {phased && (
+                        <span className="font-mono text-[9px] uppercase tracking-[0.15em] px-1.5 py-0.5 bg-red-600 text-white">
+                          Phased Out
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className={`px-4 py-2.5 font-mono text-xs ${phased ? "line-through text-muted-foreground" : ""}`}>{r.model_no}</td>
+                  <td className="px-4 py-2.5">{r.description}</td>
+                  <td className="px-4 py-2.5 text-muted-foreground text-xs">
+                    {r.category ?? "—"}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
+                    {formatINR(r.price)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
