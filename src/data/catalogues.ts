@@ -51,6 +51,16 @@ export const catalogues: Catalogue[] = [
     year: "2025",
   },
   {
+    id: "multitec-cutters-2026",
+    brand: "Multitec",
+    title: "Multitec Cutters & Strippers Price List 2026",
+    description:
+      "Complete price list for Multitec wire cutters, strippers, and hand tools. Updated 2026.",
+    category: "Hand Tools",
+    pdf: "https://wmlgbzcugbyoiwwpiiot.supabase.co/storage/v1/object/public/catalogues/multitec-cutters-2026.xlsx",
+    year: "2026",
+  },
+  {
     id: "multitec-screwdrivers",
     brand: "Multitec",
     title: "Multitec Screwdrivers",
