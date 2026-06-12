@@ -122,6 +122,18 @@ function HomePage() {
           <div className="max-w-4xl">
             <TapariaPriceResults query={q} />
           </div>
+
+          {staff && (
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={() => setManagerOpen(true)}
+                className="inline-flex items-center gap-2 border-2 border-amber-500/80 bg-amber-50/40 dark:bg-amber-950/20 text-amber-900 dark:text-amber-200 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-wider hover:bg-amber-100 dark:hover:bg-amber-950/40 transition-colors"
+              >
+                <Settings2 size={14} /> Manage Price Lists
+              </button>
+            </div>
+          )}
             </div>
             <div className="lg:pt-2 self-center lg:self-start">
               <OfferBanner />
