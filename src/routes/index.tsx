@@ -42,6 +42,7 @@ function HomePage() {
   const [q, setQ] = useState("");
   const t = useT();
   const staff = useStaffMode();
+  const [managerOpen, setManagerOpen] = useState(false);
 
   // Note: kicks off the catalogue route navigation. Live Taparia price results
   // are queried independently from the input value (see <TapariaPriceResults />).
