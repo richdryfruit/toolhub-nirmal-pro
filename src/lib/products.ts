@@ -14,7 +14,6 @@ export type BrandName =
 export interface UnifiedProduct {
   id: string;
   brand: BrandName;
-  /** Stanley table only — sub-brand label (Stanley, DeWalt, Black+Decker, Max PT, Lenox, Cub Cadet). */
   sub_brand?: string | null;
   model_no: string;
   description: string;
@@ -48,7 +47,7 @@ type BrandTable =
   | "meco_products";
 
 async function searchBrandProducts(
-  table: BrandTable,
+  table: BrandTable | string,
   query: string,
   limit = 20,
 ): Promise<BrandRow[]> {
@@ -81,13 +80,6 @@ async function searchBrandProducts(
   return (data ?? []) as BrandRow[];
 }
 
-/**
- * Stanley/SBD search — queries the unified `stanley_products` table that now
- * holds Stanley, DeWalt, Black+Decker, Max PT, Lenox and Cub Cadet SKUs.
- * Searches across `brand_name`, `model_no`, and `description`. Phased-out
- * items are still returned so the UI can flag them in red, but they are
- * pushed below active SKUs in the result order.
- */
 export async function searchStanleyProducts(
   query: string,
   limit = 20,
@@ -129,11 +121,7 @@ export async function searchStanleyProducts(
   return (data ?? []) as StanleyRow[];
 }
 
-function toUnified(
-  prefix: string,
-  brand: BrandName,
-  rows: BrandRow[],
-): UnifiedProduct[] {
+function toUnified(prefix: string, brand: BrandName, rows: BrandRow[]): UnifiedProduct[] {
   return rows.map((r) => ({
     id: `${prefix}-${r.id}`,
     brand,
@@ -153,7 +141,6 @@ function stanleyToUnified(rows: StanleyRow[]): UnifiedProduct[] {
     model_no: r.model_no,
     description: r.description,
     category: r.category ?? null,
-    // Prefer the new canonical `base_price`; fall back to legacy `price`.
     price:
       r.base_price != null ? Number(r.base_price) : r.price == null ? null : Number(r.price),
     hsn_code: r.hsn_code ?? null,
@@ -161,12 +148,53 @@ function stanleyToUnified(rows: StanleyRow[]): UnifiedProduct[] {
   }));
 }
 
-/** Search all brand tables in parallel. Up to `limit` per brand. */
+// ----- Dynamic registered brand tables -----
+
+interface RegisteredBrand {
+  company_name: string;
+  table_name: string;
+}
+let _registeredCache: { at: number; rows: RegisteredBrand[] } | null = null;
+const REGISTERED_TTL_MS = 30_000;
+
+export async function getActiveBrandTables(): Promise<RegisteredBrand[]> {
+  const now = Date.now();
+  if (_registeredCache && now - _registeredCache.at < REGISTERED_TTL_MS) {
+    return _registeredCache.rows;
+  }
+  const { data, error } = await (supabase as unknown as {
+    from: (t: string) => {
+      select: (cols: string) => {
+        eq: (
+          c: string,
+          v: boolean,
+        ) => Promise<{ data: RegisteredBrand[] | null; error: unknown }>;
+      };
+    };
+  })
+    .from("registered_brand_tables")
+    .select("company_name, table_name")
+    .eq("is_active", true);
+  if (error) {
+    console.error("[registered_brand_tables] fetch error", error);
+    return _registeredCache?.rows ?? [];
+  }
+  const rows = (data ?? []) as RegisteredBrand[];
+  _registeredCache = { at: now, rows };
+  return rows;
+}
+
+export function invalidateRegisteredBrandsCache(): void {
+  _registeredCache = null;
+}
+
+/** Search all brand tables in parallel. */
 export async function searchAllProducts(
   query: string,
   limit = 20,
 ): Promise<UnifiedProduct[]> {
-  const [taparia, stanley, bosch, kristeel, multitec, deNeers, jhalani, meco] =
+  const registered = await getActiveBrandTables();
+  const [taparia, stanley, bosch, kristeel, multitec, deNeers, jhalani, meco, ...dynamic] =
     await Promise.all([
       searchTapariaProducts(query, limit),
       searchStanleyProducts(query, limit),
@@ -176,6 +204,7 @@ export async function searchAllProducts(
       searchBrandProducts("de_neers_products", query, limit),
       searchBrandProducts("jhalani_products", query, limit),
       searchBrandProducts("meco_products", query, limit),
+      ...registered.map((b) => searchBrandProducts(b.table_name, query, limit)),
     ]);
   const t: UnifiedProduct[] = taparia.map((r: TapariaProduct) => ({
     id: `t-${r.id}`,
@@ -186,6 +215,17 @@ export async function searchAllProducts(
     price: r.price == null ? null : Number(r.price),
     hsn_code: null,
   }));
+  const dynamicUnified: UnifiedProduct[] = registered.flatMap((b, i) =>
+    (dynamic[i] ?? []).map((r) => ({
+      id: `dyn-${b.table_name}-${r.id}`,
+      brand: b.company_name as BrandName,
+      model_no: r.model_no,
+      description: r.description,
+      category: null,
+      price: r.price == null ? null : Number(r.price),
+      hsn_code: r.hsn_code ?? null,
+    })),
+  );
   const all = [
     ...t,
     ...stanleyToUnified(stanley),
@@ -195,6 +235,7 @@ export async function searchAllProducts(
     ...toUnified("dn", "De Neers", deNeers),
     ...toUnified("jh", "Jhalani", jhalani),
     ...toUnified("me", "Meco", meco),
+    ...dynamicUnified,
   ];
   const seen = new Set<string>();
   return all.filter((p) => {
