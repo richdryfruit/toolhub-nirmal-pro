@@ -701,6 +701,11 @@ function ManageBrandsPanel() {
 
   const doDelete = async () => {
     if (!confirm) return;
+    if (typeof window !== "undefined" && sessionStorage.getItem("isStaffMode") !== "true") {
+      toast.error("Staff mode required.");
+      setConfirm(null);
+      return;
+    }
     setBusy(true);
     const res = await deleteBrand(confirm);
     setBusy(false);
@@ -709,6 +714,7 @@ function ManageBrandsPanel() {
     else toast.error(res.message);
     await load();
   };
+
 
   if (loading) {
     return (
