@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Upload, History, Trash2, Undo2, AlertTriangle, FileSpreadsheet, X, Check } from "lucide-react";
+import { Loader2, Upload, History, Trash2, Undo2, AlertTriangle, FileSpreadsheet, Check } from "lucide-react";
 import {
   Sheet as Drawer,
   SheetContent,
