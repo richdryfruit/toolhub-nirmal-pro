@@ -263,6 +263,36 @@ export type Database = {
         }
         Relationships: []
       }
+      price_list_history: {
+        Row: {
+          action: string
+          company_name: string
+          id: string
+          performed_at: string
+          rows_after: Json | null
+          rows_before: Json | null
+          table_name: string
+        }
+        Insert: {
+          action: string
+          company_name: string
+          id?: string
+          performed_at?: string
+          rows_after?: Json | null
+          rows_before?: Json | null
+          table_name: string
+        }
+        Update: {
+          action?: string
+          company_name?: string
+          id?: string
+          performed_at?: string
+          rows_after?: Json | null
+          rows_before?: Json | null
+          table_name?: string
+        }
+        Relationships: []
+      }
       quote_history: {
         Row: {
           company_name: string
@@ -314,6 +344,30 @@ export type Database = {
           status_updated_at?: string
           tally_synced?: boolean
           tally_synced_at?: string | null
+        }
+        Relationships: []
+      }
+      registered_brand_tables: {
+        Row: {
+          company_name: string
+          created_at: string
+          id: string
+          is_active: boolean
+          table_name: string
+        }
+        Insert: {
+          company_name: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          table_name: string
+        }
+        Update: {
+          company_name?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          table_name?: string
         }
         Relationships: []
       }
@@ -472,6 +526,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _validate_brand_table_name: {
+        Args: { p_name: string }
+        Returns: undefined
+      }
+      count_table_rows: { Args: { p_table_name: string }; Returns: number }
+      create_brand_table: { Args: { p_table_name: string }; Returns: undefined }
+      delete_all_rows: { Args: { p_table_name: string }; Returns: undefined }
+      drop_brand_table: { Args: { p_table_name: string }; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Search, ArrowRight, Award, Truck, Layers, Package, FileText } from "lucide-react";
+import { Search, ArrowRight, Award, Truck, Layers, Package, FileText, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { OfferBanner } from "@/components/OfferBanner";
 import { TestimonialsSection } from "@/components/Testimonials";
+import { PriceListManager } from "@/components/PriceListManager";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { useStaffMode } from "@/lib/staffMode";
@@ -41,6 +42,7 @@ function HomePage() {
   const [q, setQ] = useState("");
   const t = useT();
   const staff = useStaffMode();
+  const [managerOpen, setManagerOpen] = useState(false);
 
   // Note: kicks off the catalogue route navigation. Live Taparia price results
   // are queried independently from the input value (see <TapariaPriceResults />).
@@ -120,6 +122,18 @@ function HomePage() {
           <div className="max-w-4xl">
             <TapariaPriceResults query={q} />
           </div>
+
+          {staff && (
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={() => setManagerOpen(true)}
+                className="inline-flex items-center gap-2 border-2 border-amber-500/80 bg-amber-50/40 dark:bg-amber-950/20 text-amber-900 dark:text-amber-200 px-4 py-2 text-xs font-mono font-semibold uppercase tracking-wider hover:bg-amber-100 dark:hover:bg-amber-950/40 transition-colors"
+              >
+                <Settings2 size={14} /> Manage Price Lists
+              </button>
+            </div>
+          )}
             </div>
             <div className="lg:pt-2 self-center lg:self-start">
               <OfferBanner />
@@ -244,7 +258,11 @@ function HomePage() {
         </div>
       </section>
 
+      {staff && (
+        <PriceListManager open={managerOpen} onClose={() => setManagerOpen(false)} />
+      )}
     </>
+
   );
 }
 
