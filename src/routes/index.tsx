@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Search, ArrowRight, Award, Truck, Layers, Package, FileText } from "lucide-react";
+import { Search, ArrowRight, Award, Truck, Layers, Package, FileText, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { BrandStrip } from "@/components/BrandStrip";
 import { CatalogueGrid } from "@/components/CatalogueGrid";
 import { TapariaPriceResults } from "@/components/TapariaPriceResults";
 import { OfferBanner } from "@/components/OfferBanner";
 import { TestimonialsSection } from "@/components/Testimonials";
+import { PriceListManager } from "@/components/PriceListManager";
 import { featuredBrands } from "@/data/catalogues";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { useStaffMode } from "@/lib/staffMode";
