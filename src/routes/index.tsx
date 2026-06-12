@@ -258,7 +258,11 @@ function HomePage() {
         </div>
       </section>
 
+      {staff && (
+        <PriceListManager open={managerOpen} onClose={() => setManagerOpen(false)} />
+      )}
     </>
+
   );
 }
 
