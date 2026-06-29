@@ -21,8 +21,8 @@ export function SiteHeader() {
     { to: "/", label: t("nav_home") },
     { to: "/catalogues", label: t("nav_priceLists") },
     { to: "/brands", label: t("nav_brands") },
-    { to: "/about", label: t("nav_about") },
-    { to: "/contact", label: t("nav_contact") },
+    ...(!staff ? [{ to: "/about" as const, label: t("nav_about") }] : []),
+    ...(!staff ? [{ to: "/contact" as const, label: t("nav_contact") }] : []),
     ...(!staff
       ? [{ to: "/testimonials" as const, label: t("nav_testimonials") }]
       : []),
