@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { toast } from "sonner";
 
+import type { ExtractedRfqItem } from "@/lib/quoteModal";
+
 const EXPIRATION_DAYS = 15;
 
 interface RfqRow {
@@ -16,6 +18,7 @@ interface RfqRow {
   status: string;
   created_at: string;
   email_received_at: string | null;
+  extracted_items: ExtractedRfqItem[] | null;
 }
 
 const TETE_EMAIL = "tete.pimpri@gmail.com";
@@ -86,7 +89,7 @@ export function NotificationBell() {
     const { data, error } = await sb
       .from("rfq_inbox")
       .select(
-        "id, recipient_email, sender_email, client_company_name, subject, body, status, created_at, email_received_at",
+        "id, recipient_email, sender_email, client_company_name, subject, body, status, created_at, email_received_at, extracted_items",
       )
       .eq("status", "pending")
       .order("email_received_at", { ascending: false })
@@ -153,11 +156,15 @@ export function NotificationBell() {
     const recipient = (row.recipient_email || "").toLowerCase();
     const firm: "nirmal" | "techno" = recipient === TETE_EMAIL ? "techno" : "nirmal";
 
+    const hasExtracted = Array.isArray(row.extracted_items) && row.extracted_items.length > 0;
     openQuoteModal({
       firm,
       rfqId: row.id,
       clientCompanyName: row.client_company_name || undefined,
-      smartPasteText: row.body || "",
+      // If the AI agent already extracted structured items, hand them off directly
+      // and skip pasting the raw body. Otherwise fall back to the raw text handoff.
+      extractedItems: hasExtracted ? (row.extracted_items as ExtractedRfqItem[]) : undefined,
+      smartPasteText: hasExtracted ? undefined : row.body || "",
     });
 
     // Auto-check (Zone A) — mark this RFQ processed.

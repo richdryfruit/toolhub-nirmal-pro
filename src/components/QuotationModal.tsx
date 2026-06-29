@@ -575,15 +575,27 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
   };
 
   /** Add a DB product with a specific qty (merges with existing line). */
-  const addItemWithQty = (p: UnifiedProduct, qty: number) => {
+  const addItemWithQty = (
+    p: UnifiedProduct,
+    qty: number,
+    overrides?: { hsn_code?: string | null },
+  ) => {
     if (p.price == null) return;
     const safeQty = Math.max(1, Math.floor(qty || 1));
     const key = `${p.brand}::${p.model_no}`;
+    const overrideHsn = overrides?.hsn_code?.trim() || null;
     setItems((prev) => {
       const found = prev.find((x) => `${x.brand}::${x.model_no}` === key);
       if (found) {
         return prev.map((x) =>
-          `${x.brand}::${x.model_no}` === key ? { ...x, qty: x.qty + safeQty } : x,
+          `${x.brand}::${x.model_no}` === key
+            ? {
+                ...x,
+                qty: x.qty + safeQty,
+                // Fill HSN from extraction only when DB row was missing it.
+                hsn_code: x.hsn_code ?? overrideHsn,
+              }
+            : x,
         );
       }
       return [
@@ -593,7 +605,7 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
           brand: p.brand,
           model_no: p.model_no,
           description: p.description,
-          hsn_code: p.hsn_code ?? null,
+          hsn_code: (p.hsn_code ?? null) || overrideHsn,
           price: Number(p.price),
           qty: safeQty,
           isPhasedOut: p.is_phased_out === true,
@@ -655,7 +667,10 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
       setCustomer({ company: prefill.clientCompanyName });
     }
 
-    if (prefill.smartPasteText) {
+    if (prefill.extractedItems && prefill.extractedItems.length > 0) {
+      // Structured AI extraction — skip Smart Paste UI, match directly against DB.
+      void runStructuredMatch(prefill.extractedItems);
+    } else if (prefill.smartPasteText) {
       // Raw text handoff — inject into Smart Paste textarea but do NOT auto-parse.
       setSmartOpen(true);
       setPasteText(prefill.smartPasteText);
@@ -663,6 +678,114 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
     if (!open) prefillAppliedRef.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prefill]);
+
+  /**
+   * Structured matcher used by the inbound-email AI handoff. Each input item has
+   * brand / item_name / model_no / hsn_code / qty. We try model_no first, then
+   * fall back to item_name. HSN from the email overrides DB null.
+   */
+  const runStructuredMatch = async (
+    parsed: Array<{
+      brand: string | null;
+      item_name: string;
+      model_no: string | null;
+      hsn_code: string | null;
+      qty: number;
+    }>,
+  ) => {
+    if (!parsed || parsed.length === 0) return;
+    setSmartOpen(true);
+    setParsing(true);
+    setUnmatched([]);
+    setAmbiguous([]);
+    setUnmatchedPage(0);
+    setAmbiguousPage(0);
+    setParseProcessed(0);
+    setParseTotal(parsed.length);
+    setParseProgress(20);
+    setParsePhase("matching");
+    parseCancelRef.current = { cancelled: false };
+    const cancelToken = parseCancelRef.current;
+
+    const chunks: typeof parsed[] = [];
+    for (let i = 0; i < parsed.length; i += CHUNK_SIZE) {
+      chunks.push(parsed.slice(i, i + CHUNK_SIZE));
+    }
+
+    const nextUnmatched: typeof unmatched = [];
+    const nextAmbiguous: typeof ambiguous = [];
+    let autoAdded = 0;
+    let processed = 0;
+
+    try {
+      for (let ci = 0; ci < chunks.length; ci++) {
+        if (cancelToken.cancelled) break;
+        const chunk = chunks[ci];
+
+        const results = await Promise.all(
+          chunk.map(async (it) => {
+            const brandCanonical = it.brand ? canonicalBrand(it.brand) : null;
+            const primary = (it.model_no || "").trim();
+            const secondary = (it.item_name || "").trim();
+            const queries = [primary, secondary].filter((q) => q.length >= 2);
+
+            let res: UnifiedProduct[] = [];
+            for (const q of queries) {
+              res = await searchAllProducts(q, 12);
+              if (brandCanonical) {
+                const filtered = res.filter((r) => r.brand === brandCanonical);
+                if (filtered.length > 0) res = filtered;
+              }
+              res = res.filter((r) => r.price != null);
+              if (res.length > 0) break;
+            }
+            return { it, res };
+          }),
+        );
+        if (cancelToken.cancelled) break;
+
+        for (const { it, res } of results) {
+          const label = (it.model_no || it.item_name).trim();
+          if (res.length === 0) {
+            nextUnmatched.push({ requested: label, qty: it.qty, brand: it.brand ?? null });
+          } else if (res.length === 1) {
+            addItemWithQty(res[0], it.qty, { hsn_code: it.hsn_code });
+            autoAdded += 1;
+          } else {
+            nextAmbiguous.push({
+              id: newId(),
+              requested: label,
+              qty: it.qty,
+              brand: it.brand ?? null,
+              matches: res.slice(0, 8),
+            });
+          }
+        }
+
+        processed += chunk.length;
+        setParseProcessed(processed);
+        setParseProgress(20 + Math.round(((ci + 1) / chunks.length) * 80));
+      }
+
+      setUnmatched(nextUnmatched);
+      setAmbiguous(nextAmbiguous);
+      setParseProgress(100);
+      setParsePhase("done");
+
+      const summary =
+        `Matched ${parsed.length} · added ${autoAdded}` +
+        (nextAmbiguous.length ? ` · ${nextAmbiguous.length} ambiguous` : "") +
+        (nextUnmatched.length ? ` · ${nextUnmatched.length} unmatched` : "");
+      sonnerToast.success(summary);
+    } catch (e) {
+      console.error(e);
+      sonnerToast.error(e instanceof Error ? e.message : "Matching failed");
+      setParsePhase("idle");
+      setParseProgress(0);
+    } finally {
+      setParsing(false);
+    }
+  };
 
   /**
    * Shared matching loop. Takes already-parsed items (from AI text/image
