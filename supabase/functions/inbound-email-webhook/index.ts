@@ -37,6 +37,36 @@ Deno.serve(async (req) => {
     const body = String(payload.body || "").trim();
     const email_received_at = parseReceivedAt(payload.email_received_at);
 
+    // Normalise AI-extracted items into a stable JSONB shape.
+    let extracted_items: Array<{
+      brand: string | null;
+      item_name: string;
+      model_no: string | null;
+      hsn_code: string | null;
+      qty: number;
+    }> | null = null;
+    const rawItems = payload.extracted_items ?? payload.items;
+    if (Array.isArray(rawItems)) {
+      extracted_items = rawItems
+        .filter((x: any) => x && typeof x === "object")
+        .map((x: any) => {
+          const item_name = String(x.item_name ?? x.description ?? x.model_or_desc ?? "").trim();
+          const model_no = x.model_no != null ? String(x.model_no).trim() : "";
+          const hsn_code = x.hsn_code != null ? String(x.hsn_code).trim() : "";
+          const brand = x.brand != null ? String(x.brand).trim() : "";
+          const qtyNum = Number(x.qty);
+          return {
+            brand: brand || null,
+            item_name,
+            model_no: model_no || null,
+            hsn_code: hsn_code || null,
+            qty: Number.isFinite(qtyNum) && qtyNum > 0 ? Math.floor(qtyNum) : 1,
+          };
+        })
+        .filter((x) => x.item_name.length > 0 || (x.model_no && x.model_no.length > 0));
+      if (extracted_items.length === 0) extracted_items = null;
+    }
+
     if (!recipient_email) return json(400, { error: "recipient_email required" });
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -53,6 +83,7 @@ Deno.serve(async (req) => {
         body: body || null,
         status: "pending",
         email_received_at,
+        extracted_items,
       })
       .select("id")
       .single();
