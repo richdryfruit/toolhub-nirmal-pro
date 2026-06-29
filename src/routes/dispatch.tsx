@@ -96,7 +96,7 @@ function DispatchPage() {
         .from("quote_history")
         .update({ status: "Packing", status_manually_set: true } as never)
         .eq("id", r.id);
-      if (error) { toast.error("Could not update status"); return; }
+      if (error) { console.error("[dispatch] startPacking update failed:", error); toast.error(`Could not update status: ${error.message}`); return; }
       setRows((prev) => prev.map((x) => x.id === r.id ? { ...x, status: "Packing" } : x));
     }
     setActiveId(r.id);
@@ -245,7 +245,7 @@ function PackingDetail({
       } as never)
       .eq("id", row.id);
     setSaving(false);
-    if (error) { toast.error("Could not mark as dispatched"); return; }
+    if (error) { console.error("[dispatch] markDispatched update failed:", error); toast.error(`Could not mark as dispatched: ${error.message}`); return; }
     onUpdated({ status: "Dispatched", dispatched_at: new Date().toISOString(), delivery_address: address, packed_items: checks });
     toast.success("Marked as Dispatched");
     generateDeliveryChallan({ ...row, status: "Dispatched", delivery_address: address }, items);
