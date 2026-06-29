@@ -127,6 +127,14 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { open, prefill, closeQuoteModal } = useQuoteModal();
+  const staff = useStaffMode();
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (staff && STAFF_HIDDEN_ROUTES.includes(location.pathname)) {
+      navigate({ to: "/" });
+    }
+  }, [staff, location.pathname, navigate]);
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SiteHeader />
