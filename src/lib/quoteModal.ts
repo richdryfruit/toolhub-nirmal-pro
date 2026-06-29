@@ -6,12 +6,23 @@ export interface ParsedRfqItem {
   qty: number;
 }
 
+/** New richer extraction shape used by the inbound-email AI agent. */
+export interface ExtractedRfqItem {
+  brand: string | null;
+  item_name: string;
+  model_no: string | null;
+  hsn_code: string | null;
+  qty: number;
+}
+
 export interface QuotePrefill {
   firm?: "nirmal" | "techno";
   smartPasteText?: string;
   autoParse?: boolean;
   /** Pre-parsed items (legacy — currently unused by the inbound webhook). */
   parsedItems?: ParsedRfqItem[];
+  /** Structured AI extraction from the inbound webhook. Bypasses Smart Paste. */
+  extractedItems?: ExtractedRfqItem[];
   /** Client / company name to inject into the Customer field. */
   clientCompanyName?: string;
   /** RFQ inbox row id, marked processed after the modal finishes injecting. */
