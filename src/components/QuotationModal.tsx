@@ -575,15 +575,27 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
   };
 
   /** Add a DB product with a specific qty (merges with existing line). */
-  const addItemWithQty = (p: UnifiedProduct, qty: number) => {
+  const addItemWithQty = (
+    p: UnifiedProduct,
+    qty: number,
+    overrides?: { hsn_code?: string | null },
+  ) => {
     if (p.price == null) return;
     const safeQty = Math.max(1, Math.floor(qty || 1));
     const key = `${p.brand}::${p.model_no}`;
+    const overrideHsn = overrides?.hsn_code?.trim() || null;
     setItems((prev) => {
       const found = prev.find((x) => `${x.brand}::${x.model_no}` === key);
       if (found) {
         return prev.map((x) =>
-          `${x.brand}::${x.model_no}` === key ? { ...x, qty: x.qty + safeQty } : x,
+          `${x.brand}::${x.model_no}` === key
+            ? {
+                ...x,
+                qty: x.qty + safeQty,
+                // Fill HSN from extraction only when DB row was missing it.
+                hsn_code: x.hsn_code ?? overrideHsn,
+              }
+            : x,
         );
       }
       return [
@@ -593,7 +605,7 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
           brand: p.brand,
           model_no: p.model_no,
           description: p.description,
-          hsn_code: p.hsn_code ?? null,
+          hsn_code: (p.hsn_code ?? null) || overrideHsn,
           price: Number(p.price),
           qty: safeQty,
           isPhasedOut: p.is_phased_out === true,
