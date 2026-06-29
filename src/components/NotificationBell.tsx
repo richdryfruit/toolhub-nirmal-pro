@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { toast } from "sonner";
 
+import type { ExtractedRfqItem } from "@/lib/quoteModal";
+
 const EXPIRATION_DAYS = 15;
 
 interface RfqRow {
@@ -16,6 +18,7 @@ interface RfqRow {
   status: string;
   created_at: string;
   email_received_at: string | null;
+  extracted_items: ExtractedRfqItem[] | null;
 }
 
 const TETE_EMAIL = "tete.pimpri@gmail.com";
