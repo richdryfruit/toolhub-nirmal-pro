@@ -20,7 +20,7 @@ export function SiteHeader() {
   const NAV = [
     { to: "/", label: t("nav_home") },
     { to: "/catalogues", label: t("nav_priceLists") },
-    { to: "/brands", label: t("nav_brands") },
+    ...(!staff ? [{ to: "/brands" as const, label: t("nav_brands") }] : []),
     ...(!staff ? [{ to: "/about" as const, label: t("nav_about") }] : []),
     ...(!staff ? [{ to: "/contact" as const, label: t("nav_contact") }] : []),
     ...(!staff
@@ -29,6 +29,7 @@ export function SiteHeader() {
     ...(staff
       ? [
           { to: "/status" as const, label: "Status" },
+          { to: "/dispatch" as const, label: "Dispatch" },
           { to: "/dashboard" as const, label: "Dashboard" },
         ]
       : []),
