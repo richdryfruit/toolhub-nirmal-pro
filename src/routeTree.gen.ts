@@ -17,6 +17,7 @@ import { Route as StanleyToolsPuneRouteImport } from './routes/stanley-tools-pun
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PowerToolsDistributorPuneRouteImport } from './routes/power-tools-distributor-pune'
 import { Route as HandToolsSupplierPuneRouteImport } from './routes/hand-tools-supplier-pune'
+import { Route as DispatchRouteImport } from './routes/dispatch'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CataloguesRouteImport } from './routes/catalogues'
@@ -66,6 +67,11 @@ const HandToolsSupplierPuneRoute = HandToolsSupplierPuneRouteImport.update({
   path: '/hand-tools-supplier-pune',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DispatchRoute = DispatchRouteImport.update({
+  id: '/dispatch',
+  path: '/dispatch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/dispatch': typeof DispatchRoute
   '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
   '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -127,6 +134,7 @@ export interface FileRoutesByTo {
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/dispatch': typeof DispatchRoute
   '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
   '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -145,6 +153,7 @@ export interface FileRoutesById {
   '/catalogues': typeof CataloguesRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/dispatch': typeof DispatchRoute
   '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
   '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -164,6 +173,7 @@ export interface FileRouteTypes {
     | '/catalogues'
     | '/contact'
     | '/dashboard'
+    | '/dispatch'
     | '/hand-tools-supplier-pune'
     | '/power-tools-distributor-pune'
     | '/sitemap.xml'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/catalogues'
     | '/contact'
     | '/dashboard'
+    | '/dispatch'
     | '/hand-tools-supplier-pune'
     | '/power-tools-distributor-pune'
     | '/sitemap.xml'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/catalogues'
     | '/contact'
     | '/dashboard'
+    | '/dispatch'
     | '/hand-tools-supplier-pune'
     | '/power-tools-distributor-pune'
     | '/sitemap.xml'
@@ -216,6 +228,7 @@ export interface RootRouteChildren {
   CataloguesRoute: typeof CataloguesRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRoute
+  DispatchRoute: typeof DispatchRoute
   HandToolsSupplierPuneRoute: typeof HandToolsSupplierPuneRoute
   PowerToolsDistributorPuneRoute: typeof PowerToolsDistributorPuneRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -284,6 +297,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HandToolsSupplierPuneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dispatch': {
+      id: '/dispatch'
+      path: '/dispatch'
+      fullPath: '/dispatch'
+      preLoaderRoute: typeof DispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -344,6 +364,7 @@ const rootRouteChildren: RootRouteChildren = {
   CataloguesRoute: CataloguesRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRoute,
+  DispatchRoute: DispatchRoute,
   HandToolsSupplierPuneRoute: HandToolsSupplierPuneRoute,
   PowerToolsDistributorPuneRoute: PowerToolsDistributorPuneRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

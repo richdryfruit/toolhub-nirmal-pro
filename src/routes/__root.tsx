@@ -1,12 +1,15 @@
-import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { Outlet, createRootRoute, HeadContent, Scripts, Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useQuoteModal } from "@/lib/quoteModal";
+import { useStaffMode } from "@/lib/staffMode";
 
 const QuotationModal = lazy(() => import("@/components/QuotationModal"));
+
+const STAFF_HIDDEN_ROUTES = ["/brands", "/about", "/contact", "/testimonials"];
 
 function NotFoundComponent() {
   return (
