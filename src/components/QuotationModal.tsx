@@ -667,7 +667,10 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
       setCustomer({ company: prefill.clientCompanyName });
     }
 
-    if (prefill.smartPasteText) {
+    if (prefill.extractedItems && prefill.extractedItems.length > 0) {
+      // Structured AI extraction — skip Smart Paste UI, match directly against DB.
+      void runStructuredMatch(prefill.extractedItems);
+    } else if (prefill.smartPasteText) {
       // Raw text handoff — inject into Smart Paste textarea but do NOT auto-parse.
       setSmartOpen(true);
       setPasteText(prefill.smartPasteText);
