@@ -297,6 +297,8 @@ export type Database = {
         Row: {
           company_name: string
           created_at: string
+          delivery_address: string | null
+          dispatched_at: string | null
           firm: string
           follow_up_due_at: string | null
           followup_sent_at: string | null
@@ -304,6 +306,7 @@ export type Database = {
           id: string
           mode: string
           notes: string | null
+          packed_items: Json | null
           quotation_snapshot: Json | null
           status: string
           status_manually_set: boolean
@@ -314,6 +317,8 @@ export type Database = {
         Insert: {
           company_name: string
           created_at?: string
+          delivery_address?: string | null
+          dispatched_at?: string | null
           firm: string
           follow_up_due_at?: string | null
           followup_sent_at?: string | null
@@ -321,6 +326,7 @@ export type Database = {
           id?: string
           mode: string
           notes?: string | null
+          packed_items?: Json | null
           quotation_snapshot?: Json | null
           status?: string
           status_manually_set?: boolean
@@ -331,6 +337,8 @@ export type Database = {
         Update: {
           company_name?: string
           created_at?: string
+          delivery_address?: string | null
+          dispatched_at?: string | null
           firm?: string
           follow_up_due_at?: string | null
           followup_sent_at?: string | null
@@ -338,6 +346,7 @@ export type Database = {
           id?: string
           mode?: string
           notes?: string | null
+          packed_items?: Json | null
           quotation_snapshot?: Json | null
           status?: string
           status_manually_set?: boolean

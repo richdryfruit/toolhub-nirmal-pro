@@ -1,12 +1,15 @@
-import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
-import { lazy, Suspense } from "react";
+import { Outlet, createRootRoute, HeadContent, Scripts, Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useQuoteModal } from "@/lib/quoteModal";
+import { useStaffMode } from "@/lib/staffMode";
 
 const QuotationModal = lazy(() => import("@/components/QuotationModal"));
+
+const STAFF_HIDDEN_ROUTES = ["/brands", "/about", "/contact", "/testimonials"];
 
 function NotFoundComponent() {
   return (
@@ -124,6 +127,14 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { open, prefill, closeQuoteModal } = useQuoteModal();
+  const staff = useStaffMode();
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (staff && STAFF_HIDDEN_ROUTES.includes(location.pathname)) {
+      navigate({ to: "/" });
+    }
+  }, [staff, location.pathname, navigate]);
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SiteHeader />
