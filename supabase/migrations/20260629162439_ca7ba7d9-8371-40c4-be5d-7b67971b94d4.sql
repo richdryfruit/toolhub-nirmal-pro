@@ -1,0 +1,2 @@
+ALTER TABLE public.quote_history DROP CONSTRAINT IF EXISTS quote_history_status_check;
+ALTER TABLE public.quote_history ADD CONSTRAINT quote_history_status_check CHECK (status = ANY (ARRAY['Quoted'::text, 'Follow-up Due'::text, 'Converted'::text, 'Lost'::text, 'Packing'::text, 'Dispatched'::text]));
