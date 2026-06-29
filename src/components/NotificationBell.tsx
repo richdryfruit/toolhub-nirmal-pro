@@ -89,7 +89,7 @@ export function NotificationBell() {
     const { data, error } = await sb
       .from("rfq_inbox")
       .select(
-        "id, recipient_email, sender_email, client_company_name, subject, body, status, created_at, email_received_at",
+        "id, recipient_email, sender_email, client_company_name, subject, body, status, created_at, email_received_at, extracted_items",
       )
       .eq("status", "pending")
       .order("email_received_at", { ascending: false })
