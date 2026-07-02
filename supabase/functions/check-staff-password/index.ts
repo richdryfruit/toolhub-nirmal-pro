@@ -1,12 +1,11 @@
-// Check staff password edge function.
-// Reads STAFF_PASSWORD from Supabase secrets — password never appears in the client bundle.
+// Check staff/boss password edge function.
+// Reads STAFF_PASSWORD and BOSS_PASSWORD from Supabase secrets.
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-// In-memory rate limit (per-isolate). Best-effort.
 const attempts = new Map<string, { count: number; reset: number }>();
 const LIMIT = 5;
 const WINDOW_MS = 60_000;
@@ -52,11 +51,15 @@ Deno.serve(async (req) => {
     /* ignore */
   }
 
-  const expected = Deno.env.get("STAFF_PASSWORD") ?? "";
-  const success = expected.length > 0 && password === expected;
+  const boss = Deno.env.get("BOSS_PASSWORD") ?? "";
+  const staff = Deno.env.get("STAFF_PASSWORD") ?? "";
 
-  return new Response(JSON.stringify({ success }), {
-    status: 200,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+  let role: "boss" | "staff" | null = null;
+  if (boss.length > 0 && password === boss) role = "boss";
+  else if (staff.length > 0 && password === staff) role = "staff";
+
+  return new Response(
+    JSON.stringify({ success: role !== null, role }),
+    { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+  );
 });
