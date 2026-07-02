@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, getStaffMode } from "@/lib/staffMode";
+import { useStaffMode, getStaffMode, useStaffRole } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { requestRestoreLastQuote, printQuotationFromSnapshot } from "@/components/QuotationModal";
