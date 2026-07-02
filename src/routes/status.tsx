@@ -99,6 +99,8 @@ function statusBadge(s: Status) {
 
 function StatusPage() {
   const staff = useStaffMode();
+  const role = useStaffRole();
+  const isBoss = role === "boss";
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
