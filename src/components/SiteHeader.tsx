@@ -5,8 +5,9 @@ import { openQuoteModal } from "@/lib/quoteModal";
 import { useTheme } from "@/lib/theme";
 import { useLang, useT, toggleLang } from "@/lib/i18n";
 import { StaffToggle } from "@/components/StaffToggle";
-import { useStaffMode } from "@/lib/staffMode";
+import { useStaffMode, useStaffRole } from "@/lib/staffMode";
 import { NotificationBell } from "@/components/NotificationBell";
+import { BossTilak } from "@/components/BossTilak";
 
 
 export function SiteHeader() {
