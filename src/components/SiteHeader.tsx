@@ -105,6 +105,8 @@ export function SiteHeader() {
           {staff && <NotificationBell />}
 
           <StaffToggle />
+          {isBoss && <BossTilak className="ml-0.5" />}
+
 
 
           <button
