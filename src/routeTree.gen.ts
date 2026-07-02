@@ -14,6 +14,7 @@ import { Route as TestimonialsRouteImport } from './routes/testimonials'
 import { Route as TapariaToolsPuneRouteImport } from './routes/taparia-tools-pune'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as StanleyToolsPuneRouteImport } from './routes/stanley-tools-pune'
+import { Route as StaffPortalRouteImport } from './routes/staff-portal'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PowerToolsDistributorPuneRouteImport } from './routes/power-tools-distributor-pune'
 import { Route as HandToolsSupplierPuneRouteImport } from './routes/hand-tools-supplier-pune'
@@ -49,6 +50,11 @@ const StatusRoute = StatusRouteImport.update({
 const StanleyToolsPuneRoute = StanleyToolsPuneRouteImport.update({
   id: '/stanley-tools-pune',
   path: '/stanley-tools-pune',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffPortalRoute = StaffPortalRouteImport.update({
+  id: '/staff-portal',
+  path: '/staff-portal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
   '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/staff-portal': typeof StaffPortalRoute
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
   '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/staff-portal': typeof StaffPortalRoute
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/hand-tools-supplier-pune': typeof HandToolsSupplierPuneRoute
   '/power-tools-distributor-pune': typeof PowerToolsDistributorPuneRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/staff-portal': typeof StaffPortalRoute
   '/stanley-tools-pune': typeof StanleyToolsPuneRoute
   '/status': typeof StatusRoute
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/hand-tools-supplier-pune'
     | '/power-tools-distributor-pune'
     | '/sitemap.xml'
+    | '/staff-portal'
     | '/stanley-tools-pune'
     | '/status'
     | '/taparia-tools-pune'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/hand-tools-supplier-pune'
     | '/power-tools-distributor-pune'
     | '/sitemap.xml'
+    | '/staff-portal'
     | '/stanley-tools-pune'
     | '/status'
     | '/taparia-tools-pune'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/hand-tools-supplier-pune'
     | '/power-tools-distributor-pune'
     | '/sitemap.xml'
+    | '/staff-portal'
     | '/stanley-tools-pune'
     | '/status'
     | '/taparia-tools-pune'
@@ -232,6 +244,7 @@ export interface RootRouteChildren {
   HandToolsSupplierPuneRoute: typeof HandToolsSupplierPuneRoute
   PowerToolsDistributorPuneRoute: typeof PowerToolsDistributorPuneRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StaffPortalRoute: typeof StaffPortalRoute
   StanleyToolsPuneRoute: typeof StanleyToolsPuneRoute
   StatusRoute: typeof StatusRoute
   TapariaToolsPuneRoute: typeof TapariaToolsPuneRoute
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/stanley-tools-pune'
       fullPath: '/stanley-tools-pune'
       preLoaderRoute: typeof StanleyToolsPuneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff-portal': {
+      id: '/staff-portal'
+      path: '/staff-portal'
+      fullPath: '/staff-portal'
+      preLoaderRoute: typeof StaffPortalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -368,6 +388,7 @@ const rootRouteChildren: RootRouteChildren = {
   HandToolsSupplierPuneRoute: HandToolsSupplierPuneRoute,
   PowerToolsDistributorPuneRoute: PowerToolsDistributorPuneRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StaffPortalRoute: StaffPortalRoute,
   StanleyToolsPuneRoute: StanleyToolsPuneRoute,
   StatusRoute: StatusRoute,
   TapariaToolsPuneRoute: TapariaToolsPuneRoute,

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, setStaffMode } from "@/lib/staffMode";
+import { useStaffMode, setStaffMode, type StaffRole } from "@/lib/staffMode";
 
 export function StaffToggle() {
   const on = useStaffMode();
@@ -47,11 +47,12 @@ export function StaffToggle() {
         body: { password: pwd },
       });
       if (error) throw error;
-      if (data?.success) {
-        setStaffMode(true);
+      const role = (data?.role ?? null) as StaffRole;
+      if (data?.success && (role === "boss" || role === "staff")) {
+        setStaffMode(role);
         setPrompting(false);
         setPwd("");
-        showToast("Staff mode enabled");
+        showToast(role === "boss" ? "Boss mode enabled" : "Staff mode enabled");
       } else {
         setStaffMode(false);
         setErr("Incorrect password");

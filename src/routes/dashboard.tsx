@@ -30,7 +30,7 @@ import {
 
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, getStaffMode } from "@/lib/staffMode";
+import { useStaffMode, getStaffMode, isBossMode } from "@/lib/staffMode";
 import { useTheme } from "@/lib/theme";
 import { formatINR } from "@/lib/taparia";
 
@@ -99,7 +99,7 @@ export const Route = createFileRoute("/dashboard")({
     ],
   }),
   beforeLoad: () => {
-    if (typeof window !== "undefined" && !getStaffMode()) {
+    if (typeof window !== "undefined" && !isBossMode()) {
       throw redirect({ to: "/" });
     }
   },

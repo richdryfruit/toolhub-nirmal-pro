@@ -437,6 +437,144 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_attendance: {
+        Row: {
+          date: string
+          firm: string
+          id: string
+          marked_at: string
+          marked_by: string
+          staff_id: string
+          status: string
+        }
+        Insert: {
+          date: string
+          firm: string
+          id?: string
+          marked_at?: string
+          marked_by?: string
+          staff_id: string
+          status: string
+        }
+        Update: {
+          date?: string
+          firm?: string
+          id?: string
+          marked_at?: string
+          marked_by?: string
+          staff_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_attendance_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_members: {
+        Row: {
+          base_salary: number
+          created_at: string
+          firm: string
+          full_name: string
+          id: string
+          is_active: boolean
+          joined_date: string
+        }
+        Insert: {
+          base_salary?: number
+          created_at?: string
+          firm: string
+          full_name: string
+          id?: string
+          is_active?: boolean
+          joined_date?: string
+        }
+        Update: {
+          base_salary?: number
+          created_at?: string
+          firm?: string
+          full_name?: string
+          id?: string
+          is_active?: boolean
+          joined_date?: string
+        }
+        Relationships: []
+      }
+      staff_misdemeanors: {
+        Row: {
+          created_at: string
+          date: string
+          description: string
+          id: string
+          staff_id: string
+        }
+        Insert: {
+          created_at?: string
+          date?: string
+          description: string
+          id?: string
+          staff_id: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          description?: string
+          id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_misdemeanors_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          id: string
+          note: string | null
+          staff_id: string
+          type: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          date?: string
+          id?: string
+          note?: string | null
+          staff_id: string
+          type: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          id?: string
+          note?: string | null
+          staff_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_transactions_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stanley_products: {
         Row: {
           base_price: number | null

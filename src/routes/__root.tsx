@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { BossAttendanceBanner } from "@/components/BossAttendanceBanner";
 import { useQuoteModal } from "@/lib/quoteModal";
 import { useStaffMode } from "@/lib/staffMode";
 
@@ -138,6 +139,7 @@ function RootComponent() {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SiteHeader />
+      <BossAttendanceBanner />
       <main className="flex-1">
         <Outlet />
       </main>

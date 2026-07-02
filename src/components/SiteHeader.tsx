@@ -5,8 +5,9 @@ import { openQuoteModal } from "@/lib/quoteModal";
 import { useTheme } from "@/lib/theme";
 import { useLang, useT, toggleLang } from "@/lib/i18n";
 import { StaffToggle } from "@/components/StaffToggle";
-import { useStaffMode } from "@/lib/staffMode";
+import { useStaffMode, useStaffRole } from "@/lib/staffMode";
 import { NotificationBell } from "@/components/NotificationBell";
+import { BossTilak } from "@/components/BossTilak";
 
 
 export function SiteHeader() {
@@ -15,6 +16,8 @@ export function SiteHeader() {
   const [lang] = useLang();
   const t = useT();
   const staff = useStaffMode();
+  const role = useStaffRole();
+  const isBoss = role === "boss";
   const isLight = theme === "light";
 
   const NAV = [
@@ -30,7 +33,12 @@ export function SiteHeader() {
       ? [
           { to: "/status" as const, label: "Status" },
           { to: "/dispatch" as const, label: "Dispatch" },
+        ]
+      : []),
+    ...(isBoss
+      ? [
           { to: "/dashboard" as const, label: "Dashboard" },
+          { to: "/staff-portal" as const, label: "Staff" },
         ]
       : []),
   ] as const;
@@ -97,6 +105,8 @@ export function SiteHeader() {
           {staff && <NotificationBell />}
 
           <StaffToggle />
+          {isBoss && <BossTilak className="ml-0.5" />}
+
 
 
           <button

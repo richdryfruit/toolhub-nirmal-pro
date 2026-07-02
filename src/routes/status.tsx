@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, getStaffMode } from "@/lib/staffMode";
+import { useStaffMode, getStaffMode, useStaffRole } from "@/lib/staffMode";
 import { formatINR } from "@/lib/taparia";
 import { openQuoteModal } from "@/lib/quoteModal";
 import { requestRestoreLastQuote, printQuotationFromSnapshot } from "@/components/QuotationModal";
@@ -99,6 +99,8 @@ function statusBadge(s: Status) {
 
 function StatusPage() {
   const staff = useStaffMode();
+  const role = useStaffRole();
+  const isBoss = role === "boss";
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -349,17 +351,20 @@ function StatusPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Quoted This Month" value={formatINR(stats.totalQuoted)} />
-        <StatCard label="Converted This Month" value={formatINR(stats.totalConverted)} accent="emerald" />
-        <StatCard
-          label="Conversion Rate"
-          value={`${stats.rate}%`}
-          accent="blue"
-          icon={<TrendingUp size={14} />}
-        />
+      <div className={`grid gap-3 grid-cols-1 ${isBoss ? "sm:grid-cols-2 lg:grid-cols-4" : ""}`}>
+        {isBoss && <StatCard label="Quoted This Month" value={formatINR(stats.totalQuoted)} />}
+        {isBoss && <StatCard label="Converted This Month" value={formatINR(stats.totalConverted)} accent="emerald" />}
+        {isBoss && (
+          <StatCard
+            label="Conversion Rate"
+            value={`${stats.rate}%`}
+            accent="blue"
+            icon={<TrendingUp size={14} />}
+          />
+        )}
         <StatCard label="Follow-ups Due Today" value={String(stats.dueToday)} accent="amber" />
       </div>
+
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2 border hairline-strong bg-surface p-3">
