@@ -139,6 +139,7 @@ function RootComponent() {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SiteHeader />
+      <BossAttendanceBanner />
       <main className="flex-1">
         <Outlet />
       </main>
