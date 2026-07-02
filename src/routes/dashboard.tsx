@@ -99,7 +99,7 @@ export const Route = createFileRoute("/dashboard")({
     ],
   }),
   beforeLoad: () => {
-    if (typeof window !== "undefined" && !getStaffMode()) {
+    if (typeof window !== "undefined" && !isBossMode()) {
       throw redirect({ to: "/" });
     }
   },
