@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useStaffMode, setStaffMode } from "@/lib/staffMode";
+import { useStaffMode, setStaffMode, type StaffRole } from "@/lib/staffMode";
 
 export function StaffToggle() {
   const on = useStaffMode();
