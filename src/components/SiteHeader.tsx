@@ -16,6 +16,8 @@ export function SiteHeader() {
   const [lang] = useLang();
   const t = useT();
   const staff = useStaffMode();
+  const role = useStaffRole();
+  const isBoss = role === "boss";
   const isLight = theme === "light";
 
   const NAV = [
@@ -31,7 +33,12 @@ export function SiteHeader() {
       ? [
           { to: "/status" as const, label: "Status" },
           { to: "/dispatch" as const, label: "Dispatch" },
+        ]
+      : []),
+    ...(isBoss
+      ? [
           { to: "/dashboard" as const, label: "Dashboard" },
+          { to: "/staff-portal" as const, label: "Staff" },
         ]
       : []),
   ] as const;
