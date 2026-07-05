@@ -446,8 +446,6 @@ function PackingDetail({
           saving={saving}
         />
       )}
-        </div>
-      </div>
     </div>
   );
 }
