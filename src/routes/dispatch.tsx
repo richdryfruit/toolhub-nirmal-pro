@@ -24,6 +24,8 @@ interface Snapshot {
   items: SnapshotItem[];
 }
 
+type PublicDispatchStatus = "Dispatched" | "In Transit" | "Delivered";
+
 interface Row {
   id: string;
   company_name: string;
@@ -34,7 +36,19 @@ interface Row {
   delivery_address: string | null;
   packed_items: Record<string, boolean> | null;
   dispatched_at: string | null;
+  tracking_token: string | null;
+  recipient_email: string | null;
+  recipient_phone: string | null;
+  tracking_notes: string | null;
+  dispatch_status: PublicDispatchStatus | null;
 }
+
+function makeTrackingToken(): string {
+  const raw = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "").toUpperCase();
+  return raw.slice(0, 10);
+}
+
+const TRACK_BASE = "https://nirmalenterprises.net/track";
 
 export const Route = createFileRoute("/dispatch")({
   head: () => ({
@@ -80,7 +94,7 @@ function DispatchPage() {
     setLoading(true);
     const { data, error } = await supabase
       .from("quote_history")
-      .select("id,company_name,firm,created_at,status,quotation_snapshot,delivery_address,packed_items,dispatched_at")
+      .select("id,company_name,firm,created_at,status,quotation_snapshot,delivery_address,packed_items,dispatched_at,tracking_token,recipient_email,recipient_phone,tracking_notes,dispatch_status")
       .in("status", ["Converted", "Packing", "Dispatched"])
       .order("created_at", { ascending: false })
       .limit(300);
@@ -180,6 +194,31 @@ function DispatchPage() {
                             <><PackageCheck size={12} /> Start Packing</>}
                         </button>
                       </div>
+                      {r.status === "Dispatched" && r.tracking_token && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <DispatchStatusSelect
+                            value={(r.dispatch_status ?? "Dispatched") as PublicDispatchStatus}
+                            onChange={async (next) => {
+                              const prev = r.dispatch_status;
+                              setRows((rows) => rows.map((x) => x.id === r.id ? { ...x, dispatch_status: next } : x));
+                              const { error } = await supabase
+                                .from("quote_history")
+                                .update({ dispatch_status: next } as never)
+                                .eq("id", r.id);
+                              if (error) {
+                                console.error("[dispatch] status update failed:", error);
+                                toast.error(`Could not update status: ${error.message}`);
+                                setRows((rows) => rows.map((x) => x.id === r.id ? { ...x, dispatch_status: prev } : x));
+                              } else {
+                                toast.success(`Marked as ${next}`);
+                              }
+                            }}
+                          />
+                          {r.dispatch_status === "Delivered" && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">🏠 Delivered</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -205,6 +244,10 @@ function PackingDetail({
   const [checks, setChecks] = useState<Record<string, boolean>>(() => row.packed_items ?? {});
   const [address, setAddress] = useState<string>(row.delivery_address ?? "");
   const [saving, setSaving] = useState(false);
+  const [showDispatchForm, setShowDispatchForm] = useState(false);
+  const [email, setEmail] = useState<string>(row.recipient_email ?? "");
+  const [phone, setPhone] = useState<string>(row.recipient_phone ?? "");
+  const [note, setNote] = useState<string>(row.tracking_notes ?? "");
 
   const keyFor = (idx: number, it: SnapshotItem) => `${idx}:${it.model_no}`;
   const allChecked = items.length > 0 && items.every((it, i) => checks[keyFor(i, it)]);
@@ -230,24 +273,68 @@ function PackingDetail({
     toast.success("Delivery address saved");
   };
 
-  const markDispatched = async () => {
+  const openDispatchForm = () => {
     if (!allChecked) return;
     if (!address.trim()) { toast.error("Enter a delivery address first."); return; }
+    setShowDispatchForm(true);
+  };
+
+  const confirmDispatch = async () => {
+    const cleanEmail = email.trim();
+    const cleanPhone = phone.replace(/\D/g, "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) { toast.error("Enter a valid recipient email."); return; }
+    if (cleanPhone.length !== 10) { toast.error("Phone must be 10 digits."); return; }
+
     setSaving(true);
+    const token = makeTrackingToken();
+    const dispatchedAtISO = new Date().toISOString();
     const { error } = await supabase
       .from("quote_history")
       .update({
         status: "Dispatched",
         status_manually_set: true,
-        dispatched_at: new Date().toISOString(),
+        dispatched_at: dispatchedAtISO,
         delivery_address: address,
         packed_items: checks,
+        tracking_token: token,
+        recipient_email: cleanEmail,
+        recipient_phone: cleanPhone,
+        tracking_notes: note.trim() || null,
+        dispatch_status: "Dispatched",
       } as never)
       .eq("id", row.id);
     setSaving(false);
-    if (error) { console.error("[dispatch] markDispatched update failed:", error); toast.error(`Could not mark as dispatched: ${error.message}`); return; }
-    onUpdated({ status: "Dispatched", dispatched_at: new Date().toISOString(), delivery_address: address, packed_items: checks });
-    toast.success("Marked as Dispatched");
+    if (error) {
+      console.error("[dispatch] confirmDispatch update failed:", error);
+      toast.error(`Could not mark as dispatched: ${error.message}`);
+      return;
+    }
+
+    const trackUrl = `${TRACK_BASE}/${token}`;
+    const noteLine = note.trim() ? `\n${note.trim()}\n` : "";
+    const waText =
+      `Hello from Nirmal Enterprises! 📦\n\nYour order has been dispatched.\n\nTrack it here: ${trackUrl}\n${noteLine}\nThank you!\nNirmal Enterprises`;
+    const emailSubject = "Your Order from Nirmal Enterprises has been Dispatched";
+    const emailBody =
+      `Dear Customer,\n\nYour order has been dispatched.\n\nTrack your order: ${trackUrl}\n${note.trim() ? `\nNote: ${note.trim()}\n` : ""}\nQueries: nirmal.ent@gmail.com\n\nNirmal Enterprises`;
+
+    try { await navigator.clipboard.writeText(trackUrl); } catch { /* clipboard denied */ }
+    window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(waText)}`, "_blank");
+    window.open(`mailto:${cleanEmail}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`, "_blank");
+
+    onUpdated({
+      status: "Dispatched",
+      dispatched_at: dispatchedAtISO,
+      delivery_address: address,
+      packed_items: checks,
+      tracking_token: token,
+      recipient_email: cleanEmail,
+      recipient_phone: cleanPhone,
+      tracking_notes: note.trim() || null,
+      dispatch_status: "Dispatched",
+    });
+    setShowDispatchForm(false);
+    toast.success("Order dispatched! Tracking link copied. WhatsApp and email opened.");
     generateDeliveryChallan({ ...row, status: "Dispatched", delivery_address: address }, items);
   };
 
@@ -327,7 +414,7 @@ function PackingDetail({
 
           {!isDispatched ? (
             <button
-              onClick={markDispatched}
+              onClick={openDispatchForm}
               disabled={!allChecked || saving || !address.trim()}
               className="w-full inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold uppercase tracking-wider hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
             >
@@ -349,12 +436,41 @@ function PackingDetail({
             </p>
           )}
           {isDispatched && (
-            <div className="border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 px-3 py-2 text-xs inline-flex items-center gap-2">
-              <CheckCircle2 size={14} /> Dispatched {row.dispatched_at ? fmtDate(row.dispatched_at) : ""}
+            <div className="space-y-2">
+              <div className="border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 px-3 py-2 text-xs inline-flex items-center gap-2">
+                <CheckCircle2 size={14} /> Dispatched {row.dispatched_at ? fmtDate(row.dispatched_at) : ""}
+              </div>
+              {row.tracking_token && (
+                <div className="border hairline-strong bg-background/40 p-3 text-[11px] space-y-1">
+                  <div className="uppercase tracking-wider text-muted-foreground">Tracking link</div>
+                  <a
+                    href={`${TRACK_BASE}/${row.tracking_token}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono text-primary break-all hover:underline"
+                  >
+                    {TRACK_BASE}/{row.tracking_token}
+                  </a>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
+
+      {showDispatchForm && (
+        <DispatchConfirmModal
+          email={email}
+          phone={phone}
+          note={note}
+          onEmail={setEmail}
+          onPhone={setPhone}
+          onNote={setNote}
+          onCancel={() => setShowDispatchForm(false)}
+          onConfirm={confirmDispatch}
+          saving={saving}
+        />
+      )}
     </div>
   );
 }
@@ -436,4 +552,107 @@ function generateDeliveryChallan(row: Row, items: SnapshotItem[]) {
   doc.text("For Nirmal Enterprises (Authorised Signatory)", W - M - 220, ny + 12);
 
   doc.save(`DeliveryChallan_${row.company_name.replace(/[^a-z0-9]+/gi, "_")}_${fmtDate(row.dispatched_at || new Date().toISOString())}.pdf`);
+}
+
+function DispatchStatusSelect({
+  value,
+  onChange,
+}: {
+  value: PublicDispatchStatus;
+  onChange: (next: PublicDispatchStatus) => void | Promise<void>;
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value as PublicDispatchStatus)}
+      className="bg-background border hairline-strong text-[11px] px-2 py-1 focus:outline-none focus:border-primary"
+    >
+      <option value="Dispatched">Dispatched</option>
+      <option value="In Transit">In Transit</option>
+      <option value="Delivered">Delivered</option>
+    </select>
+  );
+}
+
+function DispatchConfirmModal({
+  email,
+  phone,
+  note,
+  onEmail,
+  onPhone,
+  onNote,
+  onCancel,
+  onConfirm,
+  saving,
+}: {
+  email: string;
+  phone: string;
+  note: string;
+  onEmail: (v: string) => void;
+  onPhone: (v: string) => void;
+  onNote: (v: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+  saving: boolean;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onCancel}>
+      <div className="w-full max-w-md bg-background border hairline-strong p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="font-mono text-xs uppercase tracking-[0.3em] text-primary mb-1">Confirm Dispatch</div>
+        <h2 className="font-display text-2xl font-bold mb-4">Send tracking to customer</h2>
+
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1">Recipient Email *</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => onEmail(e.target.value)}
+              placeholder="customer@example.com"
+              className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1">Recipient Phone * (10 digits)</label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => onPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              placeholder="9876543210"
+              maxLength={10}
+              className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1">Message for customer (optional)</label>
+            <textarea
+              value={note}
+              onChange={(e) => onNote(e.target.value)}
+              rows={3}
+              placeholder="Expected delivery: 2-3 days"
+              className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 mt-6">
+          <button
+            onClick={onCancel}
+            disabled={saving}
+            className="px-4 py-2 text-xs font-semibold uppercase tracking-wider border hairline-strong hover:border-primary"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={saving}
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 disabled:opacity-40"
+          >
+            {saving ? <Loader2 className="animate-spin" size={14} /> : <Truck size={14} />}
+            Confirm Dispatch
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

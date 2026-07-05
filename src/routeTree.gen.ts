@@ -26,6 +26,7 @@ import { Route as BrandsRouteImport } from './routes/brands'
 import { Route as BoschToolsPuneRouteImport } from './routes/bosch-tools-pune'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as TrackTokenRouteImport } from './routes/track.$token'
 
 const ToolsDistributorPuneRoute = ToolsDistributorPuneRouteImport.update({
   id: '/tools-distributor-pune',
@@ -113,6 +114,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrackTokenRoute = TrackTokenRouteImport.update({
+  id: '/track/$token',
+  path: '/track/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
   '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
+  '/track/$token': typeof TrackTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
   '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
+  '/track/$token': typeof TrackTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/taparia-tools-pune': typeof TapariaToolsPuneRoute
   '/testimonials': typeof TestimonialsRoute
   '/tools-distributor-pune': typeof ToolsDistributorPuneRoute
+  '/track/$token': typeof TrackTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/taparia-tools-pune'
     | '/testimonials'
     | '/tools-distributor-pune'
+    | '/track/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/taparia-tools-pune'
     | '/testimonials'
     | '/tools-distributor-pune'
+    | '/track/$token'
   id:
     | '__root__'
     | '/'
@@ -230,6 +241,7 @@ export interface FileRouteTypes {
     | '/taparia-tools-pune'
     | '/testimonials'
     | '/tools-distributor-pune'
+    | '/track/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -250,6 +262,7 @@ export interface RootRouteChildren {
   TapariaToolsPuneRoute: typeof TapariaToolsPuneRoute
   TestimonialsRoute: typeof TestimonialsRoute
   ToolsDistributorPuneRoute: typeof ToolsDistributorPuneRoute
+  TrackTokenRoute: typeof TrackTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -373,6 +386,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/track/$token': {
+      id: '/track/$token'
+      path: '/track/$token'
+      fullPath: '/track/$token'
+      preLoaderRoute: typeof TrackTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -394,6 +414,7 @@ const rootRouteChildren: RootRouteChildren = {
   TapariaToolsPuneRoute: TapariaToolsPuneRoute,
   TestimonialsRoute: TestimonialsRoute,
   ToolsDistributorPuneRoute: ToolsDistributorPuneRoute,
+  TrackTokenRoute: TrackTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
