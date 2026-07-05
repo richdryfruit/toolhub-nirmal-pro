@@ -298,6 +298,7 @@ export type Database = {
           company_name: string
           created_at: string
           delivery_address: string | null
+          dispatch_status: string | null
           dispatched_at: string | null
           firm: string
           follow_up_due_at: string | null
@@ -308,16 +309,21 @@ export type Database = {
           notes: string | null
           packed_items: Json | null
           quotation_snapshot: Json | null
+          recipient_email: string | null
+          recipient_phone: string | null
           status: string
           status_manually_set: boolean
           status_updated_at: string
           tally_synced: boolean
           tally_synced_at: string | null
+          tracking_notes: string | null
+          tracking_token: string | null
         }
         Insert: {
           company_name: string
           created_at?: string
           delivery_address?: string | null
+          dispatch_status?: string | null
           dispatched_at?: string | null
           firm: string
           follow_up_due_at?: string | null
@@ -328,16 +334,21 @@ export type Database = {
           notes?: string | null
           packed_items?: Json | null
           quotation_snapshot?: Json | null
+          recipient_email?: string | null
+          recipient_phone?: string | null
           status?: string
           status_manually_set?: boolean
           status_updated_at?: string
           tally_synced?: boolean
           tally_synced_at?: string | null
+          tracking_notes?: string | null
+          tracking_token?: string | null
         }
         Update: {
           company_name?: string
           created_at?: string
           delivery_address?: string | null
+          dispatch_status?: string | null
           dispatched_at?: string | null
           firm?: string
           follow_up_due_at?: string | null
@@ -348,11 +359,15 @@ export type Database = {
           notes?: string | null
           packed_items?: Json | null
           quotation_snapshot?: Json | null
+          recipient_email?: string | null
+          recipient_phone?: string | null
           status?: string
           status_manually_set?: boolean
           status_updated_at?: string
           tally_synced?: boolean
           tally_synced_at?: string | null
+          tracking_notes?: string | null
+          tracking_token?: string | null
         }
         Relationships: []
       }
@@ -681,6 +696,17 @@ export type Database = {
       create_brand_table: { Args: { p_table_name: string }; Returns: undefined }
       delete_all_rows: { Args: { p_table_name: string }; Returns: undefined }
       drop_brand_table: { Args: { p_table_name: string }; Returns: undefined }
+      get_order_tracking: {
+        Args: { p_token: string }
+        Returns: {
+          company_name: string
+          created_at: string
+          dispatch_status: string
+          dispatched_at: string
+          firm: string
+          tracking_notes: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
