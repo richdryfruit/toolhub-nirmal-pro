@@ -136,6 +136,15 @@ function RootComponent() {
       navigate({ to: "/" });
     }
   }, [staff, location.pathname, navigate]);
+  const isTrackPage = location.pathname.startsWith("/track/");
+  if (isTrackPage) {
+    return (
+      <div className="min-h-screen flex flex-col bg-background">
+        <Outlet />
+        <Toaster position="top-center" theme="dark" richColors />
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SiteHeader />
