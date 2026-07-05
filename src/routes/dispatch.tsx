@@ -24,6 +24,8 @@ interface Snapshot {
   items: SnapshotItem[];
 }
 
+type PublicDispatchStatus = "Dispatched" | "In Transit" | "Delivered";
+
 interface Row {
   id: string;
   company_name: string;
@@ -34,7 +36,19 @@ interface Row {
   delivery_address: string | null;
   packed_items: Record<string, boolean> | null;
   dispatched_at: string | null;
+  tracking_token: string | null;
+  recipient_email: string | null;
+  recipient_phone: string | null;
+  tracking_notes: string | null;
+  dispatch_status: PublicDispatchStatus | null;
 }
+
+function makeTrackingToken(): string {
+  const raw = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "").toUpperCase();
+  return raw.slice(0, 10);
+}
+
+const TRACK_BASE = "https://nirmalenterprises.net/track";
 
 export const Route = createFileRoute("/dispatch")({
   head: () => ({
