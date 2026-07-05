@@ -219,6 +219,10 @@ function PackingDetail({
   const [checks, setChecks] = useState<Record<string, boolean>>(() => row.packed_items ?? {});
   const [address, setAddress] = useState<string>(row.delivery_address ?? "");
   const [saving, setSaving] = useState(false);
+  const [showDispatchForm, setShowDispatchForm] = useState(false);
+  const [email, setEmail] = useState<string>(row.recipient_email ?? "");
+  const [phone, setPhone] = useState<string>(row.recipient_phone ?? "");
+  const [note, setNote] = useState<string>(row.tracking_notes ?? "");
 
   const keyFor = (idx: number, it: SnapshotItem) => `${idx}:${it.model_no}`;
   const allChecked = items.length > 0 && items.every((it, i) => checks[keyFor(i, it)]);
@@ -244,24 +248,68 @@ function PackingDetail({
     toast.success("Delivery address saved");
   };
 
-  const markDispatched = async () => {
+  const openDispatchForm = () => {
     if (!allChecked) return;
     if (!address.trim()) { toast.error("Enter a delivery address first."); return; }
+    setShowDispatchForm(true);
+  };
+
+  const confirmDispatch = async () => {
+    const cleanEmail = email.trim();
+    const cleanPhone = phone.replace(/\D/g, "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) { toast.error("Enter a valid recipient email."); return; }
+    if (cleanPhone.length !== 10) { toast.error("Phone must be 10 digits."); return; }
+
     setSaving(true);
+    const token = makeTrackingToken();
+    const dispatchedAtISO = new Date().toISOString();
     const { error } = await supabase
       .from("quote_history")
       .update({
         status: "Dispatched",
         status_manually_set: true,
-        dispatched_at: new Date().toISOString(),
+        dispatched_at: dispatchedAtISO,
         delivery_address: address,
         packed_items: checks,
+        tracking_token: token,
+        recipient_email: cleanEmail,
+        recipient_phone: cleanPhone,
+        tracking_notes: note.trim() || null,
+        dispatch_status: "Dispatched",
       } as never)
       .eq("id", row.id);
     setSaving(false);
-    if (error) { console.error("[dispatch] markDispatched update failed:", error); toast.error(`Could not mark as dispatched: ${error.message}`); return; }
-    onUpdated({ status: "Dispatched", dispatched_at: new Date().toISOString(), delivery_address: address, packed_items: checks });
-    toast.success("Marked as Dispatched");
+    if (error) {
+      console.error("[dispatch] confirmDispatch update failed:", error);
+      toast.error(`Could not mark as dispatched: ${error.message}`);
+      return;
+    }
+
+    const trackUrl = `${TRACK_BASE}/${token}`;
+    const noteLine = note.trim() ? `\n${note.trim()}\n` : "";
+    const waText =
+      `Hello from Nirmal Enterprises! 📦\n\nYour order has been dispatched.\n\nTrack it here: ${trackUrl}\n${noteLine}\nThank you!\nNirmal Enterprises`;
+    const emailSubject = "Your Order from Nirmal Enterprises has been Dispatched";
+    const emailBody =
+      `Dear Customer,\n\nYour order has been dispatched.\n\nTrack your order: ${trackUrl}\n${note.trim() ? `\nNote: ${note.trim()}\n` : ""}\nQueries: nirmal.ent@gmail.com\n\nNirmal Enterprises`;
+
+    try { await navigator.clipboard.writeText(trackUrl); } catch { /* clipboard denied */ }
+    window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(waText)}`, "_blank");
+    window.open(`mailto:${cleanEmail}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`, "_blank");
+
+    onUpdated({
+      status: "Dispatched",
+      dispatched_at: dispatchedAtISO,
+      delivery_address: address,
+      packed_items: checks,
+      tracking_token: token,
+      recipient_email: cleanEmail,
+      recipient_phone: cleanPhone,
+      tracking_notes: note.trim() || null,
+      dispatch_status: "Dispatched",
+    });
+    setShowDispatchForm(false);
+    toast.success("Order dispatched! Tracking link copied. WhatsApp and email opened.");
     generateDeliveryChallan({ ...row, status: "Dispatched", delivery_address: address }, items);
   };
 
