@@ -194,6 +194,31 @@ function DispatchPage() {
                             <><PackageCheck size={12} /> Start Packing</>}
                         </button>
                       </div>
+                      {r.status === "Dispatched" && r.tracking_token && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <DispatchStatusSelect
+                            value={(r.dispatch_status ?? "Dispatched") as PublicDispatchStatus}
+                            onChange={async (next) => {
+                              const prev = r.dispatch_status;
+                              setRows((rows) => rows.map((x) => x.id === r.id ? { ...x, dispatch_status: next } : x));
+                              const { error } = await supabase
+                                .from("quote_history")
+                                .update({ dispatch_status: next } as never)
+                                .eq("id", r.id);
+                              if (error) {
+                                console.error("[dispatch] status update failed:", error);
+                                toast.error(`Could not update status: ${error.message}`);
+                                setRows((rows) => rows.map((x) => x.id === r.id ? { ...x, dispatch_status: prev } : x));
+                              } else {
+                                toast.success(`Marked as ${next}`);
+                              }
+                            }}
+                          />
+                          {r.dispatch_status === "Delivered" && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">🏠 Delivered</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
