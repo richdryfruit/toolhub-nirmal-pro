@@ -94,7 +94,7 @@ function DispatchPage() {
     setLoading(true);
     const { data, error } = await supabase
       .from("quote_history")
-      .select("id,company_name,firm,created_at,status,quotation_snapshot,delivery_address,packed_items,dispatched_at")
+      .select("id,company_name,firm,created_at,status,quotation_snapshot,delivery_address,packed_items,dispatched_at,tracking_token,recipient_email,recipient_phone,tracking_notes,dispatch_status")
       .in("status", ["Converted", "Packing", "Dispatched"])
       .order("created_at", { ascending: false })
       .limit(300);
