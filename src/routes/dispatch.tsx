@@ -553,3 +553,106 @@ function generateDeliveryChallan(row: Row, items: SnapshotItem[]) {
 
   doc.save(`DeliveryChallan_${row.company_name.replace(/[^a-z0-9]+/gi, "_")}_${fmtDate(row.dispatched_at || new Date().toISOString())}.pdf`);
 }
+
+function DispatchStatusSelect({
+  value,
+  onChange,
+}: {
+  value: PublicDispatchStatus;
+  onChange: (next: PublicDispatchStatus) => void | Promise<void>;
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value as PublicDispatchStatus)}
+      className="bg-background border hairline-strong text-[11px] px-2 py-1 focus:outline-none focus:border-primary"
+    >
+      <option value="Dispatched">Dispatched</option>
+      <option value="In Transit">In Transit</option>
+      <option value="Delivered">Delivered</option>
+    </select>
+  );
+}
+
+function DispatchConfirmModal({
+  email,
+  phone,
+  note,
+  onEmail,
+  onPhone,
+  onNote,
+  onCancel,
+  onConfirm,
+  saving,
+}: {
+  email: string;
+  phone: string;
+  note: string;
+  onEmail: (v: string) => void;
+  onPhone: (v: string) => void;
+  onNote: (v: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+  saving: boolean;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onCancel}>
+      <div className="w-full max-w-md bg-background border hairline-strong p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="font-mono text-xs uppercase tracking-[0.3em] text-primary mb-1">Confirm Dispatch</div>
+        <h2 className="font-display text-2xl font-bold mb-4">Send tracking to customer</h2>
+
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1">Recipient Email *</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => onEmail(e.target.value)}
+              placeholder="customer@example.com"
+              className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1">Recipient Phone * (10 digits)</label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => onPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              placeholder="9876543210"
+              maxLength={10}
+              className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1">Message for customer (optional)</label>
+            <textarea
+              value={note}
+              onChange={(e) => onNote(e.target.value)}
+              rows={3}
+              placeholder="Expected delivery: 2-3 days"
+              className="w-full bg-background border hairline-strong px-3 py-2 text-sm focus:outline-none focus:border-primary"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 mt-6">
+          <button
+            onClick={onCancel}
+            disabled={saving}
+            className="px-4 py-2 text-xs font-semibold uppercase tracking-wider border hairline-strong hover:border-primary"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={saving}
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-primary/90 disabled:opacity-40"
+          >
+            {saving ? <Loader2 className="animate-spin" size={14} /> : <Truck size={14} />}
+            Confirm Dispatch
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
