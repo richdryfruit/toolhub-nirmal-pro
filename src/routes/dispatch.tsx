@@ -389,7 +389,7 @@ function PackingDetail({
 
           {!isDispatched ? (
             <button
-              onClick={markDispatched}
+              onClick={openDispatchForm}
               disabled={!allChecked || saving || !address.trim()}
               className="w-full inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold uppercase tracking-wider hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
             >
@@ -411,10 +411,41 @@ function PackingDetail({
             </p>
           )}
           {isDispatched && (
-            <div className="border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 px-3 py-2 text-xs inline-flex items-center gap-2">
-              <CheckCircle2 size={14} /> Dispatched {row.dispatched_at ? fmtDate(row.dispatched_at) : ""}
+            <div className="space-y-2">
+              <div className="border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 px-3 py-2 text-xs inline-flex items-center gap-2">
+                <CheckCircle2 size={14} /> Dispatched {row.dispatched_at ? fmtDate(row.dispatched_at) : ""}
+              </div>
+              {row.tracking_token && (
+                <div className="border hairline-strong bg-background/40 p-3 text-[11px] space-y-1">
+                  <div className="uppercase tracking-wider text-muted-foreground">Tracking link</div>
+                  <a
+                    href={`${TRACK_BASE}/${row.tracking_token}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono text-primary break-all hover:underline"
+                  >
+                    {TRACK_BASE}/{row.tracking_token}
+                  </a>
+                </div>
+              )}
             </div>
           )}
+        </div>
+      </div>
+
+      {showDispatchForm && (
+        <DispatchConfirmModal
+          email={email}
+          phone={phone}
+          note={note}
+          onEmail={setEmail}
+          onPhone={setPhone}
+          onNote={setNote}
+          onCancel={() => setShowDispatchForm(false)}
+          onConfirm={confirmDispatch}
+          saving={saving}
+        />
+      )}
         </div>
       </div>
     </div>
