@@ -286,7 +286,10 @@ const sb = supabase as unknown as {
     update: (patch: AnyRow) => {
       eq: (c: string, v: unknown) => Promise<{ error: unknown }>;
     };
-    delete: () => { eq: (c: string, v: unknown) => Promise<{ error: unknown }> };
+    delete: () => {
+      eq: (c: string, v: unknown) => Promise<{ error: unknown }>;
+      neq: (c: string, v: unknown) => Promise<{ error: unknown }>;
+    };
   };
   rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
 };
