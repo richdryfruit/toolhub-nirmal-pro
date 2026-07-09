@@ -286,10 +286,21 @@ const sb = supabase as unknown as {
     update: (patch: AnyRow) => {
       eq: (c: string, v: unknown) => Promise<{ error: unknown }>;
     };
-    delete: () => { eq: (c: string, v: unknown) => Promise<{ error: unknown }> };
+    delete: () => {
+      eq: (c: string, v: unknown) => Promise<{ error: unknown }>;
+      neq: (c: string, v: unknown) => Promise<{ error: unknown }>;
+    };
   };
   rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
 };
+
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
+async function clearTableRows(tableName: string): Promise<{ error: unknown }> {
+  // Supabase JS blocks unfiltered DELETE. Use a filter that matches every real row.
+  const { error } = await sb.from(tableName).delete().neq("id", NIL_UUID);
+  return { error };
+}
 
 async function fetchAllRows(tableName: string): Promise<AnyRow[]> {
   const { data, error } = (await (
@@ -363,7 +374,7 @@ export async function importPriceList(opts: {
     tableName = overwriteOf.table_name;
     action = "overwrite";
     rowsBefore = await fetchAllRows(tableName);
-    const { error: delErr } = await sb.rpc("delete_all_rows", { p_table_name: tableName });
+    const { error: delErr } = await clearTableRows(tableName);
     if (delErr) throw new Error(`Failed to clear table: ${(delErr as Error).message}`);
   } else {
     tableName = newTableName(companyName);
@@ -470,9 +481,7 @@ export async function undoLast(): Promise<{ ok: boolean; message: string }> {
     await sb.from("registered_brand_tables").delete().eq("table_name", last.table_name);
   } else if (last.action === "overwrite" || last.action === "delete") {
     // Restore rows_before
-    const { error: clrErr } = await sb.rpc("delete_all_rows", {
-      p_table_name: last.table_name,
-    });
+    const { error: clrErr } = await clearTableRows(last.table_name);
     if (clrErr) return { ok: false, message: `Clear failed: ${(clrErr as Error).message}` };
     const restore = (last.rows_before ?? []).map((r) => {
       // Drop id so DB regenerates; keep other fields
@@ -563,7 +572,7 @@ export async function listActiveBrands(): Promise<BrandSummary[]> {
 
 export async function deleteBrand(b: BrandSummary): Promise<{ ok: boolean; message: string }> {
   const rowsBefore = await fetchAllRows(b.table_name);
-  const { error: delErr } = await sb.rpc("delete_all_rows", { p_table_name: b.table_name });
+  const { error: delErr } = await clearTableRows(b.table_name);
   if (delErr) return { ok: false, message: (delErr as Error).message };
   if (!b.is_standard) {
     await sb
