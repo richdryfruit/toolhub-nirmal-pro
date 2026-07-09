@@ -291,6 +291,14 @@ const sb = supabase as unknown as {
   rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
 };
 
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
+async function clearTableRows(tableName: string): Promise<{ error: unknown }> {
+  // Supabase JS blocks unfiltered DELETE. Use a filter that matches every real row.
+  const { error } = await sb.from(tableName).delete().neq("id", NIL_UUID);
+  return { error };
+}
+
 async function fetchAllRows(tableName: string): Promise<AnyRow[]> {
   const { data, error } = (await (
     sb.from(tableName).select("*") as unknown as Promise<{ data: AnyRow[] | null; error: unknown }>
