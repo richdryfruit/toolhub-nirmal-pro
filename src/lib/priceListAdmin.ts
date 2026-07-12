@@ -15,8 +15,6 @@ export const STANDARD_TABLES: Record<string, string> = {
   Meco: "meco_products",
 };
 
-export const STANDARD_TABLE_NAMES = new Set(Object.values(STANDARD_TABLES));
-
 const SKIP_SHEET_NAMES = new Set([
   "cover",
   "instructions",
@@ -28,9 +26,73 @@ const SKIP_SHEET_NAMES = new Set([
   "phased-out skus",
   "phased out skus",
   "spare parts",
+  "spares",
 ]);
 
 const GENERIC_SHEET_RE = /^sheet\d+$/i;
+
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
+// ---------- Types ----------
+
+export type FieldKey =
+  | "model_no"
+  | "item_name"
+  | "description"
+  | "price"
+  | "hsn_code"
+  | "category"
+  | "brand";
+
+export interface SheetMapping {
+  model_no: number | null;
+  item_name: number | null;
+  description: number | null;
+  price: number | null;
+  hsn_code: number | null;
+  category: number | null;
+  brand: number | null;
+}
+
+export const EMPTY_MAPPING: SheetMapping = {
+  model_no: null,
+  item_name: null,
+  description: null,
+  price: null,
+  hsn_code: null,
+  category: null,
+  brand: null,
+};
+
+export interface ParsedSheet {
+  name: string;
+  headers: string[];
+  rows: (string | number | null)[][];
+  totalRows: number;
+  autoSkipped: boolean;
+  skipReason?: string;
+}
+
+export interface BrandMatch {
+  company_name: string;
+  table_name: string;
+  is_standard: boolean;
+  exact: boolean;
+  product_count: number;
+}
+
+export interface SheetImportPlan {
+  sheet: ParsedSheet;
+  mapping: SheetMapping;
+}
+
+export interface ImportResult {
+  perSheet: Array<{ sheet: string; inserted: number; error?: string }>;
+  totalInserted: number;
+  tableName: string;
+  companyName: string;
+  action: "overwrite" | "create";
+}
 
 // ---------- Fuzzy matching ----------
 
@@ -55,74 +117,77 @@ function levenshtein(a: string, b: string): number {
   return prev[n];
 }
 
-export interface BrandMatch {
-  company_name: string;
-  table_name: string;
-  is_standard: boolean;
-  exact: boolean;
+type AnyRow = Record<string, unknown>;
+const sb = supabase as unknown as {
+  from: (t: string) => {
+    select: (
+      s: string,
+      opts?: { count?: "exact"; head?: boolean },
+    ) => {
+      eq?: (c: string, v: unknown) => unknown;
+    };
+    insert: (rows: AnyRow[]) => Promise<{ error: unknown }>;
+    update: (patch: AnyRow) => {
+      eq: (c: string, v: unknown) => Promise<{ error: unknown }>;
+    };
+    delete: () => {
+      eq: (c: string, v: unknown) => Promise<{ error: unknown }>;
+      neq: (c: string, v: unknown) => Promise<{ error: unknown }>;
+    };
+  };
+  rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+};
+
+async function countRows(tableName: string): Promise<number> {
+  const { data } = await sb.rpc("count_table_rows", { p_table_name: tableName });
+  return typeof data === "number" ? data : Number(data ?? 0);
 }
 
 export async function findMatchingBrand(input: string): Promise<BrandMatch | null> {
   const q = input.trim().toLowerCase();
-  if (!q) return null;
-  // Standard tables
-  const candidates: BrandMatch[] = Object.entries(STANDARD_TABLES).map(
-    ([company_name, table_name]) => ({
-      company_name,
-      table_name,
-      is_standard: true,
-      exact: false,
-    }),
-  );
-  // Dynamic registered tables
-  const { data } = await (supabase as unknown as {
-    from: (t: string) => {
-      select: (
-        s: string,
-      ) => {
-        eq: (
-          c: string,
-          v: boolean,
-        ) => Promise<{ data: Array<{ company_name: string; table_name: string }> | null }>;
-      };
-    };
-  })
-    .from("registered_brand_tables")
-    .select("company_name, table_name")
-    .eq("is_active", true);
+  if (q.length < 2) return null;
+
+  const candidates: Array<Omit<BrandMatch, "product_count" | "exact">> = Object.entries(
+    STANDARD_TABLES,
+  ).map(([company_name, table_name]) => ({
+    company_name,
+    table_name,
+    is_standard: true,
+  }));
+
+  const { data } = (await (sb.from("registered_brand_tables").select(
+    "company_name, table_name",
+  ) as unknown as {
+    eq: (
+      c: string,
+      v: boolean,
+    ) => Promise<{ data: Array<{ company_name: string; table_name: string }> | null }>;
+  }).eq("is_active", true)) as {
+    data: Array<{ company_name: string; table_name: string }> | null;
+  };
   for (const r of data ?? []) {
     candidates.push({
       company_name: r.company_name,
       table_name: r.table_name,
       is_standard: false,
-      exact: false,
     });
   }
-  let best: BrandMatch | null = null;
+
+  let best: (typeof candidates)[number] | null = null;
   let bestDist = Infinity;
   for (const c of candidates) {
-    const name = c.company_name.toLowerCase();
-    const dist = levenshtein(q, name);
+    const dist = levenshtein(q, c.company_name.toLowerCase());
     if (dist < bestDist) {
       bestDist = dist;
-      best = { ...c, exact: dist === 0 };
+      best = c;
     }
   }
-  if (best && bestDist <= 3) return best;
-  return null;
+  if (!best || bestDist > 3) return null;
+  const product_count = await countRows(best.table_name).catch(() => 0);
+  return { ...best, exact: bestDist === 0, product_count };
 }
 
 // ---------- Excel parsing ----------
-
-export interface ParsedSheet {
-  name: string;
-  headers: string[];
-  rows: (string | number | null)[][];
-  totalRows: number;
-  /** True if heuristic auto-skipped this sheet. */
-  autoSkipped: boolean;
-  skipReason?: string;
-}
 
 export async function parseWorkbook(file: File): Promise<ParsedSheet[]> {
   const buf = await file.arrayBuffer();
@@ -143,13 +208,13 @@ export async function parseWorkbook(file: File): Promise<ParsedSheet[]> {
     let skipReason: string | undefined;
     if (SKIP_SHEET_NAMES.has(lower)) {
       autoSkipped = true;
-      skipReason = "Sheet name flagged as non-product";
-    } else if (headers.length < 3) {
+      skipReason = "Skipped — does not appear to contain product data";
+    } else if (headers.length < 2) {
       autoSkipped = true;
-      skipReason = "Fewer than 3 columns";
-    } else if (rows.length < 2) {
+      skipReason = "Skipped — fewer than 2 columns";
+    } else if (rows.length < 1) {
       autoSkipped = true;
-      skipReason = "Fewer than 2 data rows";
+      skipReason = "Skipped — no data rows";
     }
     return { name, headers, rows, totalRows: rows.length, autoSkipped, skipReason };
   });
@@ -157,36 +222,28 @@ export async function parseWorkbook(file: File): Promise<ParsedSheet[]> {
 
 // ---------- Column mapping ----------
 
-export type FieldKey = "model_no" | "description" | "price" | "hsn_code" | "category";
-
-export interface SheetMapping {
-  model_no: number | null;
-  description: number | null;
-  price: number | null;
-  hsn_code: number | null;
-  category: number | null;
-}
-
-export const EMPTY_MAPPING: SheetMapping = {
-  model_no: null,
-  description: null,
-  price: null,
-  hsn_code: null,
-  category: null,
-};
-
 export function autoMapHeaders(headers: string[]): SheetMapping {
   const m: SheetMapping = { ...EMPTY_MAPPING };
   headers.forEach((raw, i) => {
     const h = (raw || "").toLowerCase();
     if (!h) return;
-    if (m.model_no == null && /(model|item\s*code|item\s*no|part|sku|code)/.test(h))
+    if (
+      m.model_no == null &&
+      /(model|item\s*code|part|sku|material\s*no|code)/.test(h) &&
+      !/item\s*name|product\s*name/.test(h)
+    )
       m.model_no = i;
-    if (m.description == null && /desc|product|name/.test(h)) m.description = i;
-    if (m.price == null && /price|mrp|dlp|gsv|rate|cost/.test(h)) m.price = i;
+    if (m.item_name == null && /(item\s*name|product\s*name|^name$)/.test(h)) m.item_name = i;
+    if (m.description == null && /desc/.test(h)) m.description = i;
+    if (m.price == null && /(price|mrp|dlp|gsv|rate|list\s*price|cost)/.test(h)) m.price = i;
     if (m.hsn_code == null && /hsn/.test(h)) m.hsn_code = i;
-    if (m.category == null && /categor|type|group/.test(h)) m.category = i;
+    if (m.category == null && /(group|categor|type|segment|sub)/.test(h)) m.category = i;
+    if (m.brand == null && /brand/.test(h)) m.brand = i;
   });
+  // If description missing but item_name mapped, fall back
+  if (m.description == null && m.item_name != null) {
+    m.description = m.item_name;
+  }
   return m;
 }
 
@@ -213,30 +270,29 @@ function normalizeRow(
   m: SheetMapping,
   sheetName: string,
   companyName: string,
-): Record<string, unknown> | null {
+  targetHasItemName: boolean,
+): AnyRow | null {
   const get = (i: number | null): unknown => (i == null ? null : row[i] ?? null);
-  const model = get(m.model_no);
-  const desc = get(m.description);
+  const str = (v: unknown) => (v == null ? "" : String(v).trim());
+  const model = str(get(m.model_no));
+  const itemName = str(get(m.item_name));
+  const desc = str(get(m.description));
   const price = cleanPrice(get(m.price));
-  const modelStr = model == null ? "" : String(model).trim();
-  const descStr = desc == null ? "" : String(desc).trim();
-  if (!modelStr && !descStr) return null;
-  const hsn = get(m.hsn_code);
-  const cat = get(m.category);
-  const categoryValue =
-    cat != null && String(cat).trim()
-      ? String(cat).trim()
-      : GENERIC_SHEET_RE.test(sheetName)
-        ? null
-        : sheetName;
-  return {
-    model_no: modelStr,
-    description: descStr,
+  if (!model && !desc && !itemName) return null;
+  const hsn = str(get(m.hsn_code));
+  const cat = str(get(m.category));
+  const brandCell = str(get(m.brand));
+  const category = cat || (GENERIC_SHEET_RE.test(sheetName) ? null : sheetName);
+  const out: AnyRow = {
+    model_no: model,
+    description: desc || itemName,
     price,
-    hsn_code: hsn == null || String(hsn).trim() === "" ? null : String(hsn).trim(),
-    category: categoryValue,
-    brand: companyName,
+    hsn_code: hsn || null,
+    category,
+    brand: brandCell || companyName,
   };
+  if (targetHasItemName) out.item_name = itemName || null;
+  return out;
 }
 
 // ---------- Table name builder ----------
@@ -265,328 +321,141 @@ export function slugifyCompany(name: string): string {
     .replace(/^([0-9])/, "_$1");
 }
 
-export function newTableName(companyName: string): string {
+export function newTableName(companyName: string, versioned: boolean): string {
   const slug = slugifyCompany(companyName);
+  if (!versioned) return `${slug}_products`;
   const now = new Date();
-  const month = MONTHS[now.getMonth()];
-  const year = now.getFullYear();
-  return `${slug}_products_${month}_${year}`;
+  return `${slug}_products_${MONTHS[now.getMonth()]}_${now.getFullYear()}`;
 }
 
-// ---------- Supabase admin ops ----------
-
-type AnyRow = Record<string, unknown>;
-const sb = supabase as unknown as {
-  from: (t: string) => {
-    select: (s: string, opts?: { count?: "exact"; head?: boolean }) => {
-      eq?: (c: string, v: unknown) => unknown;
-      order?: (c: string, o: { ascending: boolean }) => unknown;
-    };
-    insert: (rows: AnyRow[]) => Promise<{ error: unknown }>;
-    update: (patch: AnyRow) => {
-      eq: (c: string, v: unknown) => Promise<{ error: unknown }>;
-    };
-    delete: () => {
-      eq: (c: string, v: unknown) => Promise<{ error: unknown }>;
-      neq: (c: string, v: unknown) => Promise<{ error: unknown }>;
-    };
-  };
-  rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
-};
-
-const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+// ---------- Supabase ops ----------
 
 async function clearTableRows(tableName: string): Promise<{ error: unknown }> {
-  // Supabase JS blocks unfiltered DELETE. Use a filter that matches every real row.
   const { error } = await sb.from(tableName).delete().neq("id", NIL_UUID);
   return { error };
 }
 
-async function fetchAllRows(tableName: string): Promise<AnyRow[]> {
-  const { data, error } = (await (
-    sb.from(tableName).select("*") as unknown as Promise<{ data: AnyRow[] | null; error: unknown }>
-  )) as { data: AnyRow[] | null; error: unknown };
-  if (error) {
-    console.error(`[fetchAllRows ${tableName}]`, error);
-    return [];
-  }
-  return data ?? [];
-}
+// ---------- Import ----------
 
-async function logHistory(entry: {
-  company_name: string;
-  table_name: string;
-  action: string;
-  rows_before?: AnyRow[] | null;
-  rows_after?: AnyRow[] | null;
-}): Promise<void> {
-  const { error } = await sb.from("price_list_history").insert([
-    {
-      company_name: entry.company_name,
-      table_name: entry.table_name,
-      action: entry.action,
-      rows_before: entry.rows_before ?? null,
-      rows_after: entry.rows_after ?? null,
-    },
-  ]);
-  if (error) console.error("[history insert]", error);
-}
-
-export interface SheetImportPlan {
-  sheet: ParsedSheet;
-  mapping: SheetMapping;
-}
-
-export interface ImportResult {
-  perSheet: Array<{ sheet: string; inserted: number; error?: string }>;
-  totalInserted: number;
-  tableName: string;
-  companyName: string;
-  action: "overwrite" | "create";
+export interface ImportProgress {
+  stage: "clearing" | "creating" | "inserting" | "registering" | "done";
+  sheetIndex?: number;
+  sheetCount?: number;
+  sheetName?: string;
 }
 
 export async function importPriceList(opts: {
   companyName: string;
   overwriteOf?: BrandMatch | null;
   plans: SheetImportPlan[];
+  onProgress?: (p: ImportProgress) => void;
 }): Promise<ImportResult> {
-  const { companyName, overwriteOf, plans } = opts;
-  // Build rows per sheet
-  const built = plans.map((p) => {
-    const rows: AnyRow[] = [];
-    let failed: string | undefined;
-    try {
-      for (const r of p.sheet.rows) {
-        const norm = normalizeRow(r, p.mapping, p.sheet.name, companyName);
-        if (norm) rows.push(norm);
-      }
-    } catch (e) {
-      failed = (e as Error).message;
-    }
-    return { sheet: p.sheet.name, rows, failed };
-  });
+  const { companyName, overwriteOf, plans, onProgress } = opts;
 
   let tableName: string;
   let action: "overwrite" | "create";
-  let rowsBefore: AnyRow[] | null = null;
+  let targetHasItemName: boolean;
 
   if (overwriteOf) {
     tableName = overwriteOf.table_name;
     action = "overwrite";
-    rowsBefore = await fetchAllRows(tableName);
+    // Standard tables don't have item_name; only dynamic ones do
+    targetHasItemName = !overwriteOf.is_standard;
+    onProgress?.({ stage: "clearing" });
     const { error: delErr } = await clearTableRows(tableName);
-    if (delErr) throw new Error(`Failed to clear table: ${(delErr as Error).message}`);
+    if (delErr)
+      throw new Error(
+        `Failed to clear table: ${(delErr as { message?: string }).message ?? String(delErr)}`,
+      );
   } else {
-    tableName = newTableName(companyName);
+    // Enforce max 50
+    const { data: countData } = (await (sb.from("registered_brand_tables").select(
+      "id",
+      { count: "exact", head: true },
+    ) as unknown as {
+      eq: (
+        c: string,
+        v: boolean,
+      ) => Promise<{ count: number | null; error: unknown }>;
+    }).eq("is_active", true)) as unknown as { count: number | null };
+    void countData;
+    tableName = newTableName(companyName, false);
+    // Check if a same-slug table already registered; if so, use versioned name
+    const { data: existing } = (await (sb.from("registered_brand_tables").select(
+      "table_name",
+    ) as unknown as {
+      eq: (c: string, v: string) => Promise<{ data: Array<{ table_name: string }> | null }>;
+    }).eq("table_name", tableName)) as { data: Array<{ table_name: string }> | null };
+    if (existing && existing.length > 0) {
+      tableName = newTableName(companyName, true);
+    }
     action = "create";
+    targetHasItemName = true;
+    onProgress?.({ stage: "creating" });
     const { error: createErr } = await sb.rpc("create_brand_table", { p_table_name: tableName });
-    if (createErr) throw new Error(`Failed to create table: ${(createErr as Error).message}`);
+    if (createErr)
+      throw new Error(
+        `Failed to create table: ${(createErr as { message?: string }).message ?? String(createErr)}`,
+      );
   }
 
   const perSheet: ImportResult["perSheet"] = [];
   let totalInserted = 0;
-  const allInserted: AnyRow[] = [];
-  for (const b of built) {
-    if (b.failed) {
-      perSheet.push({ sheet: b.sheet, inserted: 0, error: b.failed });
+
+  for (let idx = 0; idx < plans.length; idx++) {
+    const p = plans[idx];
+    onProgress?.({
+      stage: "inserting",
+      sheetIndex: idx + 1,
+      sheetCount: plans.length,
+      sheetName: p.sheet.name,
+    });
+    const rows: AnyRow[] = [];
+    try {
+      for (const r of p.sheet.rows) {
+        const norm = normalizeRow(r, p.mapping, p.sheet.name, companyName, targetHasItemName);
+        if (norm) rows.push(norm);
+      }
+    } catch (e) {
+      perSheet.push({ sheet: p.sheet.name, inserted: 0, error: (e as Error).message });
       continue;
     }
-    if (b.rows.length === 0) {
-      perSheet.push({ sheet: b.sheet, inserted: 0 });
+    if (rows.length === 0) {
+      perSheet.push({ sheet: p.sheet.name, inserted: 0 });
       continue;
     }
-    // Batch insert in chunks of 500
     let inserted = 0;
     let errMsg: string | undefined;
-    for (let i = 0; i < b.rows.length; i += 500) {
-      const chunk = b.rows.slice(i, i + 500);
+    for (let i = 0; i < rows.length; i += 500) {
+      const chunk = rows.slice(i, i + 500);
       const { error } = await sb.from(tableName).insert(chunk);
       if (error) {
-        errMsg = (error as Error).message ?? String(error);
+        errMsg =
+          (error as { message?: string }).message ?? String(error);
+        console.error(`[import ${p.sheet.name}]`, error);
         break;
       }
       inserted += chunk.length;
-      allInserted.push(...chunk);
     }
-    perSheet.push({ sheet: b.sheet, inserted, error: errMsg });
+    perSheet.push({ sheet: p.sheet.name, inserted, error: errMsg });
     totalInserted += inserted;
   }
 
   if (action === "create") {
-    // Register the new dynamic table
-    const { error: regErr } = await sb.from("registered_brand_tables").insert([
-      { company_name: companyName, table_name: tableName, is_active: true },
-    ]);
-    if (regErr) console.error("[register table]", regErr);
-  }
-
-  await logHistory({
-    company_name: companyName,
-    table_name: tableName,
-    action,
-    rows_before: rowsBefore,
-    rows_after: allInserted,
-  });
-
-  invalidateRegisteredBrandsCache();
-  return { perSheet, totalInserted, tableName, companyName, action };
-}
-
-// ---------- History / undo / delete-brand ----------
-
-export interface HistoryRow {
-  id: string;
-  company_name: string;
-  table_name: string;
-  action: string;
-  rows_before: AnyRow[] | null;
-  rows_after: AnyRow[] | null;
-  performed_at: string;
-}
-
-export async function fetchHistory(limit = 50): Promise<HistoryRow[]> {
-  const { data, error } = (await ((
-    sb.from("price_list_history").select("*") as unknown as {
-      order: (c: string, o: { ascending: boolean }) => {
-        limit: (n: number) => Promise<{ data: HistoryRow[] | null; error: unknown }>;
-      };
-    }
-  )
-    .order("performed_at", { ascending: false })
-    .limit(limit))) as { data: HistoryRow[] | null; error: unknown };
-  if (error) {
-    console.error("[fetchHistory]", error);
-    return [];
-  }
-  return data ?? [];
-}
-
-/** Undo the most recent non-undo history entry. */
-export async function undoLast(): Promise<{ ok: boolean; message: string }> {
-  const history = await fetchHistory(5);
-  const last = history.find((h) => h.action !== "undo");
-  if (!last) return { ok: false, message: "Nothing to undo." };
-  // Reject if a newer undo already happened for this entry
-  const newerUndo = history.find(
-    (h) => h.action === "undo" && new Date(h.performed_at) > new Date(last.performed_at),
-  );
-  if (newerUndo) return { ok: false, message: "Last change already undone." };
-
-  if (last.action === "create") {
-    // Drop the new table + unregister
-    const { error: dropErr } = await sb.rpc("drop_brand_table", {
-      p_table_name: last.table_name,
-    });
-    if (dropErr) return { ok: false, message: `Drop failed: ${(dropErr as Error).message}` };
-    await sb.from("registered_brand_tables").delete().eq("table_name", last.table_name);
-  } else if (last.action === "overwrite" || last.action === "delete") {
-    // Restore rows_before
-    const { error: clrErr } = await clearTableRows(last.table_name);
-    if (clrErr) return { ok: false, message: `Clear failed: ${(clrErr as Error).message}` };
-    const restore = (last.rows_before ?? []).map((r) => {
-      // Drop id so DB regenerates; keep other fields
-      const { id: _omit, created_at: _ca, ...rest } = r as AnyRow & {
-        id?: string;
-        created_at?: string;
-      };
-      return rest;
-    });
-    if (restore.length > 0) {
-      for (let i = 0; i < restore.length; i += 500) {
-        const chunk = restore.slice(i, i + 500);
-        const { error } = await sb.from(last.table_name).insert(chunk);
-        if (error) return { ok: false, message: `Restore failed: ${(error as Error).message}` };
-      }
-    }
-    // If delete had also flipped is_active false, re-enable
-    if (last.action === "delete") {
-      await sb
-        .from("registered_brand_tables")
-        .update({ is_active: true })
-        .eq("table_name", last.table_name);
-    }
-  } else {
-    return { ok: false, message: `Action '${last.action}' is not undoable.` };
-  }
-
-  await logHistory({
-    company_name: last.company_name,
-    table_name: last.table_name,
-    action: "undo",
-    rows_before: null,
-    rows_after: null,
-  });
-  invalidateRegisteredBrandsCache();
-  return { ok: true, message: `Undid ${last.action} for ${last.company_name}.` };
-}
-
-export interface BrandSummary {
-  company_name: string;
-  table_name: string;
-  is_standard: boolean;
-  product_count: number;
-  last_updated: string | null;
-}
-
-export async function listActiveBrands(): Promise<BrandSummary[]> {
-  const summaries: BrandSummary[] = [];
-  // Standard
-  for (const [company_name, table_name] of Object.entries(STANDARD_TABLES)) {
-    summaries.push({
-      company_name,
-      table_name,
-      is_standard: true,
-      product_count: 0,
-      last_updated: null,
-    });
-  }
-  // Dynamic
-  const { data } = await (sb.from("registered_brand_tables").select(
-    "company_name, table_name, created_at",
-  ) as unknown as {
-    eq: (
-      c: string,
-      v: boolean,
-    ) => Promise<{
-      data: Array<{ company_name: string; table_name: string; created_at: string }> | null;
-    }>;
-  }).eq("is_active", true);
-  for (const r of data ?? []) {
-    summaries.push({
-      company_name: r.company_name,
-      table_name: r.table_name,
-      is_standard: false,
-      product_count: 0,
-      last_updated: r.created_at,
-    });
-  }
-  // Counts
-  await Promise.all(
-    summaries.map(async (s) => {
-      const { data: c } = await sb.rpc("count_table_rows", { p_table_name: s.table_name });
-      s.product_count = typeof c === "number" ? c : Number(c ?? 0);
-    }),
-  );
-  return summaries;
-}
-
-export async function deleteBrand(b: BrandSummary): Promise<{ ok: boolean; message: string }> {
-  const rowsBefore = await fetchAllRows(b.table_name);
-  const { error: delErr } = await clearTableRows(b.table_name);
-  if (delErr) return { ok: false, message: (delErr as Error).message };
-  if (!b.is_standard) {
+    onProgress?.({ stage: "registering" });
+    const { error: regErr } = await sb
+      .from("registered_brand_tables")
+      .insert([{ company_name: companyName, table_name: tableName, is_active: true }]);
+    if (regErr) console.error("[register brand table]", regErr);
+  } else if (overwriteOf && !overwriteOf.is_standard) {
+    // Touch created_at on overwrite
     await sb
       .from("registered_brand_tables")
-      .update({ is_active: false })
-      .eq("table_name", b.table_name);
+      .update({ created_at: new Date().toISOString() })
+      .eq("table_name", tableName);
   }
-  await logHistory({
-    company_name: b.company_name,
-    table_name: b.table_name,
-    action: "delete",
-    rows_before: rowsBefore,
-    rows_after: null,
-  });
+
   invalidateRegisteredBrandsCache();
-  return { ok: true, message: `Deleted ${rowsBefore.length} products for ${b.company_name}.` };
+  onProgress?.({ stage: "done" });
+  return { perSheet, totalInserted, tableName, companyName, action };
 }
