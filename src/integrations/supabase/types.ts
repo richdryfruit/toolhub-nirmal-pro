@@ -263,36 +263,6 @@ export type Database = {
         }
         Relationships: []
       }
-      price_list_history: {
-        Row: {
-          action: string
-          company_name: string
-          id: string
-          performed_at: string
-          rows_after: Json | null
-          rows_before: Json | null
-          table_name: string
-        }
-        Insert: {
-          action: string
-          company_name: string
-          id?: string
-          performed_at?: string
-          rows_after?: Json | null
-          rows_before?: Json | null
-          table_name: string
-        }
-        Update: {
-          action?: string
-          company_name?: string
-          id?: string
-          performed_at?: string
-          rows_after?: Json | null
-          rows_before?: Json | null
-          table_name?: string
-        }
-        Relationships: []
-      }
       quote_history: {
         Row: {
           company_name: string

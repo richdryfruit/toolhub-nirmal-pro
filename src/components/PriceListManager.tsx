@@ -1,6 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Upload, History, Trash2, Undo2, AlertTriangle, FileSpreadsheet, Check } from "lucide-react";
+import {
+  Loader2,
+  Upload,
+  AlertTriangle,
+  FileSpreadsheet,
+  Check,
+  ChevronLeft,
+  X,
+} from "lucide-react";
 import {
   Sheet as Drawer,
   SheetContent,
@@ -8,37 +16,23 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useDebounced } from "@/hooks/useDebounced";
 import {
   findMatchingBrand,
   parseWorkbook,
   autoMapHeaders,
   headersIdentical,
   importPriceList,
-  fetchHistory,
-  undoLast,
-  listActiveBrands,
-  deleteBrand,
   EMPTY_MAPPING,
   type BrandMatch,
   type ParsedSheet,
   type SheetMapping,
-  type HistoryRow,
-  type BrandSummary,
   type SheetImportPlan,
+  type FieldKey,
+  type ImportProgress,
 } from "@/lib/priceListAdmin";
 
 interface Props {
@@ -46,431 +40,559 @@ interface Props {
   onClose: () => void;
 }
 
-type Step = 1 | 2 | 3 | 4;
-type Tab = "upload" | "history" | "brands";
+type Step = "brand" | "file" | "mapping" | "importing" | "done";
+
+const REQUIRED_FIELDS: FieldKey[] = ["model_no", "description", "price"];
+
+const FIELD_LABELS: Record<FieldKey, string> = {
+  model_no: "Model Number / Item Code *",
+  item_name: "Item Name",
+  description: "Description *",
+  price: "Price *",
+  hsn_code: "HSN Code",
+  category: "Group / Category",
+  brand: "Brand",
+};
 
 export function PriceListManager({ open, onClose }: Props) {
-  const [tab, setTab] = useState<Tab>("upload");
+  const [step, setStep] = useState<Step>("brand");
 
-  return (
-    <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle className="font-display uppercase tracking-wide">
-            Price List Manager
-          </SheetTitle>
-          <SheetDescription>
-            Staff-only tools to upload, manage, and roll back brand price lists.
-          </SheetDescription>
-        </SheetHeader>
-
-        <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="upload">
-              <Upload className="mr-1" /> Upload
-            </TabsTrigger>
-            <TabsTrigger value="history">
-              <History className="mr-1" /> History
-            </TabsTrigger>
-            <TabsTrigger value="brands">
-              <FileSpreadsheet className="mr-1" /> Brands
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="upload" className="mt-4">
-            <UploadFlow onDone={() => setTab("history")} />
-          </TabsContent>
-          <TabsContent value="history" className="mt-4">
-            <HistoryPanel />
-          </TabsContent>
-          <TabsContent value="brands" className="mt-4">
-            <ManageBrandsPanel />
-          </TabsContent>
-        </Tabs>
-      </SheetContent>
-    </Drawer>
-  );
-}
-
-// =================== Upload flow ===================
-
-function UploadFlow({ onDone }: { onDone: () => void }) {
-  const [step, setStep] = useState<Step>(1);
-  const [companyName, setCompanyName] = useState("");
+  // Phase A
+  const [brandInput, setBrandInput] = useState("");
+  const debouncedBrand = useDebounced(brandInput, 250);
   const [match, setMatch] = useState<BrandMatch | null>(null);
-  const [matchLoading, setMatchLoading] = useState(false);
-  const [overwriteAck, setOverwriteAck] = useState(false);
-  const [existingCount, setExistingCount] = useState<number | null>(null);
+  const [checkingMatch, setCheckingMatch] = useState(false);
+  const [overwriteChoice, setOverwriteChoice] = useState<"overwrite" | "new" | null>(null);
 
+  // Phase B
   const [file, setFile] = useState<File | null>(null);
   const [sheets, setSheets] = useState<ParsedSheet[]>([]);
-  const [selectedSheets, setSelectedSheets] = useState<Record<string, boolean>>({});
-  const [mappings, setMappings] = useState<Record<string, SheetMapping>>({});
-  const [importing, setImporting] = useState(false);
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const [parsing, setParsing] = useState(false);
 
-  // Fuzzy-match company name as the user types
+  // Phase C
+  const [mappings, setMappings] = useState<Record<string, SheetMapping>>({});
+  const [sharedMapping, setSharedMapping] = useState<SheetMapping>(EMPTY_MAPPING);
+  const [shared, setShared] = useState(true);
+
+  // Phase D
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const [result, setResult] = useState<null | {
+    ok: boolean;
+    message: string;
+    total?: number;
+    perSheet?: Array<{ sheet: string; inserted: number; error?: string }>;
+  }>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const reset = () => {
+    setStep("brand");
+    setBrandInput("");
+    setMatch(null);
+    setOverwriteChoice(null);
+    setFile(null);
+    setSheets([]);
+    setSelected({});
+    setMappings({});
+    setSharedMapping(EMPTY_MAPPING);
+    setShared(true);
+    setProgress(null);
+    setResult(null);
+  };
+
   useEffect(() => {
-    const q = companyName.trim();
-    if (!q) {
+    if (!open) {
+      // Delay to allow closing animation
+      const t = setTimeout(reset, 200);
+      return () => clearTimeout(t);
+    }
+  }, [open]);
+
+  // Fuzzy match on brand input
+  useEffect(() => {
+    let cancelled = false;
+    if (debouncedBrand.trim().length < 2) {
       setMatch(null);
-      setExistingCount(null);
-      setOverwriteAck(false);
+      setCheckingMatch(false);
       return;
     }
-    setMatchLoading(true);
-    const t = setTimeout(async () => {
-      const m = await findMatchingBrand(q);
-      setMatch(m);
-      setMatchLoading(false);
-      if (m) {
-        // Fetch count
-        try {
-          const { supabase } = await import("@/integrations/supabase/client");
-          const { data } = await (supabase as unknown as {
-            rpc: (n: string, a: Record<string, unknown>) => Promise<{ data: unknown }>;
-          }).rpc("count_table_rows", { p_table_name: m.table_name });
-          setExistingCount(typeof data === "number" ? data : Number(data ?? 0));
-        } catch {
-          setExistingCount(null);
+    setCheckingMatch(true);
+    findMatchingBrand(debouncedBrand)
+      .then((m) => {
+        if (!cancelled) {
+          setMatch(m);
+          setCheckingMatch(false);
         }
-      } else {
-        setExistingCount(null);
-        setOverwriteAck(false);
-      }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [companyName]);
+      })
+      .catch(() => {
+        if (!cancelled) setCheckingMatch(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedBrand]);
 
-  const onFile = async (f: File) => {
+  const effectiveBrandName =
+    overwriteChoice === "overwrite" && match ? match.company_name : brandInput.trim();
+
+  const canContinueFromBrand =
+    brandInput.trim().length >= 2 && (!match || overwriteChoice !== null);
+
+  const goToFile = () => {
+    if (!canContinueFromBrand) return;
+    setStep("file");
+  };
+
+  const onFileChosen = async (f: File) => {
     setFile(f);
+    setParsing(true);
     try {
       const parsed = await parseWorkbook(f);
       setSheets(parsed);
       const sel: Record<string, boolean> = {};
       const maps: Record<string, SheetMapping> = {};
-      parsed.forEach((s) => {
+      for (const s of parsed) {
         sel[s.name] = !s.autoSkipped;
         maps[s.name] = autoMapHeaders(s.headers);
-      });
-      setSelectedSheets(sel);
+      }
+      setSelected(sel);
       setMappings(maps);
-      setStep(2);
+      const activeSheets = parsed.filter((s) => sel[s.name]);
+      if (activeSheets.length > 0) {
+        const same = headersIdentical(activeSheets);
+        setShared(same);
+        setSharedMapping(autoMapHeaders(activeSheets[0].headers));
+      }
     } catch (e) {
-      toast.error(`Failed to read workbook: ${(e as Error).message}`);
+      toast.error(`Failed to read file: ${(e as Error).message}`);
+      setFile(null);
+    } finally {
+      setParsing(false);
     }
   };
 
-  const selectedList = sheets.filter((s) => selectedSheets[s.name]);
-  const shared = headersIdentical(selectedList);
+  const activeSheets = useMemo(
+    () => sheets.filter((s) => selected[s.name]),
+    [sheets, selected],
+  );
 
-  const canStep1Next = companyName.trim().length > 0 && (!match || overwriteAck);
-  const canStep3Next =
-    selectedList.length > 0 &&
-    selectedList.every((s) => {
-      const m = mappings[s.name] ?? EMPTY_MAPPING;
-      return m.model_no != null && m.description != null && m.price != null;
-    });
+  const goToMapping = () => {
+    if (activeSheets.length === 0) {
+      toast.error("Select at least one sheet.");
+      return;
+    }
+    const same = headersIdentical(activeSheets);
+    setShared(same);
+    if (same) {
+      setSharedMapping(autoMapHeaders(activeSheets[0].headers));
+    }
+    setStep("mapping");
+  };
 
-  const doImport = async () => {
-    setImporting(true);
+  const getMappingFor = (sheetName: string): SheetMapping =>
+    shared ? sharedMapping : mappings[sheetName] ?? EMPTY_MAPPING;
+
+  const setMappingFor = (sheetName: string, m: SheetMapping) => {
+    if (shared) setSharedMapping(m);
+    else setMappings((prev) => ({ ...prev, [sheetName]: m }));
+  };
+
+  const mappingValid = (m: SheetMapping) =>
+    REQUIRED_FIELDS.every((f) => m[f] != null);
+
+  const allMappingsValid = shared
+    ? mappingValid(sharedMapping)
+    : activeSheets.every((s) => mappingValid(mappings[s.name] ?? EMPTY_MAPPING));
+
+  const runImport = async () => {
+    setStep("importing");
+    setProgress({ stage: "clearing" });
+    setResult(null);
+    const plans: SheetImportPlan[] = activeSheets.map((s) => ({
+      sheet: s,
+      mapping: shared ? sharedMapping : mappings[s.name] ?? EMPTY_MAPPING,
+    }));
     try {
-      const plans: SheetImportPlan[] = selectedList.map((s) => ({
-        sheet: s,
-        mapping: mappings[s.name] ?? EMPTY_MAPPING,
-      }));
-      const result = await importPriceList({
-        companyName: companyName.trim(),
-        overwriteOf: match && overwriteAck ? match : null,
+      const r = await importPriceList({
+        companyName: effectiveBrandName,
+        overwriteOf: overwriteChoice === "overwrite" ? match : null,
         plans,
+        onProgress: (p) => setProgress(p),
       });
-      const failures = result.perSheet.filter((p) => p.error);
-      if (failures.length && result.totalInserted === 0) {
-        toast.error(
-          `Import failed. ${failures.map((f) => `${f.sheet}: ${f.error}`).join("; ")}`,
-        );
+      const anyErr = r.perSheet.some((s) => s.error);
+      setResult({
+        ok: !anyErr,
+        message: anyErr
+          ? `Imported ${r.totalInserted} products with some sheet errors.`
+          : `Successfully imported ${r.totalInserted} products for ${r.companyName}.`,
+        total: r.totalInserted,
+        perSheet: r.perSheet,
+      });
+      if (anyErr) {
+        toast.error("Import completed with errors — see details.");
       } else {
-        const breakdown = result.perSheet
-          .map((p) => `${p.sheet}: ${p.inserted}${p.error ? ` (err: ${p.error})` : ""}`)
-          .join(", ");
-        toast.success(
-          `Imported ${result.totalInserted} products for ${result.companyName} (${breakdown})`,
-        );
-        onDone();
-        // Reset
-        setStep(1);
-        setCompanyName("");
-        setFile(null);
-        setSheets([]);
-        setSelectedSheets({});
-        setMappings({});
-        setOverwriteAck(false);
-        setMatch(null);
+        toast.success(`Imported ${r.totalInserted} products for ${r.companyName}`);
       }
+      setStep("done");
     } catch (e) {
-      toast.error(`Import failed: ${(e as Error).message}`);
-    } finally {
-      setImporting(false);
+      const msg = (e as Error).message;
+      console.error("[importPriceList]", e);
+      toast.error(msg);
+      setResult({ ok: false, message: msg });
+      setStep("done");
     }
   };
 
   return (
-    <div className="space-y-6">
-      <Stepper step={step} />
+    <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="right" className="w-full sm:max-w-3xl overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle className="font-display uppercase tracking-wide">
+            Price List Manager
+          </SheetTitle>
+          <SheetDescription>
+            Upload an Excel price list and import it into a brand table.
+          </SheetDescription>
+        </SheetHeader>
 
-      {step === 1 && (
-        <div className="space-y-4">
-          <div>
-            <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-              Brand / Company name
-            </label>
-            <Input
-              autoFocus
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="e.g. Bosch, Hilti, Sandvik…"
-              className="mt-1"
-            />
-          </div>
-          {matchLoading && (
-            <div className="text-xs text-muted-foreground flex items-center gap-2">
-              <Loader2 className="animate-spin" size={12} /> checking…
-            </div>
-          )}
-          {match && (
-            <div className="border border-amber-400 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-3">
-              <div className="flex items-start gap-2 text-amber-900 dark:text-amber-200 text-sm">
-                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                <div>
-                  A price list for <strong>{match.company_name}</strong> already exists
-                  {existingCount != null ? ` (${existingCount} products)` : ""}.
-                  Do you want to overwrite it?
-                </div>
-              </div>
-              <label className="flex items-start gap-2 text-sm cursor-pointer">
-                <Checkbox
-                  checked={overwriteAck}
-                  onCheckedChange={(c) => setOverwriteAck(c === true)}
+        <div className="mt-6 space-y-6">
+          <Stepper step={step} />
+
+          {step === "brand" && (
+            <section className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider mb-2">
+                  Brand / Company Name
+                </label>
+                <Input
+                  value={brandInput}
+                  onChange={(e) => {
+                    setBrandInput(e.target.value);
+                    setOverwriteChoice(null);
+                  }}
+                  placeholder="e.g. Taparia, Bosch, or a new brand"
+                  autoFocus
                 />
-                <span>Yes, overwrite the existing price list for {match.company_name}</span>
-              </label>
-              <div className="text-xs text-red-700 dark:text-red-400 border-l-2 border-red-500 pl-2">
-                Warning: Overwriting will permanently delete all
-                {existingCount != null ? ` ${existingCount}` : ""} existing products for this
-                brand. This cannot be undone except via the Undo Last Change option.
+                {checkingMatch && (
+                  <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
+                    <Loader2 size={12} className="animate-spin" /> Checking existing brands…
+                  </p>
+                )}
               </div>
-            </div>
-          )}
-          <div className="flex justify-end">
-            <Button disabled={!canStep1Next} onClick={() => setStep(2)}>
-              Next: Upload file
-            </Button>
-          </div>
-        </div>
-      )}
 
-      {step === 2 && (
-        <div className="space-y-4">
-          {!file && (
-            <div>
-              <label className="block border-2 border-dashed border-border p-8 text-center cursor-pointer hover:border-primary transition-colors">
-                <Upload className="mx-auto mb-2 text-muted-foreground" />
-                <div className="text-sm">Click to select an Excel file (.xlsx, .xls)</div>
+              {match && (
+                <div className="border border-yellow-500/40 bg-yellow-500/10 p-4 rounded-md">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle size={18} className="text-yellow-600 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold">
+                        A price list for {match.company_name} already exists with{" "}
+                        {match.product_count} product{match.product_count === 1 ? "" : "s"}.
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Do you want to overwrite it?
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant={overwriteChoice === "overwrite" ? "default" : "outline"}
+                          onClick={() => setOverwriteChoice("overwrite")}
+                        >
+                          Yes, overwrite
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={overwriteChoice === "new" ? "default" : "outline"}
+                          onClick={() => setOverwriteChoice("new")}
+                        >
+                          No, create a new version
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!match && debouncedBrand.trim().length >= 2 && !checkingMatch && (
+                <p className="text-xs text-muted-foreground">
+                  No existing brand found — a new table will be created.
+                </p>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <Button onClick={goToFile} disabled={!canContinueFromBrand}>
+                  Continue <span aria-hidden>→</span>
+                </Button>
+              </div>
+            </section>
+          )}
+
+          {step === "file" && (
+            <section className="space-y-4">
+              <BackRow onBack={() => setStep("brand")} label="Change brand name" />
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider mb-2">
+                  Excel File (.xlsx, .xls)
+                </label>
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept=".xlsx,.xls"
                   className="hidden"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    if (f) onFile(f);
+                    if (f) onFileChosen(f);
                   }}
                 />
-              </label>
-            </div>
-          )}
-          {file && sheets.length > 0 && (
-            <>
-              <div className="text-xs text-muted-foreground">
-                {file.name} — {sheets.length} sheets detected
+                <Button
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={parsing}
+                >
+                  {parsing ? (
+                    <>
+                      <Loader2 className="animate-spin mr-2" size={14} /> Reading…
+                    </>
+                  ) : (
+                    <>
+                      <Upload size={14} className="mr-2" />{" "}
+                      {file ? "Choose a different file" : "Choose file"}
+                    </>
+                  )}
+                </Button>
+                {file && (
+                  <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1">
+                    <FileSpreadsheet size={12} /> {file.name}
+                  </p>
+                )}
               </div>
-              <div className="space-y-2 max-h-80 overflow-y-auto border hairline p-3">
-                {sheets.map((s) => (
-                  <div
-                    key={s.name}
-                    className="border hairline p-3 space-y-2 bg-background/60"
-                  >
-                    <label className="flex items-center gap-2 cursor-pointer">
+
+              {sheets.length > 0 && (
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider">
+                    Select sheets to import
+                  </p>
+                  {sheets.map((s) => (
+                    <div
+                      key={s.name}
+                      className="border rounded-md p-3 flex items-start gap-3"
+                    >
                       <Checkbox
-                        checked={!!selectedSheets[s.name]}
-                        onCheckedChange={(c) =>
-                          setSelectedSheets((prev) => ({ ...prev, [s.name]: c === true }))
+                        checked={!!selected[s.name]}
+                        onCheckedChange={(v) =>
+                          setSelected((prev) => ({ ...prev, [s.name]: !!v }))
                         }
                       />
-                      <span className="font-semibold text-sm">{s.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        ({s.totalRows} rows, {s.headers.length} cols)
-                      </span>
-                      {s.autoSkipped && (
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-amber-600">
-                          Skipped — {s.skipReason}
-                        </span>
-                      )}
-                    </label>
-                    {selectedSheets[s.name] && (
-                      <div className="text-xs overflow-x-auto">
-                        <table className="text-xs">
-                          <thead>
-                            <tr className="text-muted-foreground">
-                              {s.headers.slice(0, 6).map((h, i) => (
-                                <th key={i} className="px-2 py-1 text-left font-mono">
-                                  {h || `col ${i + 1}`}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {s.rows.slice(0, 2).map((r, ri) => (
-                              <tr key={ri}>
-                                {r.slice(0, 6).map((c, ci) => (
-                                  <td key={ci} className="px-2 py-1 border-t hairline">
-                                    {c == null ? "—" : String(c)}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium text-sm">{s.name}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {s.totalRows} rows · {s.headers.length} cols
+                          </span>
+                          {s.autoSkipped && (
+                            <span className="text-[10px] uppercase tracking-wider text-yellow-700 bg-yellow-500/10 px-2 py-0.5 rounded">
+                              {s.skipReason ?? "Auto-skipped"}
+                            </span>
+                          )}
+                        </div>
+                        {selected[s.name] && s.rows.length > 0 && (
+                          <PreviewTable headers={s.headers} rows={s.rows.slice(0, 3)} />
+                        )}
                       </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between">
-                <Button variant="ghost" onClick={() => setStep(1)}>
-                  Back
-                </Button>
-                <Button
-                  disabled={selectedList.length === 0}
-                  onClick={() => setStep(3)}
-                >
-                  Next: Map columns
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {step === 3 && (
-        <div className="space-y-4">
-          {shared ? (
-            <MappingEditor
-              title="All selected sheets share headers — one mapping applies to all"
-              headers={selectedList[0].headers}
-              mapping={mappings[selectedList[0].name] ?? EMPTY_MAPPING}
-              onChange={(m) => {
-                const next = { ...mappings };
-                selectedList.forEach((s) => (next[s.name] = m));
-                setMappings(next);
-              }}
-              previewRows={selectedList[0].rows.slice(0, 5)}
-            />
-          ) : (
-            selectedList.map((s) => (
-              <MappingEditor
-                key={s.name}
-                title={`Sheet: ${s.name}`}
-                headers={s.headers}
-                mapping={mappings[s.name] ?? EMPTY_MAPPING}
-                onChange={(m) => setMappings((prev) => ({ ...prev, [s.name]: m }))}
-                previewRows={s.rows.slice(0, 5)}
-              />
-            ))
-          )}
-          <div className="flex justify-between">
-            <Button variant="ghost" onClick={() => setStep(2)}>
-              Back
-            </Button>
-            <Button disabled={!canStep3Next} onClick={() => setStep(4)}>
-              Next: Confirm import
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {step === 4 && (
-        <div className="space-y-4">
-          <div className="border hairline-strong p-4 space-y-2 text-sm">
-            <div>
-              <strong>Company:</strong> {companyName}
-            </div>
-            <div>
-              <strong>Action:</strong>{" "}
-              {match && overwriteAck
-                ? `Overwrite existing table ${match.table_name}`
-                : `Create new table`}
-            </div>
-            <div>
-              <strong>Sheets to import:</strong>{" "}
-              {selectedList.map((s) => s.name).join(", ")}
-            </div>
-          </div>
-          <div className="flex justify-between">
-            <Button variant="ghost" onClick={() => setStep(3)} disabled={importing}>
-              Back
-            </Button>
-            <Button onClick={doImport} disabled={importing}>
-              {importing ? (
-                <>
-                  <Loader2 className="animate-spin" /> Importing…
-                </>
-              ) : (
-                <>
-                  <Check /> Import
-                </>
+                    </div>
+                  ))}
+                </div>
               )}
-            </Button>
-          </div>
+
+              {sheets.length > 0 && (
+                <div className="flex justify-end pt-2">
+                  <Button onClick={goToMapping} disabled={activeSheets.length === 0}>
+                    Continue to Column Mapping →
+                  </Button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {step === "mapping" && (
+            <section className="space-y-6">
+              <BackRow onBack={() => setStep("file")} label="Back to sheets" />
+              {shared ? (
+                <MappingPanel
+                  title="Column Mapping (all sheets share the same headers)"
+                  headers={activeSheets[0]?.headers ?? []}
+                  mapping={sharedMapping}
+                  onChange={(m) => setSharedMapping(m)}
+                  previewRows={activeSheets[0]?.rows.slice(0, 5) ?? []}
+                />
+              ) : (
+                activeSheets.map((s) => (
+                  <MappingPanel
+                    key={s.name}
+                    title={`Column Mapping — ${s.name}`}
+                    headers={s.headers}
+                    mapping={mappings[s.name] ?? EMPTY_MAPPING}
+                    onChange={(m) => setMappingFor(s.name, m)}
+                    previewRows={s.rows.slice(0, 5)}
+                  />
+                ))
+              )}
+
+              {!allMappingsValid && (
+                <p className="text-xs text-red-600">
+                  Model Number, Description and Price are required for every selected sheet.
+                </p>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <Button onClick={runImport} disabled={!allMappingsValid}>
+                  Confirm Mapping & Import
+                </Button>
+              </div>
+            </section>
+          )}
+
+          {step === "importing" && (
+            <section className="py-10 text-center space-y-3">
+              <Loader2 className="animate-spin inline" size={28} />
+              <p className="text-sm text-muted-foreground">
+                {progress?.stage === "clearing" && "Clearing existing rows…"}
+                {progress?.stage === "creating" && "Creating new brand table…"}
+                {progress?.stage === "inserting" &&
+                  `Importing sheet ${progress.sheetIndex} of ${progress.sheetCount}: ${progress.sheetName}`}
+                {progress?.stage === "registering" && "Registering brand…"}
+                {!progress && "Starting…"}
+              </p>
+            </section>
+          )}
+
+          {step === "done" && result && (
+            <section className="space-y-4">
+              <div
+                className={`p-4 rounded-md border flex items-start gap-2 ${
+                  result.ok
+                    ? "border-green-500/40 bg-green-500/10"
+                    : "border-red-500/40 bg-red-500/10"
+                }`}
+              >
+                {result.ok ? (
+                  <Check size={18} className="text-green-700 mt-0.5" />
+                ) : (
+                  <X size={18} className="text-red-700 mt-0.5" />
+                )}
+                <p className="text-sm">{result.message}</p>
+              </div>
+              {result.perSheet && result.perSheet.length > 0 && (
+                <div className="border rounded-md divide-y text-sm">
+                  {result.perSheet.map((s) => (
+                    <div key={s.sheet} className="p-2 flex justify-between gap-3">
+                      <span className="truncate">{s.sheet}</span>
+                      <span
+                        className={
+                          s.error ? "text-red-600 text-xs" : "text-muted-foreground text-xs"
+                        }
+                      >
+                        {s.error ? `Error: ${s.error}` : `${s.inserted} rows`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="flex justify-between pt-2">
+                <Button variant="outline" onClick={reset}>
+                  Import another
+                </Button>
+                <Button onClick={onClose}>Done</Button>
+              </div>
+            </section>
+          )}
         </div>
-      )}
-    </div>
+      </SheetContent>
+    </Drawer>
+  );
+}
+
+function BackRow({ onBack, label }: { onBack: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      className="text-xs text-muted-foreground inline-flex items-center gap-1 hover:text-foreground"
+    >
+      <ChevronLeft size={12} /> {label}
+    </button>
   );
 }
 
 function Stepper({ step }: { step: Step }) {
-  const labels = ["Company", "Sheets", "Columns", "Import"];
+  const items: Array<{ key: Step | "importing"; label: string }> = [
+    { key: "brand", label: "Brand" },
+    { key: "file", label: "File & Sheets" },
+    { key: "mapping", label: "Mapping" },
+    { key: "done", label: "Import" },
+  ];
+  const idxOf = (s: Step) =>
+    s === "brand" ? 0 : s === "file" ? 1 : s === "mapping" ? 2 : 3;
+  const active = idxOf(step);
   return (
-    <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider">
-      {labels.map((l, i) => {
-        const n = (i + 1) as Step;
-        const active = n === step;
-        const done = n < step;
-        return (
-          <div key={l} className="flex items-center gap-2">
-            <div
-              className={`w-6 h-6 grid place-content-center border ${
-                active
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : done
-                    ? "bg-primary/20 border-primary text-primary"
-                    : "border-border text-muted-foreground"
-              }`}
-            >
-              {n}
-            </div>
-            <span
-              className={active ? "text-foreground" : done ? "text-primary" : "text-muted-foreground"}
-            >
-              {l}
-            </span>
-            {i < labels.length - 1 && <span className="text-muted-foreground">›</span>}
-          </div>
-        );
-      })}
+    <ol className="flex items-center gap-2 text-[11px] uppercase tracking-wider">
+      {items.map((it, i) => (
+        <li key={it.key} className="flex items-center gap-2">
+          <span
+            className={`px-2 py-1 rounded ${
+              i === active
+                ? "bg-primary text-primary-foreground"
+                : i < active
+                  ? "bg-muted text-foreground"
+                  : "bg-muted/40 text-muted-foreground"
+            }`}
+          >
+            {i + 1}. {it.label}
+          </span>
+          {i < items.length - 1 && <span className="text-muted-foreground">›</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function PreviewTable({
+  headers,
+  rows,
+}: {
+  headers: string[];
+  rows: (string | number | null)[][];
+}) {
+  return (
+    <div className="mt-2 overflow-x-auto border rounded-sm">
+      <table className="text-[11px] w-full">
+        <thead className="bg-muted/40">
+          <tr>
+            {headers.map((h, i) => (
+              <th key={i} className="px-2 py-1 text-left font-semibold whitespace-nowrap">
+                {h || `Col ${i + 1}`}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, ri) => (
+            <tr key={ri} className="border-t">
+              {headers.map((_, ci) => (
+                <td key={ci} className="px-2 py-1 whitespace-nowrap">
+                  {r[ci] == null ? "" : String(r[ci])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function MappingEditor({
+function MappingPanel({
   title,
   headers,
   mapping,
@@ -483,309 +605,88 @@ function MappingEditor({
   onChange: (m: SheetMapping) => void;
   previewRows: (string | number | null)[][];
 }) {
-  const fields: Array<{ key: keyof SheetMapping; label: string; required: boolean }> = [
-    { key: "model_no", label: "Model No / Item Code", required: true },
-    { key: "description", label: "Description", required: true },
-    { key: "price", label: "Price", required: true },
-    { key: "hsn_code", label: "HSN Code", required: false },
-    { key: "category", label: "Category", required: false },
+  const fields: FieldKey[] = [
+    "model_no",
+    "item_name",
+    "description",
+    "price",
+    "hsn_code",
+    "category",
+    "brand",
   ];
-  const opts = headers.map((h, i) => ({
-    value: i,
-    label: `${h || `col ${i + 1}`} (col ${i + 1})`,
-  }));
+
+  const applyPreview = (row: (string | number | null)[]) => {
+    const cell = (i: number | null) => (i == null ? "" : row[i] == null ? "" : String(row[i]));
+    return {
+      model_no: cell(mapping.model_no),
+      item_name: cell(mapping.item_name),
+      description: cell(mapping.description),
+      price: cell(mapping.price),
+      hsn_code: cell(mapping.hsn_code),
+      category: cell(mapping.category),
+      brand: cell(mapping.brand),
+    };
+  };
+
   return (
-    <div className="border hairline-strong p-3 space-y-3">
-      <div className="font-semibold text-sm">{title}</div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="border rounded-md p-4 space-y-3">
+      <p className="text-xs font-semibold uppercase tracking-wider">{title}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
         {fields.map((f) => (
-          <div key={f.key}>
-            <label className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-              {f.label} {f.required && <span className="text-red-500">*</span>}
-            </label>
+          <label key={f} className="flex flex-col gap-1 text-xs">
+            <span className="font-medium">{FIELD_LABELS[f]}</span>
             <select
-              value={mapping[f.key] ?? ""}
+              className="border rounded-sm px-2 py-1.5 bg-background"
+              value={mapping[f] == null ? "" : String(mapping[f])}
               onChange={(e) => {
                 const v = e.target.value === "" ? null : Number(e.target.value);
-                onChange({ ...mapping, [f.key]: v });
+                onChange({ ...mapping, [f]: v });
               }}
-              className="mt-1 w-full h-9 border border-input bg-background px-2 text-sm rounded-md"
             >
-              <option value="">— not mapped —</option>
-              {opts.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
+              <option value="">— none —</option>
+              {headers.map((h, i) => (
+                <option key={i} value={i}>
+                  {h || `Col ${i + 1}`}
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         ))}
       </div>
-      <div className="overflow-x-auto">
-        <table className="text-xs w-full">
-          <thead>
-            <tr className="text-muted-foreground font-mono uppercase tracking-wider">
-              {fields.map((f) => (
-                <th key={f.key} className="px-2 py-1 text-left">
-                  {f.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {previewRows.map((r, i) => (
-              <tr key={i} className="border-t hairline">
-                {fields.map((f) => {
-                  const idx = mapping[f.key];
-                  const v = idx == null ? null : r[idx];
-                  return (
-                    <td key={f.key} className="px-2 py-1">
-                      {v == null ? "—" : String(v)}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
 
-// =================== History panel ===================
-
-function HistoryPanel() {
-  const [rows, setRows] = useState<HistoryRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [confirmUndo, setConfirmUndo] = useState(false);
-  const [undoing, setUndoing] = useState(false);
-
-  const load = async () => {
-    setLoading(true);
-    setRows(await fetchHistory(50));
-    setLoading(false);
-  };
-  useEffect(() => {
-    load();
-  }, []);
-
-  const lastUndoable = rows.find((r) => r.action !== "undo");
-  const alreadyUndone =
-    lastUndoable &&
-    rows.some(
-      (r) =>
-        r.action === "undo" && new Date(r.performed_at) > new Date(lastUndoable.performed_at),
-    );
-
-  const doUndo = async () => {
-    setUndoing(true);
-    const res = await undoLast();
-    setUndoing(false);
-    setConfirmUndo(false);
-    if (res.ok) toast.success(res.message);
-    else toast.error(res.message);
-    await load();
-  };
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="text-xs text-muted-foreground">
-          Only the most recent change can be undone.
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!lastUndoable || alreadyUndone || undoing}
-          onClick={() => setConfirmUndo(true)}
-        >
-          <Undo2 /> Undo Last Change
-        </Button>
-      </div>
-
-      {loading ? (
-        <div className="text-sm text-muted-foreground flex items-center gap-2">
-          <Loader2 className="animate-spin" size={14} /> loading…
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="text-sm text-muted-foreground">No history yet.</div>
-      ) : (
-        <div className="border hairline max-h-[60vh] overflow-y-auto">
-          <table className="w-full text-xs">
-            <thead className="bg-background/40 sticky top-0">
-              <tr className="text-left font-mono uppercase tracking-wider text-muted-foreground">
-                <th className="px-3 py-2">Time</th>
-                <th className="px-3 py-2">Company</th>
-                <th className="px-3 py-2">Action</th>
-                <th className="px-3 py-2 text-right">Rows</th>
+      {previewRows.length > 0 && (
+        <div className="overflow-x-auto border rounded-sm">
+          <table className="text-[11px] w-full">
+            <thead className="bg-muted/40">
+              <tr>
+                <th className="px-2 py-1 text-left">Model</th>
+                <th className="px-2 py-1 text-left">Item Name</th>
+                <th className="px-2 py-1 text-left">Description</th>
+                <th className="px-2 py-1 text-left">Price</th>
+                <th className="px-2 py-1 text-left">HSN</th>
+                <th className="px-2 py-1 text-left">Category</th>
+                <th className="px-2 py-1 text-left">Brand</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t hairline">
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {new Date(r.performed_at).toLocaleString()}
-                  </td>
-                  <td className="px-3 py-2">{r.company_name}</td>
-                  <td className="px-3 py-2">{describeAction(r)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {countRows(r.rows_after) || countRows(r.rows_before) || "—"}
-                  </td>
-                </tr>
-              ))}
+              {previewRows.map((r, ri) => {
+                const p = applyPreview(r);
+                return (
+                  <tr key={ri} className="border-t">
+                    <td className="px-2 py-1 whitespace-nowrap">{p.model_no}</td>
+                    <td className="px-2 py-1 whitespace-nowrap">{p.item_name}</td>
+                    <td className="px-2 py-1 whitespace-nowrap">{p.description}</td>
+                    <td className="px-2 py-1 whitespace-nowrap">{p.price}</td>
+                    <td className="px-2 py-1 whitespace-nowrap">{p.hsn_code}</td>
+                    <td className="px-2 py-1 whitespace-nowrap">{p.category}</td>
+                    <td className="px-2 py-1 whitespace-nowrap">{p.brand}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
-
-      <AlertDialog open={confirmUndo} onOpenChange={setConfirmUndo}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Undo last change?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {lastUndoable
-                ? `This will undo: ${describeAction(lastUndoable)} for ${lastUndoable.company_name} performed at ${new Date(lastUndoable.performed_at).toLocaleString()}.`
-                : "Nothing to undo."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={undoing}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={doUndo} disabled={undoing}>
-              {undoing ? <Loader2 className="animate-spin" /> : "Undo"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  );
-}
-
-function describeAction(h: HistoryRow): string {
-  const before = countRows(h.rows_before);
-  const after = countRows(h.rows_after);
-  switch (h.action) {
-    case "overwrite":
-      return `Overwritten (${before} → ${after} products)`;
-    case "create":
-      return `New table created (${after} products)`;
-    case "delete":
-      return `Deleted (${before} products)`;
-    case "undo":
-      return "Undo performed";
-    default:
-      return h.action;
-  }
-}
-
-function countRows(j: unknown): number {
-  return Array.isArray(j) ? j.length : 0;
-}
-
-// =================== Manage brands panel ===================
-
-function ManageBrandsPanel() {
-  const [rows, setRows] = useState<BrandSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [confirm, setConfirm] = useState<BrandSummary | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const load = async () => {
-    setLoading(true);
-    setRows(await listActiveBrands());
-    setLoading(false);
-  };
-  useEffect(() => {
-    load();
-  }, []);
-
-  const doDelete = async () => {
-    if (!confirm) return;
-    if (typeof window !== "undefined" && sessionStorage.getItem("isStaffMode") !== "true") {
-      toast.error("Staff mode required.");
-      setConfirm(null);
-      return;
-    }
-    setBusy(true);
-    const res = await deleteBrand(confirm);
-    setBusy(false);
-    setConfirm(null);
-    if (res.ok) toast.success(res.message);
-    else toast.error(res.message);
-    await load();
-  };
-
-
-  if (loading) {
-    return (
-      <div className="text-sm text-muted-foreground flex items-center gap-2">
-        <Loader2 className="animate-spin" size={14} /> loading…
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="border hairline">
-        <table className="w-full text-xs">
-          <thead className="bg-background/40">
-            <tr className="text-left font-mono uppercase tracking-wider text-muted-foreground">
-              <th className="px-3 py-2">Company</th>
-              <th className="px-3 py-2">Table</th>
-              <th className="px-3 py-2 text-right">Products</th>
-              <th className="px-3 py-2">Updated</th>
-              <th className="px-3 py-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.table_name} className="border-t hairline">
-                <td className="px-3 py-2 font-semibold">
-                  {r.company_name}
-                  {r.is_standard && (
-                    <span className="ml-2 text-[10px] font-mono uppercase text-muted-foreground">
-                      standard
-                    </span>
-                  )}
-                </td>
-                <td className="px-3 py-2 font-mono text-muted-foreground">{r.table_name}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{r.product_count}</td>
-                <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
-                  {r.last_updated ? new Date(r.last_updated).toLocaleDateString() : "—"}
-                </td>
-                <td className="px-3 py-2 text-right">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setConfirm(r)}
-                    disabled={r.product_count === 0}
-                  >
-                    <Trash2 className="text-red-500" />
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete brand?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirm &&
-                `Are you sure you want to delete all ${confirm.product_count} products for ${confirm.company_name}? They will be removed from search and quotation.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={doDelete} disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" /> : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
