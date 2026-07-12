@@ -369,16 +369,6 @@ export async function importPriceList(opts: {
       );
   } else {
     // Enforce max 50
-    const { data: countData } = (await (sb.from("registered_brand_tables").select(
-      "id",
-      { count: "exact", head: true },
-    ) as unknown as {
-      eq: (
-        c: string,
-        v: boolean,
-      ) => Promise<{ count: number | null; error: unknown }>;
-    }).eq("is_active", true)) as unknown as { count: number | null };
-    void countData;
     tableName = newTableName(companyName, false);
     // Check if a same-slug table already registered; if so, use versioned name
     const { data: existing } = (await (sb.from("registered_brand_tables").select(
