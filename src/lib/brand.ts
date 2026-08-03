@@ -31,7 +31,8 @@ export function brandBadgeClass(brand: string): string {
       return "bg-[#BF360C] text-white border border-[#BF360C]";
     case "Meco":
       return "bg-[#1B5E20] text-white border border-[#1B5E20]";
-    default:
+    case "KPT":
+      return "bg-[#BF360C] text-white border border-[#BF360C]";
       return "bg-[#616161] text-white border border-[#616161]";
   }
 }
