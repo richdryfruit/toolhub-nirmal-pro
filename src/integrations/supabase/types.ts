@@ -143,6 +143,45 @@ export type Database = {
         }
         Relationships: []
       }
+      kpt_products: {
+        Row: {
+          brand: string
+          category: string | null
+          created_at: string
+          description: string
+          hsn_code: string | null
+          id: string
+          item_name: string | null
+          model_no: string
+          mrp: number | null
+          price: number | null
+        }
+        Insert: {
+          brand?: string
+          category?: string | null
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          item_name?: string | null
+          model_no: string
+          mrp?: number | null
+          price?: number | null
+        }
+        Update: {
+          brand?: string
+          category?: string | null
+          created_at?: string
+          description?: string
+          hsn_code?: string | null
+          id?: string
+          item_name?: string | null
+          model_no?: string
+          mrp?: number | null
+          price?: number | null
+        }
+        Relationships: []
+      }
       kristeel_products: {
         Row: {
           brand: string
