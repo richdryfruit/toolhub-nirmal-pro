@@ -9,6 +9,7 @@ export const ALL_BRANDS: BrandName[] = [
   "De Neers",
   "Jhalani",
   "Meco",
+  "KPT",
 ];
 
 /** Solid-fill brand badge classes (Tailwind w/ arbitrary values). */
