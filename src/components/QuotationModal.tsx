@@ -267,6 +267,7 @@ interface QuotationSnapshot {
   de_neers_discount: number;
   jhalani_discount: number;
   meco_discount: number;
+  kpt_discount: number;
   subtotal_before_discount: number;
   subtotal_after_discount: number;
   total_gst: number;
@@ -321,6 +322,7 @@ function buildSnapshot(args: {
     de_neers_discount: discounts["De Neers"],
     jhalani_discount: discounts.Jhalani,
     meco_discount: discounts.Meco,
+    kpt_discount: discounts.KPT,
     subtotal_before_discount: subBefore,
     subtotal_after_discount: subAfter,
     total_gst: totalGst,
@@ -457,6 +459,7 @@ export default function QuotationModal({ open, onClose, prefill }: Props) {
           "De Neers": saved.discounts?.["De Neers"],
           Jhalani: saved.discounts?.Jhalani,
           Meco: saved.discounts?.Meco,
+          KPT: saved.discounts?.KPT,
         });
         setDiscounts(merged);
         setStep(saved.items && saved.items.length > 0 ? 2 : 1);
@@ -2107,6 +2110,7 @@ export interface PrintableSnapshot {
   de_neers_discount?: number;
   jhalani_discount?: number;
   meco_discount?: number;
+  kpt_discount?: number;
 }
 
 export function printQuotationFromSnapshot(
@@ -2135,6 +2139,7 @@ export function printQuotationFromSnapshot(
     "De Neers": snap.de_neers_discount,
     Jhalani: snap.jhalani_discount,
     Meco: snap.meco_discount,
+    KPT: snap.kpt_discount,
   });
   printQuotation({
     customer: { company: snap.company_name },
