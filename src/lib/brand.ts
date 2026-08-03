@@ -9,6 +9,7 @@ export const ALL_BRANDS: BrandName[] = [
   "De Neers",
   "Jhalani",
   "Meco",
+  "KPT",
 ];
 
 /** Solid-fill brand badge classes (Tailwind w/ arbitrary values). */
@@ -30,6 +31,8 @@ export function brandBadgeClass(brand: string): string {
       return "bg-[#BF360C] text-white border border-[#BF360C]";
     case "Meco":
       return "bg-[#1B5E20] text-white border border-[#1B5E20]";
+    case "KPT":
+      return "bg-[#BF360C] text-white border border-[#BF360C]";
     default:
       return "bg-[#616161] text-white border border-[#616161]";
   }

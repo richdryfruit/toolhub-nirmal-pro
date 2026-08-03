@@ -9,7 +9,8 @@ export type BrandName =
   | "Multitec"
   | "De Neers"
   | "Jhalani"
-  | "Meco";
+  | "Meco"
+  | "KPT";
 
 export interface UnifiedProduct {
   id: string;
