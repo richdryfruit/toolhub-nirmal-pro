@@ -56,6 +56,7 @@ export const ZERO_DISCOUNTS: Discounts = {
   "De Neers": 0,
   Jhalani: 0,
   Meco: 0,
+  KPT: 0,
 };
 
 function clampPct(n: number): number {
