@@ -97,6 +97,10 @@ function canonicalBrand(input: string): BrandName | null {
     { key: "jalani", brand: "Jhalani" },
     { key: "jhlani", brand: "Jhalani" },
     { key: "meco", brand: "Meco" },
+    { key: "kpt", brand: "KPT" },
+    { key: "ketsy", brand: "KPT" },
+    { key: "kpts", brand: "KPT" },
+    { key: "ketsi", brand: "KPT" },
   ];
   for (const c of checks) if (s.includes(c.key)) return c.brand;
   return null;
