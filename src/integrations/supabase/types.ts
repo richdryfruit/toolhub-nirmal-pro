@@ -311,6 +311,43 @@ export type Database = {
         }
         Relationships: []
       }
+      price_list_history: {
+        Row: {
+          company_name: string
+          file_name: string
+          id: string
+          inserted_ids: NonNullable<Json>
+          performed_at: string
+          rows_before: NonNullable<Json>
+          summary: NonNullable<Json>
+          table_name: string
+          undone_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_name: string
+          file_name: string
+          id?: string
+          inserted_ids?: NonNullable<Json>
+          performed_at?: string
+          rows_before?: NonNullable<Json>
+          summary?: NonNullable<Json>
+          table_name: string
+          undone_at?: string | null
+        }
+        Update: {
+          company_name?: string
+          file_name?: string
+          id?: string
+          inserted_ids?: NonNullable<Json>
+          performed_at?: string
+          rows_before?: NonNullable<Json>
+          summary?: NonNullable<Json>
+          table_name?: string
+          undone_at?: string | null
+        }
+        Relationships: []
+      }
       quote_history: {
         Row: {
           company_name: string
