@@ -94,6 +94,542 @@ export interface ImportResult {
   action: "overwrite" | "create";
 }
 
+export interface BrandTableOption {
+  companyName: string;
+  tableName: string;
+  isStandard: boolean;
+}
+
+export interface UpdatePlan {
+  companyName: string;
+  tableName: string;
+  fileName: string;
+  sheets: SheetImportPlan[];
+  columns: string[];
+}
+
+export interface ProductUpdate {
+  id: string;
+  model_no: string;
+  description: string;
+  patch: AnyRow;
+  before: AnyRow;
+  source: NormalizedProduct;
+}
+
+export interface NormalizedProduct {
+  model_no: string;
+  key: string;
+  description: string;
+  item_name?: string;
+  price: number | null;
+  mrp?: number | null;
+  hsn_code?: string;
+  category?: string;
+  brandCell?: string;
+  sheetName: string;
+}
+
+export interface DiffResult {
+  updates: ProductUpdate[];
+  newItems: NormalizedProduct[];
+  changedModels: number;
+  unchangedCount: number;
+  notInNewListCount: number;
+  preview: Array<{
+    model_no: string;
+    oldPrice: number | null;
+    newPrice: number | null;
+    priceChanged: boolean;
+    percentChange: number | null;
+    isNew: boolean;
+  }>;
+}
+
+export interface PriceListHistoryEntry {
+  id: string;
+  company_name: string;
+  table_name: string;
+  file_name: string;
+  performed_at: string;
+  rows_before: AnyRow[];
+  inserted_ids: string[];
+  summary: { updated?: number; added?: number; unchanged?: number };
+  undone_at: string | null;
+}
+
+const STANDARD_TABLE_COLUMNS: Record<string, string[]> = {
+  taparia_products: ["id", "model_no", "description", "category", "price", "sheet"],
+  stanley_products: [
+    "id", "model_no", "hsn_code", "description", "price", "brand", "brand_name",
+    "category", "base_price", "is_phased_out",
+  ],
+  bosch_products: ["id", "model_no", "description", "hsn_code", "price", "brand"],
+  kristeel_products: ["id", "model_no", "description", "hsn_code", "price", "brand"],
+  multitec_products: ["id", "model_no", "description", "hsn_code", "price", "brand"],
+  de_neers_products: ["id", "model_no", "description", "hsn_code", "price", "brand"],
+  jhalani_products: ["id", "model_no", "description", "hsn_code", "price", "brand"],
+  meco_products: ["id", "model_no", "description", "hsn_code", "price", "brand"],
+  kpt_products: [
+    "id", "model_no", "item_name", "description", "price", "mrp", "hsn_code", "category", "brand",
+  ],
+};
+
+const DYNAMIC_TABLE_COLUMNS = [
+  "id", "model_no", "item_name", "description", "price", "hsn_code", "category", "brand",
+];
+
+const adminClient = supabase as unknown as {
+  from: (table: string) => any;
+  rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+};
+
+export function normalizeModelKey(value: string): string {
+  return value.trim().toUpperCase().replace(/[\s\-/\.]+/g, "");
+}
+
+export function cleanPrice(v: unknown): number | null {
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const s = String(v).replace(/[₹,\s]/g, "").trim();
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+export async function listPriceListBrands(): Promise<BrandTableOption[]> {
+  const standard = Object.entries(STANDARD_TABLES).map(([companyName, tableName]) => ({
+    companyName,
+    tableName,
+    isStandard: true,
+  }));
+  const { data, error } = await adminClient
+    .from("registered_brand_tables")
+    .select("company_name, table_name")
+    .eq("is_active", true)
+    .order("company_name", { ascending: true });
+  if (error) throw new Error(error.message ?? "Could not load brand list.");
+  const registered = (data ?? []).map((row: { company_name: string; table_name: string }) => ({
+    companyName: row.company_name,
+    tableName: row.table_name,
+    isStandard: false,
+  }));
+  const byTable = new Map<string, BrandTableOption>();
+  [...standard, ...registered].forEach((brand) => byTable.set(brand.tableName, brand));
+  return [...byTable.values()].sort((a, b) => a.companyName.localeCompare(b.companyName));
+}
+
+export function getProductTableColumns(tableName: string, isStandard: boolean): string[] {
+  if (!/^[a-z][a-z0-9_]*$/.test(tableName)) throw new Error("This brand table name is not valid.");
+  const known = STANDARD_TABLE_COLUMNS[tableName];
+  if (known) return known;
+  if (isStandard) throw new Error("The selected standard brand table is not supported.");
+  return DYNAMIC_TABLE_COLUMNS;
+}
+
+export async function detectPriceListBrand(
+  fileName: string,
+  sheets: ParsedSheet[],
+): Promise<{ brand: BrandTableOption | null; confidence: number; source: string }> {
+  const brands = await listPriceListBrands();
+  const candidates: Array<{ value: string; source: string }> = [
+    { value: fileName.replace(/\.(xlsx|xls|csv)$/i, "").replace(/[_-]+/g, " "), source: "file name" },
+  ];
+  for (const sheet of sheets.filter((item) => !item.autoSkipped)) {
+    const mapping = autoMapHeaders(sheet.headers);
+    if (mapping.brand != null) {
+      const uniqueValues = new Set(
+        sheet.rows.map((row) => String(row[mapping.brand ?? -1] ?? "").trim()).filter(Boolean),
+      );
+      for (const value of uniqueValues) candidates.push({ value, source: "brand column" });
+    }
+  }
+  for (const sheet of sheets.filter((item) => !item.autoSkipped)) {
+    candidates.push({ value: sheet.name.replace(/[_-]+/g, " "), source: "sheet name" });
+  }
+
+  const score = (candidate: string, brandName: string): number => {
+    const a = candidate.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const b = brandName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!a || !b) return 0;
+    if (a === b) return 100;
+    if (a.includes(b)) return Math.max(75, Math.round((b.length / a.length) * 100));
+    const distance = levenshtein(a, b);
+    return Math.max(0, Math.round((1 - distance / Math.max(a.length, b.length)) * 100));
+  };
+
+  for (const candidate of candidates) {
+    const ranked = brands
+      .map((brand) => ({ brand, confidence: score(candidate.value, brand.companyName) }))
+      .sort((a, b) => b.confidence - a.confidence);
+    const best = ranked[0];
+    if (best && best.confidence >= 60) {
+      return { brand: best.brand, confidence: best.confidence, source: candidate.source };
+    }
+  }
+  return { brand: null, confidence: 0, source: "" };
+}
+
+function valueAt(row: (string | number | null)[], index: number | null): unknown {
+  return index == null ? null : row[index] ?? null;
+}
+
+function nonEmpty(value: unknown): string {
+  return value == null ? "" : String(value).trim();
+}
+
+function normalizeUpdateSheetRow(
+  row: (string | number | null)[],
+  sheet: ParsedSheet,
+  mapping: SheetMapping,
+): NormalizedProduct | null {
+  const model_no = nonEmpty(valueAt(row, mapping.model_no));
+  const key = normalizeModelKey(model_no);
+  if (!key) return null;
+  const itemName = nonEmpty(valueAt(row, mapping.item_name));
+  const description = nonEmpty(valueAt(row, mapping.description)) || itemName;
+  const priceValue = valueAt(row, mapping.price);
+  const price = cleanPrice(priceValue);
+  const mrp = cleanPrice(valueAt(row, mapping.mrp ?? null));
+  const categoryCell = nonEmpty(valueAt(row, mapping.category));
+  const category = categoryCell || (/^sheet\d+$/i.test(sheet.name) ? "" : sheet.name);
+  return {
+    model_no,
+    key,
+    description,
+    ...(itemName ? { item_name: itemName } : {}),
+    price,
+    ...(mrp !== null ? { mrp } : {}),
+    ...(nonEmpty(valueAt(row, mapping.hsn_code))
+      ? { hsn_code: nonEmpty(valueAt(row, mapping.hsn_code)) }
+      : {}),
+    ...(category ? { category } : {}),
+    ...(nonEmpty(valueAt(row, mapping.brand))
+      ? { brandCell: nonEmpty(valueAt(row, mapping.brand)) }
+      : {}),
+    sheetName: sheet.name,
+  };
+}
+
+function comparable(column: string, value: unknown): string | number | null {
+  if (value == null || value === "") return null;
+  if (["price", "base_price", "mrp"].includes(column)) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+  return String(value).trim();
+}
+
+export function computeDiff(plan: UpdatePlan, existingRows: AnyRow[]): DiffResult {
+  const incomingByKey = new Map<string, NormalizedProduct>();
+  for (const sheetPlan of plan.sheets) {
+    for (const row of sheetPlan.sheet.rows) {
+      const normalized = normalizeUpdateSheetRow(row, sheetPlan.sheet, sheetPlan.mapping);
+      if (normalized) incomingByKey.set(normalized.key, normalized);
+    }
+  }
+
+  const existingByKey = new Map<string, AnyRow[]>();
+  for (const row of existingRows) {
+    const key = normalizeModelKey(String(row.model_no ?? ""));
+    if (!key) continue;
+    const rows = existingByKey.get(key) ?? [];
+    rows.push(row);
+    existingByKey.set(key, rows);
+  }
+
+  const updates: ProductUpdate[] = [];
+  const newItems: NormalizedProduct[] = [];
+  const preview: DiffResult["preview"] = [];
+  let unchangedCount = 0;
+  let changedModels = 0;
+  const productColumns = new Set(plan.columns);
+
+  for (const incoming of incomingByKey.values()) {
+    const matched = existingByKey.get(incoming.key) ?? [];
+    if (!matched.length) {
+      newItems.push(incoming);
+      preview.push({
+        model_no: incoming.model_no,
+        oldPrice: null,
+        newPrice: incoming.price,
+        priceChanged: true,
+        percentChange: null,
+        isNew: true,
+      });
+      continue;
+    }
+
+    let modelChanged = false;
+    let firstOldPrice: number | null = null;
+    let priceChanged = false;
+    for (const existing of matched) {
+      const patch: AnyRow = {
+        id: existing.id,
+        model_no: existing.model_no,
+        description: existing.description ?? "",
+      };
+      const before: AnyRow = {
+        id: existing.id,
+        model_no: existing.model_no,
+        description: existing.description ?? "",
+      };
+      const fields: Array<[keyof NormalizedProduct, string]> = [
+        ["description", "description"],
+        ["item_name", "item_name"],
+        ["price", "price"],
+        ["mrp", "mrp"],
+        ["hsn_code", "hsn_code"],
+        ["category", "category"],
+      ];
+      for (const [sourceKey, column] of fields) {
+        if (!productColumns.has(column)) continue;
+        const value = incoming[sourceKey];
+        if (value == null || (typeof value === "string" && value.trim() === "")) continue;
+        if (comparable(column, existing[column]) === comparable(column, value)) continue;
+        patch[column] = value;
+        before[column] = existing[column] ?? null;
+        if (column === "price" && productColumns.has("base_price")) {
+          if (comparable("base_price", existing.base_price) !== comparable("base_price", value)) {
+            patch.base_price = value;
+            before.base_price = existing.base_price ?? null;
+          }
+        }
+        modelChanged = true;
+        if (column === "price") {
+          priceChanged = true;
+          if (firstOldPrice == null) firstOldPrice = cleanPrice(existing.price);
+        }
+      }
+      if (Object.keys(patch).length > 3) {
+        updates.push({
+          id: String(existing.id),
+          model_no: String(existing.model_no),
+          description: String(existing.description ?? ""),
+          patch,
+          before,
+          source: incoming,
+        });
+      }
+    }
+    if (modelChanged) {
+      changedModels += 1;
+      if (priceChanged) {
+        const change = firstOldPrice == null || incoming.price == null
+          ? null
+          : firstOldPrice === 0
+            ? (incoming.price === 0 ? 0 : null)
+            : ((incoming.price - firstOldPrice) / Math.abs(firstOldPrice)) * 100;
+        preview.push({
+          model_no: incoming.model_no,
+          oldPrice: firstOldPrice,
+          newPrice: incoming.price,
+          priceChanged: true,
+          percentChange: change,
+          isNew: false,
+        });
+      }
+    } else {
+      unchangedCount += 1;
+    }
+  }
+
+  const notInNewListCount = [...existingByKey.keys()].filter((key) => !incomingByKey.has(key)).length;
+  return { updates, newItems, changedModels, unchangedCount, notInNewListCount, preview };
+}
+
+function buildInsertRow(
+  product: NormalizedProduct,
+  plan: UpdatePlan,
+  id: string,
+): AnyRow {
+  const columns = new Set(plan.columns);
+  const row: AnyRow = {
+    id,
+    model_no: product.model_no,
+    description: product.description,
+  };
+  if (columns.has("price")) row.price = product.price;
+  if (columns.has("mrp") && product.mrp != null) row.mrp = product.mrp;
+  if (columns.has("item_name") && product.item_name) row.item_name = product.item_name;
+  if (columns.has("hsn_code") && product.hsn_code) row.hsn_code = product.hsn_code;
+  if (columns.has("category") && product.category) row.category = product.category;
+  if (columns.has("brand")) row.brand = plan.companyName;
+  if (columns.has("brand_name")) row.brand_name = product.brandCell || plan.companyName;
+  if (columns.has("base_price")) row.base_price = product.price;
+  if (columns.has("sheet")) row.sheet = product.sheetName;
+  return row;
+}
+
+export async function fetchAllProductRows(tableName: string, columns: string[]): Promise<AnyRow[]> {
+  const result: AnyRow[] = [];
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await adminClient
+      .from(tableName)
+      .select(columns.join(","))
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message ?? `Could not read ${tableName}.`);
+    const page = (data ?? []) as AnyRow[];
+    result.push(...page);
+    if (page.length < pageSize) return result;
+  }
+}
+
+export async function previewPriceListUpdate(plan: UpdatePlan): Promise<DiffResult> {
+  const existingRows = await fetchAllProductRows(plan.tableName, plan.columns);
+  return computeDiff(plan, existingRows);
+}
+
+export interface UpdateProgress {
+  stage: "snapshot" | "updating" | "inserting" | "registering" | "done";
+  completed: number;
+  total: number;
+}
+
+export interface ApplyUpdateResult {
+  historyId: string;
+  updated: number;
+  added: number;
+  unchanged: number;
+}
+
+export async function applyPriceListUpdate(
+  plan: UpdatePlan,
+  diff: DiffResult,
+  onProgress?: (progress: UpdateProgress) => void,
+): Promise<ApplyUpdateResult> {
+  const isNewBrand = !STANDARD_TABLES[plan.companyName] &&
+    plan.tableName === newTableName(plan.companyName, false);
+  let tableName = plan.tableName;
+  let columns = plan.columns;
+
+  if (isNewBrand) {
+    onProgress?.({ stage: "registering", completed: 0, total: diff.newItems.length });
+    const { error: createError } = await adminClient.rpc("create_brand_table", { p_table_name: tableName });
+    if (createError) throw new Error(createError.message ?? "Could not create the new brand table.");
+    const { error: registerError } = await adminClient.from("registered_brand_tables").insert({
+      company_name: plan.companyName,
+      table_name: tableName,
+      is_active: true,
+    });
+    if (registerError) throw new Error(registerError.message ?? "Could not register the new brand.");
+    columns = getProductTableColumns(tableName, false);
+    plan = { ...plan, tableName, columns };
+  }
+
+  const idsForNewRows = diff.newItems.map(() => crypto.randomUUID());
+  const rowsBefore = diff.updates.map((update) => update.before);
+  const insertedIds = idsForNewRows;
+  onProgress?.({ stage: "snapshot", completed: 0, total: diff.updates.length + diff.newItems.length });
+  const { data: history, error: historyError } = await adminClient
+    .from("price_list_history")
+    .insert({
+      company_name: plan.companyName,
+      table_name: tableName,
+      file_name: plan.fileName,
+      rows_before: rowsBefore,
+      inserted_ids: insertedIds,
+      summary: { updated: diff.changedModels, added: diff.newItems.length, unchanged: diff.unchangedCount },
+    })
+    .select("id")
+    .single();
+  if (historyError || !history?.id) {
+    throw new Error(historyError?.message ?? "Could not save an undo point; no products were changed.");
+  }
+
+  let applied = 0;
+  const total = diff.updates.length + diff.newItems.length;
+  for (let i = 0; i < diff.updates.length; i += 500) {
+    const chunk = diff.updates.slice(i, i + 500).map((update) => update.patch);
+    onProgress?.({ stage: "updating", completed: applied, total });
+    const { error } = await adminClient.from(tableName).upsert(chunk, { onConflict: "id" });
+    if (error) {
+      throw new Error(`Stopped after ${applied} rows were applied. ${error.message ?? String(error)}. Undo is available.`);
+    }
+    applied += chunk.length;
+    onProgress?.({ stage: "updating", completed: applied, total });
+  }
+
+  const insertRows = diff.newItems.map((product, index) =>
+    buildInsertRow(product, plan, idsForNewRows[index] ?? crypto.randomUUID()),
+  );
+  for (let i = 0; i < insertRows.length; i += 500) {
+    const chunk = insertRows.slice(i, i + 500);
+    onProgress?.({ stage: "inserting", completed: applied, total });
+    const { error } = await adminClient.from(tableName).insert(chunk);
+    if (error) {
+      throw new Error(`Stopped after ${applied} rows were applied. ${error.message ?? String(error)}. Undo is available.`);
+    }
+    applied += chunk.length;
+    onProgress?.({ stage: "inserting", completed: applied, total });
+  }
+
+  invalidateRegisteredBrandsCache();
+  onProgress?.({ stage: "done", completed: total, total });
+  return {
+    historyId: String(history.id),
+    updated: diff.changedModels,
+    added: diff.newItems.length,
+    unchanged: diff.unchangedCount,
+  };
+}
+
+export async function listPriceListHistory(limit = 20): Promise<PriceListHistoryEntry[]> {
+  const { data, error } = await adminClient
+    .from("price_list_history")
+    .select("id, company_name, table_name, file_name, performed_at, rows_before, inserted_ids, summary, undone_at")
+    .order("performed_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message ?? "Could not load update history.");
+  return (data ?? []) as PriceListHistoryEntry[];
+}
+
+export async function undoPriceListUpdate(historyId: string): Promise<{ restored: number; removed: number }> {
+  const { data: history, error } = await adminClient
+    .from("price_list_history")
+    .select("id, table_name, rows_before, inserted_ids, undone_at")
+    .eq("id", historyId)
+    .single();
+  if (error || !history) throw new Error(error?.message ?? "Could not find that update to undo.");
+  if (history.undone_at) throw new Error("This update has already been undone.");
+  const rowsBefore = (history.rows_before ?? []) as AnyRow[];
+  const insertedIds = (history.inserted_ids ?? []) as string[];
+  let restored = 0;
+  for (let i = 0; i < rowsBefore.length; i += 500) {
+    const chunk = rowsBefore.slice(i, i + 500);
+    const { error: restoreError } = await adminClient
+      .from(history.table_name)
+      .upsert(chunk, { onConflict: "id" });
+    if (restoreError) {
+      throw new Error(`Undo stopped after restoring ${restored} rows. ${restoreError.message ?? String(restoreError)}`);
+    }
+    restored += chunk.length;
+  }
+  let removed = 0;
+  for (let i = 0; i < insertedIds.length; i += 500) {
+    const chunk = insertedIds.slice(i, i + 500);
+    if (!chunk.length) continue;
+    const { data, error: deleteError } = await adminClient
+      .from(history.table_name)
+      .delete()
+      .in("id", chunk)
+      .select("id");
+    if (deleteError) {
+      throw new Error(`Undo restored ${restored} rows but stopped while removing new rows. ${deleteError.message ?? String(deleteError)}`);
+    }
+    removed += (data ?? []).length;
+  }
+  const { error: markError } = await adminClient
+    .from("price_list_history")
+    .update({ undone_at: new Date().toISOString() })
+    .eq("id", historyId);
+  if (markError) throw new Error(`Rows were restored, but the history record could not be marked undone: ${markError.message ?? String(markError)}`);
+  invalidateRegisteredBrandsCache();
+  return { restored, removed };
+}
+
 // ---------- Fuzzy matching ----------
 
 function levenshtein(a: string, b: string): number {
