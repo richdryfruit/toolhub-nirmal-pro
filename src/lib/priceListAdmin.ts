@@ -13,6 +13,7 @@ export const STANDARD_TABLES: Record<string, string> = {
   "De Neers": "de_neers_products",
   Jhalani: "jhalani_products",
   Meco: "meco_products",
+  KPT: "kpt_products",
 };
 
 const SKIP_SHEET_NAMES = new Set([
@@ -49,6 +50,7 @@ export interface SheetMapping {
   item_name: number | null;
   description: number | null;
   price: number | null;
+  mrp: number | null;
   hsn_code: number | null;
   category: number | null;
   brand: number | null;
@@ -59,6 +61,7 @@ export const EMPTY_MAPPING: SheetMapping = {
   item_name: null,
   description: null,
   price: null,
+  mrp: null,
   hsn_code: null,
   category: null,
   brand: null,
@@ -389,7 +392,7 @@ export function computeDiff(plan: UpdatePlan, existingRows: AnyRow[]): DiffResul
         if (comparable(column, existing[column]) === comparable(column, value)) continue;
         patch[column] = value;
         before[column] = existing[column] ?? null;
-        if (column === "price" && productColumns.has("base_price")) {
+      if (column === "price" && productColumns.has("base_price")) {
           if (comparable("base_price", existing.base_price) !== comparable("base_price", value)) {
             patch.base_price = value;
             before.base_price = existing.base_price ?? null;
@@ -454,7 +457,7 @@ function buildInsertRow(
   if (columns.has("item_name") && product.item_name) row.item_name = product.item_name;
   if (columns.has("hsn_code") && product.hsn_code) row.hsn_code = product.hsn_code;
   if (columns.has("category") && product.category) row.category = product.category;
-  if (columns.has("brand")) row.brand = plan.companyName;
+  if (columns.has("brand")) row.brand = product.brandCell || plan.companyName;
   if (columns.has("brand_name")) row.brand_name = product.brandCell || plan.companyName;
   if (columns.has("base_price")) row.base_price = product.price;
   if (columns.has("sheet")) row.sheet = product.sheetName;
@@ -478,6 +481,9 @@ export async function fetchAllProductRows(tableName: string, columns: string[]):
 }
 
 export async function previewPriceListUpdate(plan: UpdatePlan): Promise<DiffResult> {
+  if (!plan.tableName || plan.tableName === newTableName(plan.companyName, false)) {
+    return computeDiff(plan, []);
+  }
   const existingRows = await fetchAllProductRows(plan.tableName, plan.columns);
   return computeDiff(plan, existingRows);
 }
@@ -541,15 +547,22 @@ export async function applyPriceListUpdate(
 
   let applied = 0;
   const total = diff.updates.length + diff.newItems.length;
-  for (let i = 0; i < diff.updates.length; i += 500) {
-    const chunk = diff.updates.slice(i, i + 500).map((update) => update.patch);
-    onProgress?.({ stage: "updating", completed: applied, total });
-    const { error } = await adminClient.from(tableName).upsert(chunk, { onConflict: "id" });
-    if (error) {
-      throw new Error(`Stopped after ${applied} rows were applied. ${error.message ?? String(error)}. Undo is available.`);
+  const updateGroups = groupByColumnSet(diff.updates.map((update) => update.patch));
+  for (const group of updateGroups) {
+    for (let i = 0; i < group.length; i += 500) {
+      const chunk = group.slice(i, i + 500);
+      onProgress?.({ stage: "updating", completed: applied, total });
+      const { error } = await adminClient.from(tableName).upsert(chunk, { onConflict: "id" });
+      if (error) {
+        throw new PriceListUpdateError(
+          `Stopped after ${applied} rows were applied. ${error.message ?? String(error)}. Undo is available.`,
+          String(history.id),
+          applied,
+        );
+      }
+      applied += chunk.length;
+      onProgress?.({ stage: "updating", completed: applied, total });
     }
-    applied += chunk.length;
-    onProgress?.({ stage: "updating", completed: applied, total });
   }
 
   const insertRows = diff.newItems.map((product, index) =>
@@ -560,7 +573,11 @@ export async function applyPriceListUpdate(
     onProgress?.({ stage: "inserting", completed: applied, total });
     const { error } = await adminClient.from(tableName).insert(chunk);
     if (error) {
-      throw new Error(`Stopped after ${applied} rows were applied. ${error.message ?? String(error)}. Undo is available.`);
+      throw new PriceListUpdateError(
+        `Stopped after ${applied} rows were applied. ${error.message ?? String(error)}. Undo is available.`,
+        String(history.id),
+        applied,
+      );
     }
     applied += chunk.length;
     onProgress?.({ stage: "inserting", completed: applied, total });
@@ -597,15 +614,17 @@ export async function undoPriceListUpdate(historyId: string): Promise<{ restored
   const rowsBefore = (history.rows_before ?? []) as AnyRow[];
   const insertedIds = (history.inserted_ids ?? []) as string[];
   let restored = 0;
-  for (let i = 0; i < rowsBefore.length; i += 500) {
-    const chunk = rowsBefore.slice(i, i + 500);
-    const { error: restoreError } = await adminClient
-      .from(history.table_name)
-      .upsert(chunk, { onConflict: "id" });
-    if (restoreError) {
-      throw new Error(`Undo stopped after restoring ${restored} rows. ${restoreError.message ?? String(restoreError)}`);
+  for (const group of groupByColumnSet(rowsBefore)) {
+    for (let i = 0; i < group.length; i += 500) {
+      const chunk = group.slice(i, i + 500);
+      const { error: restoreError } = await adminClient
+        .from(history.table_name)
+        .upsert(chunk, { onConflict: "id" });
+      if (restoreError) {
+        throw new Error(`Undo stopped after restoring ${restored} rows. ${restoreError.message ?? String(restoreError)}`);
+      }
+      restored += chunk.length;
     }
-    restored += chunk.length;
   }
   let removed = 0;
   for (let i = 0; i < insertedIds.length; i += 500) {
@@ -771,7 +790,8 @@ export function autoMapHeaders(headers: string[]): SheetMapping {
       m.model_no = i;
     if (m.item_name == null && /(item\s*name|product\s*name|^name$)/.test(h)) m.item_name = i;
     if (m.description == null && /desc/.test(h)) m.description = i;
-    if (m.price == null && /(price|mrp|dlp|gsv|rate|list\s*price|cost)/.test(h)) m.price = i;
+    if (m.mrp == null && /mrp/.test(h)) m.mrp = i;
+    if (m.price == null && /(price|dlp|gsv|rate|list\s*price|cost)/.test(h)) m.price = i;
     if (m.hsn_code == null && /hsn/.test(h)) m.hsn_code = i;
     if (m.category == null && /(group|categor|type|segment|sub)/.test(h)) m.category = i;
     if (m.brand == null && /brand/.test(h)) m.brand = i;
@@ -780,7 +800,30 @@ export function autoMapHeaders(headers: string[]): SheetMapping {
   if (m.description == null && m.item_name != null) {
     m.description = m.item_name;
   }
+  if (m.price == null && m.mrp != null) m.price = m.mrp;
   return m;
+}
+
+export class PriceListUpdateError extends Error {
+  constructor(
+    message: string,
+    readonly historyId: string,
+    readonly applied: number,
+  ) {
+    super(message);
+    this.name = "PriceListUpdateError";
+  }
+}
+
+function groupByColumnSet(rows: AnyRow[]): AnyRow[][] {
+  const groups = new Map<string, AnyRow[]>();
+  for (const row of rows) {
+    const key = Object.keys(row).sort().join("|");
+    const group = groups.get(key) ?? [];
+    group.push(row);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 export function headersIdentical(sheets: ParsedSheet[]): boolean {
@@ -791,15 +834,6 @@ export function headersIdentical(sheets: ParsedSheet[]): boolean {
 }
 
 // ---------- Row normalisation ----------
-
-function cleanPrice(v: unknown): number | null {
-  if (v == null || v === "") return null;
-  if (typeof v === "number") return Number.isFinite(v) ? v : null;
-  const s = String(v).replace(/[₹,\s]/g, "").trim();
-  if (!s) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : null;
-}
 
 function normalizeRow(
   row: (string | number | null)[],
